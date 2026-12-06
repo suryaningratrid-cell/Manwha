@@ -52,8 +52,8 @@ class ExoDeck(
             when {
                 djSweep -> {
                     // SimpMusic × Auris incoming High-Pass sweep (420 Hz -> 20 Hz) + midpoint bass handoff
-                    djFilter.highPassHz = moe.rukamori.archivetune.audiodsp.aurisIncomingHighPassHz(clamped)
-                    djFilter.lowPassCutoffHz = DjFilterAudioProcessor.BYPASS_LOW_PASS_HZ
+                    djFilter.highPassHz = moe.rukamori.archivetune.audiodsp.aurisIncomingHighPassHz(clamped).toDouble()
+                    djFilter.lowPassCutoffHz = DjFilterAudioProcessor.BYPASS_CUTOFF_HZ
                     djFilter.bassGainDb = incomingBassGainDb(clamped)
                 }
                 plan.enableBassSwap || curveShape == moe.rukamori.archivetune.audiodsp.CrossfadeCurveShape.BITCHORD_STAGED -> {
@@ -76,7 +76,7 @@ class ExoDeck(
             when {
                 djSweep -> {
                     // SimpMusic × Auris outgoing Low-Pass sweep (20 kHz -> 900 Hz) + bass cut
-                    djFilter.lowPassCutoffHz = moe.rukamori.archivetune.audiodsp.simpMusicOutgoingLowPassHz(clamped)
+                    djFilter.lowPassCutoffHz = moe.rukamori.archivetune.audiodsp.simpMusicOutgoingLowPassHz(clamped).toDouble()
                     djFilter.highPassHz = DjFilterAudioProcessor.BYPASS_HIGH_PASS_HZ
                     djFilter.bassGainDb = outgoingBassGainDb(clamped)
                 }

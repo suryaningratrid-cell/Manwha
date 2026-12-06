@@ -1149,7 +1149,7 @@ private fun StoryTopAnthemSlide(
             overflow = TextOverflow.Ellipsis,
         )
         Text(
-            text = "${topSong.songCountListened} plays · ${topSong.timeListened / 60_000L} min",
+            text = "${topSong.songCountListened} plays · ${(topSong.timeListened ?: 0L) / 60_000L} min",
             style = MaterialTheme.typography.titleMedium,
             color = accent,
             fontWeight = FontWeight.Bold,

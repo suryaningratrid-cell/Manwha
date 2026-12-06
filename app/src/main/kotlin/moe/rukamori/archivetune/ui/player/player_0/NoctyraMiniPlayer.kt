@@ -191,10 +191,10 @@ internal fun NoctyraMiniPlayer(
         }
     }
 
-    val activeLyricState by remember(state.lyrics, syncedLyricsEnabled) {
+    val activeLyricState by remember(state.lyricsList, state.isSynced, state.lyricsSyncOffset, syncedLyricsEnabled) {
         derivedStateOf {
-            if (!syncedLyricsEnabled || state.lyrics.isEmpty()) null
-            else resolveMochyMiniLyricState(state.lyrics, progressMs)
+            if (!syncedLyricsEnabled || !state.isSynced || state.lyricsList.isEmpty()) null
+            else resolveMochyMiniLyricState(state.lyricsList, progressMs + state.lyricsSyncOffset.toLong())
         }
     }
 
@@ -257,11 +257,11 @@ internal fun NoctyraMiniPlayer(
                     onDragEnd = {
                         when {
                             rawAccumulatedDrag <= -swipeThresholdPx -> {
-                                haptics.tick()
+                                haptics.gestureThresholdActivate()
                                 onAction(PlayerAction.Next)
                             }
                             rawAccumulatedDrag >= swipeThresholdPx -> {
-                                haptics.tick()
+                                haptics.gestureThresholdActivate()
                                 onAction(PlayerAction.SkipPrevious)
                             }
                         }
@@ -313,17 +313,11 @@ internal fun NoctyraMiniPlayer(
                         .clip(RoundedCornerShape(thumbCorner))
                         .background(Color.White.copy(alpha = 0.06f)),
                 ) {
-                    val coverImageRequest = remember(context, state.coverUrl, state.placeholderResId) {
-                        state.coverUrl?.takeIf { it.isNotEmpty() }?.let { url ->
+                    val coverImageRequest = remember(context, state.coverUrl) {
+                        state.coverUrl.takeIf { it.isNotEmpty() }?.let { url ->
                             ImageRequest.Builder(context)
                                 .data(url)
                                 .allowHardware(false)
-                                .apply {
-                                    if (state.placeholderResId != 0) {
-                                        placeholder(state.placeholderResId)
-                                        error(state.placeholderResId)
-                                    }
-                                }
                                 .build()
                         }
                     }
@@ -331,14 +325,15 @@ internal fun NoctyraMiniPlayer(
                     if (coverImageRequest != null) {
                         AsyncImage(
                             model = coverImageRequest,
-                            contentDescription = stringResource(R.string.cd_album_cover),
+                            contentDescription = stringResource(R.string.mini_album_art),
                             contentScale = ContentScale.Crop,
+                            error = if (state.placeholderResId != 0) painterResource(id = state.placeholderResId) else null,
                             modifier = Modifier.fillMaxSize(),
                         )
                     } else if (state.placeholderResId != 0) {
                         Image(
                             painter = painterResource(id = state.placeholderResId),
-                            contentDescription = stringResource(R.string.cd_album_cover),
+                            contentDescription = stringResource(R.string.mini_album_art),
                             contentScale = ContentScale.Crop,
                             modifier = Modifier.fillMaxSize(),
                         )
@@ -409,7 +404,7 @@ internal fun NoctyraMiniPlayer(
                 // Like toggle button (compact Mochy style)
                 MochyMiniBounceButton(
                     onClick = {
-                        haptics.tick()
+                        haptics.click()
                         onAction(PlayerAction.Like)
                     },
                     pureOutline = isPureOutline,
@@ -428,7 +423,7 @@ internal fun NoctyraMiniPlayer(
                 // Play / Pause with Mochy `MiniIconSwap` scale+fade morph
                 MochyMiniBounceButton(
                     onClick = {
-                        haptics.tick()
+                        haptics.click()
                         onAction(PlayerAction.PlayPause)
                     },
                     pureOutline = isPureOutline,
@@ -449,7 +444,7 @@ internal fun NoctyraMiniPlayer(
                     ) { playing ->
                         Icon(
                             painter = painterResource(if (playing) R.drawable.pause else R.drawable.play),
-                            contentDescription = stringResource(if (playing) R.string.cd_pause else R.string.cd_play),
+                            contentDescription = null,
                             tint = Color.White,
                             modifier = Modifier.size(22.dp),
                         )
@@ -459,7 +454,7 @@ internal fun NoctyraMiniPlayer(
                 // Skip Next button with Mochy tap nudge
                 MochyMiniBounceButton(
                     onClick = {
-                        haptics.tick()
+                        haptics.click()
                         onAction(PlayerAction.Next)
                     },
                     pureOutline = isPureOutline,

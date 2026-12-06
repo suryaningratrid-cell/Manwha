@@ -6,18 +6,26 @@
 
 package moe.rukamori.archivetune.ui.component.lyrics
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -162,19 +170,15 @@ internal fun LyricsDisplayView(
                     }
 
                     // Inline Lyrics Engine Switcher Pill (`Aether` · `NetherFlow` · `Standard`)
-                    androidx.compose.foundation.layout.Row(
-                        horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(3.dp),
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(3.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         modifier = Modifier
                             .align(Alignment.TopEnd)
                             .padding(end = 14.dp, top = 10.dp)
-                            .androidx.compose.ui.draw.clip(androidx.compose.foundation.shape.CircleShape)
-                            .androidx.compose.foundation.background(androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.44f))
-                            .androidx.compose.foundation.border(
-                                0.8.dp,
-                                androidx.compose.ui.graphics.Color.White.copy(alpha = 0.14f),
-                                androidx.compose.foundation.shape.CircleShape,
-                            )
+                            .clip(CircleShape)
+                            .background(Color.Black.copy(alpha = 0.44f))
+                            .border(0.8.dp, Color.White.copy(alpha = 0.14f), CircleShape)
                             .padding(horizontal = 5.dp, vertical = 4.dp),
                     ) {
                         listOf(
@@ -185,19 +189,19 @@ internal fun LyricsDisplayView(
                             val selected = mode == lyricsMode
                             Box(
                                 modifier = Modifier
-                                    .androidx.compose.ui.draw.clip(androidx.compose.foundation.shape.CircleShape)
-                                    .androidx.compose.foundation.background(
+                                    .clip(CircleShape)
+                                    .background(
                                         if (selected) accentColor.copy(alpha = 0.34f)
-                                        else androidx.compose.ui.graphics.Color.Transparent,
+                                        else Color.Transparent,
                                     )
-                                    .androidx.compose.foundation.clickable { onLyricsModeChange(mode) }
+                                    .clickable { onLyricsModeChange(mode) }
                                     .padding(horizontal = 8.dp, vertical = 4.dp),
                             ) {
                                 Text(
                                     text = label,
                                     style = MaterialTheme.typography.labelSmall.copy(
-                                        fontWeight = if (selected) androidx.compose.ui.text.font.FontWeight.Bold else androidx.compose.ui.text.font.FontWeight.Medium,
-                                        color = if (selected) androidx.compose.ui.graphics.Color.White else androidx.compose.ui.graphics.Color.White.copy(alpha = 0.65f),
+                                        fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                                        color = if (selected) Color.White else Color.White.copy(alpha = 0.65f),
                                     ),
                                 )
                             }
