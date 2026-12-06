@@ -44,50 +44,59 @@ jobs:
           # build numbers and selecting the first whose `sdkmanager --version` prints a
           # plain version number (e.g. "12.0") rather than the TOS banner.
           INSTALLED=""
-          for V in 11076708 10406996 9862592 9123335 8512546 7583922 6200805; do
+          NEWCLI=""
+          # Try genuinely old cmdline-tools first (these ship the classic `sdkmanager`
+          # bash script). Newer builds replaced it with the interactive `android` CLI
+          # (a `bin/android` binary) which cannot run headless in CI.
+          for V in 6200805 7583922 8512546 9123335 9862592 10406996 11076708; do
             URL="https://dl.google.com/android/repository/commandlinetools-linux-${V}_latest.zip"
             echo "Trying $URL"
-            if curl -fsSL --max-time 180 -o /tmp/ct.zip "$URL"; then
+            if curl -fsSL --max-time 240 -o /tmp/ct.zip "$URL"; then
               echo "  downloaded $(wc -c < /tmp/ct.zip) bytes"
               rm -rf /tmp/ct-test && mkdir -p /tmp/ct-test
               unzip -q /tmp/ct.zip -d /tmp/ct-test
-              BIN=$(find /tmp/ct-test -name sdkmanager -type f | head -1)
-              echo "  sdkmanager bin: $BIN"
-              if [ -n "$BIN" ]; then
-                VER="$(timeout 30 "$BIN" --version 2>&1 | head -1)"
-                echo "  sdkmanager --version => '$VER'"
-                if printf '%s' "$VER" | grep -qE '^[0-9]'; then
-                  echo "  classic sdkmanager detected"
-                  rm -rf "$SDK/cmdline-tools/latest"
-                  mv /tmp/ct-test/cmdline-tools "$SDK/cmdline-tools/latest"
-                  INSTALLED="$V"
-                  break
-                else
-                  echo "  new Android CLI wrapper detected; skipping"
-                fi
+              if [ -f /tmp/ct-test/cmdline-tools/bin/android ]; then
+                echo "  new Android CLI (bin/android) detected; keep as fallback"
+                rm -rf "$SDK/cmdline-tools/latest"
+                mv /tmp/ct-test/cmdline-tools "$SDK/cmdline-tools/latest"
+                NEWCLI="$V"
+              elif [ -x /tmp/ct-test/cmdline-tools/bin/sdkmanager ]; then
+                echo "  classic sdkmanager found"
+                rm -rf "$SDK/cmdline-tools/latest"
+                mv /tmp/ct-test/cmdline-tools "$SDK/cmdline-tools/latest"
+                INSTALLED="$V"
+                break
               else
-                echo "  no sdkmanager binary found in archive"
+                echo "  no sdkmanager/android binary in archive"
               fi
             else
               echo "  download failed (curl exit $?)"
             fi
           done
-          if [ -z "$INSTALLED" ]; then
-            echo "ERROR: could not obtain a classic sdkmanager"
-            exit 1
-          fi
-          echo "Using classic cmdline-tools build $INSTALLED"
 
           export PATH="$SDK/cmdline-tools/latest/bin:$PATH"
-          # Accept all SDK licenses (finite input avoids SIGPIPE under pipefail).
-          printf 'y\n%.0s' $(seq 1 80) | sdkmanager --sdk_root="$SDK" --licenses || true
-          sdkmanager --sdk_root="$SDK" \
-            "platform-tools" \
-            "platforms;android-37" \
-            "build-tools;37.0.0" \
-            "build-tools;35.0.0" \
-            "ndk;27.0.12077973" \
-            "cmake;3.22.1"
+
+          if [ -n "$INSTALLED" ]; then
+            echo "Using CLASSIC cmdline-tools build $INSTALLED"
+            printf 'y\n%.0s' $(seq 1 80) | sdkmanager --sdk_root="$SDK" --licenses || true
+            sdkmanager --sdk_root="$SDK" \
+              "platform-tools" "platforms;android-37" \
+              "build-tools;37.0.0" "build-tools;35.0.0" \
+              "ndk;27.0.12077973" "cmake;3.22.1"
+          elif [ -n "$NEWCLI" ]; then
+            echo "Using NEW Android CLI build $NEWCLI"
+            printf 'y\n%.0s' $(seq 1 30) | android sdk install --accept-licenses \
+              "platform-tools" "platforms;android-37" \
+              "build-tools;37.0.0" "build-tools;35.0.0" \
+              "ndk;27.0.12077973" "cmake;3.22.1" || \
+            printf 'y\n%.0s' $(seq 1 30) | android sdk install \
+              "platform-tools" "platforms;android-37" \
+              "build-tools;37.0.0" "build-tools;35.0.0" \
+              "ndk;27.0.12077973" "cmake;3.22.1"
+          else
+            echo "ERROR: no usable cmdline-tools obtained"
+            exit 1
+          fi
           echo "$SDK/cmdline-tools/latest/bin" >> "$GITHUB_PATH"
           echo "ANDROID_HOME=$SDK" >> "$GITHUB_ENV"
           echo "SDK INSTALL OK"
