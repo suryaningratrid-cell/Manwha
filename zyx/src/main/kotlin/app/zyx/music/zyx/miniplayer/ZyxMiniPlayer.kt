@@ -12,6 +12,7 @@ import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -125,7 +126,7 @@ fun ZyxMiniPlayer(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 10.dp, vertical = 9.dp)
-                    .pointerInput(Unit) { detectTapGesturesSimple(onExpand) },
+                    .pointerInput(Unit) { detectTapGestures { onExpand() } },
             ) {
                 Box(
                     modifier = Modifier
@@ -201,15 +202,11 @@ private fun MiniGlyphButton(
             .size(if (emphasized) 40.dp else 34.dp)
             .clip(CircleShape)
             .background(if (emphasized) accent.copy(alpha = 0.30f) else Color.Transparent)
-            .pointerInput(glyph) { detectTapGesturesSimple(onClick) },
+            .pointerInput(glyph) { detectTapGestures { onClick() } },
         contentAlignment = Alignment.Center,
     ) {
         MiniGlyphCanvas(glyph, if (emphasized) Color.White else Color.White.copy(alpha = 0.75f))
     }
-}
-
-private fun androidx.compose.ui.input.pointer.PointerInputScope.detectTapGesturesSimple(onTap: () -> Unit) {
-    androidx.compose.foundation.gestures.detectTapGestures { onTap() }
 }
 
 @Composable

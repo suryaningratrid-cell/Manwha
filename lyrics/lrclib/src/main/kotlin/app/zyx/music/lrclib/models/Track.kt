@@ -6,8 +6,7 @@
 
 package app.zyx.music.lrclib.models
 
-import app.zyx.music.core.common.math.levenshteinDistance
-
+import app.zyx.music.lrclib.levenshteinDistance
 import kotlinx.serialization.Serializable
 import kotlin.math.abs
 

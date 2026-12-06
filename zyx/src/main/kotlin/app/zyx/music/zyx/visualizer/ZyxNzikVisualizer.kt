@@ -174,7 +174,7 @@ private fun DrawScope.drawLiquidRibbon(
             val t = i.toFloat() / steps
             val bandIdx = (t * (n - 1)).toInt().coerceIn(0, n - 1)
             val level = (levels[bandIdx] * sens).coerceIn(0f, 1f)
-            val sway = sin((t * 3.1f + time.toFloat() * 0.4 + layer * 0.7f) * PI.toFloat()) * h * 0.05f
+            val sway = sin(t * 3.1f + time.toFloat() * 0.4f + layer * 0.7f).toFloat() * PI.toFloat() * h * 0.05f
             val y = midY + sway + (level - 0.4f) * h * 0.22f
             if (i == 0) path.moveTo(0f, y) else path.lineTo(t * w, y)
         }

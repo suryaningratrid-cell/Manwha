@@ -35,6 +35,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.drawscope.DrawScope
@@ -348,7 +349,7 @@ private fun DrawScope.measureLine(
     maxWidth: Float,
     style: ZyxLyricsStyleConfig,
 ): TextLayoutResult {
-    val fontSize = fontPx.toSp()
+    val fontSize = fontPx.pxToSp(density)
     val tStyle = TextStyle(
         fontSize = fontSize,
         fontWeight = FontWeight.Bold,
@@ -364,8 +365,38 @@ private fun DrawScope.measureLine(
     )
 }
 
-@Suppress("NOTHING_TO_INLINE")
-private inline fun Float.toSp(): TextUnit = (this / density).sp
+private fun Float.pxToSp(density: Float): TextUnit = (this / density).sp
+
+
+/**
+ * Draws a measured multi-word layout by re-rendering each word at its measured x offset.
+ * DrawScope.drawText cannot recolour a laid-out paragraph per call, so this keeps the exact
+ * layout while still allowing the dim/lit split and any alpha the styles need.
+ */
+private fun DrawScope.drawLayoutWords(
+    textMeasurer: TextMeasurer,
+    words: List<ZyxLyricWord>,
+    layout: WordLayout,
+    x0: Float,
+    top: Float,
+    fontPx: Float,
+    style: ZyxLyricsStyleConfig,
+    lit: Boolean,
+    dy: Float = 0f,
+) {
+    val baselineY = top + layout.height - layout.ascent + dy
+    for ((wi, word) in words.withIndex()) {
+        drawWordText(
+            textMeasurer = textMeasurer,
+            text = word.text,
+            fontPx = fontPx,
+            style = style,
+            color = if (lit) style.textColor else style.textColor.copy(alpha = 0.34f),
+            x = x0 + layout.wordLeft[wi],
+            baselineY = baselineY,
+        )
+    }
+}
 
 /* -- Sweep: the line's words are laid out and a soft clipped light runs across them. -- */
 
@@ -382,14 +413,14 @@ private fun DrawScope.drawSweepLine(
     val layout = layoutWords(textMeasurer, words, fontPx, maxWidth, style)
     val top = centerY - layout.height / 2f
     val x0 = left + max(layout.width - layout.contentWidth, 0f) / 2f
-    drawText(layout.dim, bottomLeft = Offset(x0, top))
+    drawLayoutWords(textMeasurer, words, layout, x0, top, fontPx, style, lit = false)
     // Lit part: everything fully sung, then the active word by its progress.
     val active = words.activeIndexAt(positionSec)
     if (active >= 0) {
         val progress = words[active].progressAt(positionSec)
         val cut = layout.wordLeft[active] + layout.wordWidth[active] * progress
         clipRect(left = 0f, top = top - fontPx, right = x0 + cut, bottom = top + layout.height + fontPx) {
-            drawText(layout.lit, bottomLeft = Offset(x0, top))
+            drawLayoutWords(textMeasurer, words, layout, x0, top, fontPx, style, lit = true)
         }
     }
 }
@@ -417,7 +448,7 @@ private fun DrawScope.drawLettersLine(
         for (li in 0 until len) {
             val lit = (positionSec >= word.startSec + (word.endSec - word.startSec) * li / len)
             val bob = if (wave) {
-                sin((positionSec * 3.4f + letterIndex * 0.42f) * Math.PI.toFloat()) * fontPx * 0.05f
+                sin((positionSec * 3.4 + letterIndex * 0.42) * Math.PI) * fontPx * 0.05f
             } else 0f
             drawWordText(
                 textMeasurer = textMeasurer,
@@ -533,7 +564,7 @@ private fun DrawScope.drawDriftLine(
 ) {
     val layout = layoutWords(textMeasurer, words, fontPx, maxWidth, style)
     val x0 = left + max(layout.width - layout.contentWidth, 0f) / 2f
-    val sway = sin((positionSec * 0.32f) * Math.PI.toFloat()) * fontPx * 0.05f
+    val sway = sin(positionSec * 0.32 * Math.PI).toFloat() * fontPx * 0.05f
     for ((wi, word) in words.withIndex()) {
         val isNow = positionSec in word.startSec..word.endSec
         val lift = if (isNow) fontPx * 0.16f else 0f
@@ -565,7 +596,7 @@ private fun DrawScope.drawTowerLine(
     val rowH = fontPx * 0.94f
     val total = words.size * rowH
     var y = centerY - total / 2f + rowH / 2f - fontPx / 2f
-    val sway = sin((positionSec * 0.26f) * Math.PI.toFloat()) * 0.05f
+    val sway = sin(positionSec * 0.26 * Math.PI).toFloat() * 0.05f
     for ((wi, word) in words.withIndex()) {
         val reveal = ((positionSec - word.startSec) / 0.35).toFloat().coerceIn(0f, 1f)
         val alpha = easeOutCubic(reveal)
@@ -712,7 +743,7 @@ private fun DrawScope.drawGlowLine(
     val layout = layoutWords(textMeasurer, words, fontPx, maxWidth, style)
     val x0 = left + max(layout.width - layout.contentWidth, 0f) / 2f
     val top = centerY - layout.height / 2f
-    drawText(layout.dim, bottomLeft = Offset(x0, top))
+    drawLayoutWords(textMeasurer, words, layout, x0, top, fontPx, style, lit = false)
     val active = words.activeIndexAt(positionSec)
     if (active < 0) return
     val progress = words[active].progressAt(positionSec)
@@ -721,14 +752,20 @@ private fun DrawScope.drawGlowLine(
     clipRect(left = 0f, top = top - fontPx, right = x0 + cut, bottom = top + layout.height + fontPx) {
         // Soft bloom drawn from the same text, several passes.
         for (pass in 3 downTo 1) {
-            drawText(
-                textLayoutResult = layout.lit,
-                color = glowColor.copy(alpha = 0.10f * pass),
-                topLeft = Offset(x0, top),
-                shadow = Shadow(glowColor, Offset.Zero, fontPx * 0.5f * pass),
-            )
+            for ((wi, word) in words.withIndex()) {
+                drawWordText(
+                    textMeasurer = textMeasurer,
+                    text = word.text,
+                    fontPx = fontPx,
+                    style = style,
+                    color = glowColor.copy(alpha = 0.10f * pass),
+                    x = x0 + layout.wordLeft[wi],
+                    baselineY = top + layout.height - layout.ascent,
+                    shadow = Shadow(glowColor, Offset.Zero, fontPx * 0.5f * pass),
+                )
+            }
         }
-        drawText(layout.lit, bottomLeft = Offset(x0, top))
+        drawLayoutWords(textMeasurer, words, layout, x0, top, fontPx, style, lit = true)
     }
 }
 
@@ -747,7 +784,7 @@ private data class WordLayout(
 )
 
 private fun DrawScope.wordStyle(fontPx: Float, style: ZyxLyricsStyleConfig) = TextStyle(
-    fontSize = fontPx.toSp(),
+    fontSize = fontPx.pxToSp(density),
     fontWeight = FontWeight.Bold,
     fontFamily = style.fontFamily,
 )
@@ -782,7 +819,7 @@ private fun DrawScope.drawAetherLine(
         radius = layout.width * 0.75f,
         center = Offset(cx, top + layout.height * 0.4f),
     )
-    drawText(layout.dim, bottomLeft = Offset(x0, top))
+    drawLayoutWords(textMeasurer, words, layout, x0, top, fontPx, style, lit = false)
     if (active >= 0) {
         // Focus pull: the active word lifts a few px and is drawn fully lit.
         val lift = (1f - progress) * fontPx * 0.16f
@@ -792,7 +829,7 @@ private fun DrawScope.drawAetherLine(
             right = x0 + layout.wordLeft[active] + layout.wordWidth[active] * progress,
             bottom = top + layout.height + fontPx,
         ) {
-            drawText(layout.lit, bottomLeft = Offset(x0, top - lift))
+            drawLayoutWords(textMeasurer, words, layout, x0, top - lift, fontPx, style, lit = true, dy = -lift)
         }
     }
     // Thin horizon line that fills as the line is sung.
@@ -888,7 +925,7 @@ private fun DrawScope.drawHushLine(
     val start = words.firstOrNull()?.startSec ?: 0.0
     val end = words.lastOrNull()?.endSec ?: (start + 1.0)
     val lineT = ((positionSec - start) / (end - start).coerceAtLeast(0.1)).toFloat().coerceIn(0f, 1f)
-    drawText(layout.dim.copy(alpha = 0.55f), bottomLeft = Offset(x0, top))
+    drawLayoutWords(textMeasurer, words, layout, x0, top, fontPx, style, lit = false)
     if (active >= 0) {
         clipRect(
             left = 0f,
@@ -896,7 +933,7 @@ private fun DrawScope.drawHushLine(
             right = x0 + layout.wordLeft[active] + layout.wordWidth[active] * words[active].progressAt(positionSec),
             bottom = top + layout.height + fontPx,
         ) {
-            drawText(layout.lit.copy(alpha = 0.92f), bottomLeft = Offset(x0, top))
+            drawLayoutWords(textMeasurer, words, layout, x0, top, fontPx, style, lit = true)
         }
     }
     val uy = top + layout.height + fontPx * 0.42f
@@ -929,10 +966,10 @@ private fun DrawScope.layoutWordsX(
     val full = textMeasurer.measure(
         text = AnnotatedString(text),
         style = TextStyle(
-            fontSize = fontPx.toSp(),
+            fontSize = fontPx.pxToSp(density),
             fontWeight = FontWeight.Bold,
             fontFamily = style.fontFamily,
-            lineHeight = (fontPx * 1.16f).toSp(),
+            lineHeight = (fontPx * 1.16f).pxToSp(density),
         ),
         constraints = androidx.compose.ui.unit.Constraints(maxWidth = maxWidth.toInt().coerceAtLeast(1)),
     )
@@ -987,7 +1024,7 @@ private fun DrawScope.drawWordText(
     val layout = textMeasurer.measure(
         text = AnnotatedString(text),
         style = TextStyle(
-            fontSize = fontPx.toSp(),
+            fontSize = fontPx.pxToSp(density),
             fontWeight = FontWeight.Bold,
             fontFamily = style.fontFamily,
         ),
