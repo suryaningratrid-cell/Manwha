@@ -8,7 +8,7 @@ module or in `app/src/main/kotlin/app/zyx/music/zyx/`.
 
 | Feature | Implementation | Toggle |
 | --- | --- | --- |
-| Animated background (zyx / henrywizzrd) | `zyx/background/ZyxAmbient*` — Compose port of the 9 effect presets (aurora, starry, meteor, sakura, snow, ocean, latte, smoke, nebula) | ZYX Studio › Animated background |
+| Animated background (zyx / henrywizzrd) | `zyx/background/ZyxAmbient*` — Compose port of the 9 effect presets (aurora, starry, meteor, sakura, snow, ocean, latte, smoke, nebula); Now Playing stage **and** Home tab via `home/effects/HomeBackground.kt` | ZYX Studio › Animated background (Show on Now Playing / Show on Home) |
 | Nzik visualizer | `zyx/visualizer/ZyxNzikVisualizer.kt` — ink flow, liquid ribbon, spectral bloom, orbital dots | ZYX Studio › Visualizer › Nzik stage |
 | SpatialFlow visualizer | `zyx/visualizer/ZyxNzikVisualizer.kt` (`ZyxSpatialVisualizer`) — rotating surround rings + frequency spokes | ZYX Studio › Visualizer › SpatialFlow rings |
 | Base visualizer | `zyx/visualizer/ZyxVisualizer.kt` — real FFT over the `AudioTap` PCM ring buffer | ZYX Studio › Visualizer |
@@ -20,7 +20,7 @@ module or in `app/src/main/kotlin/app/zyx/music/zyx/`.
 | Aura glow | `zyx/aura/ZyxAura.kt` — rings pulse with real audio energy | ZYX Studio › Aura |
 | Wrapped (story) | `zyx/wrapped/ZyxWrapped.kt` + `ZyxWrappedViewModel` (Room history: totals, top songs/artists, by hour/day) | Stats screen › ∞ button |
 | Wrapped Prism (NomaTune style) | `zyx/wrapped/ZyxWrappedPrism.kt` — faceted glass cards over the same data | ZYX Studio › Wrapped › Wrapped look |
-| Mini player (Mochy NYX → ZYX) | `zyx/miniplayer/ZyxMiniPlayer.kt` | library module (host wiring pending) |
+| Mini player (Mochy NYX → ZYX) | `zyx/miniplayer/ZyxMiniPlayer.kt` + `zyx/ZyxMiniPlayerHost.kt`, shown in the player sheet | ZYX Studio › Mini player |
 | Crossfade | inherited from Yuma's engine (`playback/crossmix`) | Yuma's own audio settings |
 | Video / spatial / spatial audio | inherited from Yuma (Media3 + `SpatialAudioProcessor`) | Yuma's own audio settings |
 
@@ -41,7 +41,7 @@ https://raw.githubusercontent.com/suryaningratrid-cell/Manwha/apk-download/zyx.a
 The APK is signed with the debug key (`applicationId re.muwmix.yumaplayer`, versionName
 `1.2.0-RC.3`). No GitHub Release is created.
 
-Latest verified build: run `47595061330` — 40,940,838 bytes, package `re.muwmix.yumaplayer`,
+Latest verified build: run `47598176065` — 40,940,838 bytes, package `re.muwmix.yumaplayer`,
 label **ZYX**, 2,547 entries (arm64-v8a, classes.dex 9.9 MB + 12.2 MB + 3.5 MB).
 
 ## Building

@@ -328,6 +328,19 @@ private fun AuraSection() {
 private fun WrappedSection() {
     val (enabled, onEnabled) = rememberPreference(ZyxWrappedEnabledKey, true)
     val (look, onLook) = rememberEnumPreference(ZyxWrappedStyleKey, ZyxWrappedLook.Classic)
+    PreferenceGroup(title = "Mini player") {
+        item {
+            val (enabled, onEnabled) = rememberPreference(app.zyx.music.zyx.settings.ZyxMiniPlayerEnabledKey, true)
+            SwitchPreference(
+                title = { Text("ZYX capsule mini player") },
+                description = "Glass capsule with swipe-to-skip; turn off for Yuma's original bar.",
+                checked = enabled,
+                onCheckedChange = onEnabled,
+                icon = { Icon(painterResource(R.drawable.animation), null, Modifier.size(24.dp)) },
+            )
+        }
+    }
+
     PreferenceGroup(title = "Wrapped") {
         item {
             SwitchPreference(
