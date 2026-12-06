@@ -29,13 +29,26 @@ module or in `app/src/main/kotlin/app/zyx/music/zyx/`.
 Settings → Appearance → **ZYX Studio** (first row of the Theme group), or deep-link route
 `zyx_settings`. Wrapped lives at route `zyx_wrapped` and is reachable from the Stats screen.
 
+## Download the APK
+
+The **Build APKs** workflow uploads the release APK both as a run artifact
+(`zyx-gms-universal`) and to an orphan branch, so it can be fetched with plain HTTPS:
+
+```
+https://raw.githubusercontent.com/suryaningratrid-cell/Manwha/apk-download/zyx.apk
+```
+
+The APK is signed with the debug key (`applicationId re.muwmix.yumaplayer`, versionName
+`1.2.0-RC.3`). No GitHub Release is created.
+
+Latest verified build: run `47595061330` — 40,940,838 bytes, package `re.muwmix.yumaplayer`,
+label **ZYX**, 2,547 entries (arm64-v8a, classes.dex 9.9 MB + 12.2 MB + 3.5 MB).
+
 ## Building
 
 GitHub Actions → **Build APKs** workflow (`.github/workflows/build.yml`):
 - `assembleGmsMobileUniversalRelease` (artifact `zyx-gms-universal`)
 - optionally FOSS / debug by editing the matrix
-
-No release is published; download the artifact from the workflow run.
 
 ## Licensing / credits
 
