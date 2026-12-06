@@ -28,58 +28,24 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
 
-      - name: Set up Android SDK (cmdline-tools + packages)
+      - name: SDK diagnostic (list available packages)
         id: install-sdk
-        uses: android-actions/setup-android@v3
-        with:
-          packages: 'platform-tools platforms;android-37 build-tools;37.0.0 build-tools;35.0.0 ndk;27.0.12077973 cmake;3.22.1'
-
-      - name: Diagnose SDK on failure
-        if: failure() && steps.install-sdk.conclusion == 'failure'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          set -e
-          {
-            echo "### ZYX CI SDK setup diagnostic"
-            echo '```'
-            echo "ANDROID_HOME=$ANDROID_HOME"
-            ls -la "$ANDROID_HOME" 2>/dev/null || echo "ANDROID_HOME missing"
-            ls -la "$ANDROID_HOME/cmdline-tools" 2>/dev/null || true
-            export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/cmdline-tools/bin:$PATH"
-            sdkmanager --version 2>&1 | head -5 || true
-            echo '```'
-          } > /tmp/sdk_diag.txt
-          jq -Rs '{body: .}' /tmp/sdk_diag.txt > /tmp/payload.json
-          gh api -X POST "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/comments" --input /tmp/payload.json
-
-      - name: Grant execute permission for gradlew
-        run: chmod +x gradlew
-
-      - name: Build Debug APK (universal, installable)
-        run: |
-          set -euo pipefail
-          ./gradlew assembleGmsMobileUniversalDebug --no-daemon \
-            -Dorg.gradle.jvmargs=-Xmx3072m -Dkotlin.daemon.jvmargs=-Xmx2560m
-
-      - name: Upload Debug APK
-        uses: actions/upload-artifact@v4
-        with:
-          name: zyx-debug-universal
-          path: app/build/outputs/apk/**/debug/*.apk
-          if-no-files-found: warn
-
-      - name: Build Release APK (universal, unsigned)
-        continue-on-error: true
-        run: |
-          set -euo pipefail
-          ./gradlew assembleGmsMobileUniversalRelease --no-daemon \
-            -Dorg.gradle.jvmargs=-Xmx3072m -Dkotlin.daemon.jvmargs=-Xmx2560m
-
-      - name: Upload Release APK (unsigned)
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: zyx-release-universal-unsigned
-          path: app/build/outputs/apk/**/release/*-unsigned.apk
-          if-no-files-found: ignore
+          set -euxo pipefail
+          exec > "$RUNNER_TEMP/sdk_diag.log" 2>&1
+          SDK="$ANDROID_HOME"
+          mkdir -p "$SDK/cmdline-tools"
+          curl -fsSL --max-time 300 -o /tmp/ct.zip "https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip"
+          unzip -q /tmp/ct.zip -d "$SDK/cmdline-tools"
+          mv "$SDK/cmdline-tools/cmdline-tools" "$SDK/cmdline-tools/latest"
+          export PATH="$SDK/cmdline-tools/latest/bin:$PATH"
+          echo "=== bin ==="; ls -la "$SDK/cmdline-tools/latest/bin"
+          echo "=== sdkmanager --version ==="; sdkmanager --version 2>&1 | head -3 || true
+          echo "=== platforms available ==="; printf 'y\n' | sdkmanager --list 2>&1 | grep -iE "platforms;android" | head -60 || true
+          echo "=== android sdk list ==="; android sdk list 2>&1 | head -60 || true
+          jq -Rs '{body: ("### ZYX SDK diagnostic\n\n```\n" + . + "\n```")}' "$RUNNER_TEMP/sdk_diag.log" > /tmp/p.json
+          gh api -X POST "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/comments" --input /tmp/p.json || true
+          echo "DIAGNOSTIC DONE"
+          exit 1
