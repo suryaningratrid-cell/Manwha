@@ -1,0 +1,53 @@
+# ZYX Music Player — feature map
+
+ZYX is a fork of **Yuma Player v1.2.0-RC.3** (GPL-3.0). Yuma's engine, library, playback and
+screens are untouched; everything below is additive and lives either in the `:zyx` library
+module or in `app/src/main/kotlin/app/zyx/music/zyx/`.
+
+## Where each requested feature lives
+
+| Feature | Implementation | Toggle |
+| --- | --- | --- |
+| Animated background (zyx / henrywizzrd) | `zyx/background/ZyxAmbient*` — Compose port of the 9 effect presets (aurora, starry, meteor, sakura, snow, ocean, latte, smoke, nebula) | ZYX Studio › Animated background |
+| Nzik visualizer | `zyx/visualizer/ZyxNzikVisualizer.kt` — ink flow, liquid ribbon, spectral bloom, orbital dots | ZYX Studio › Visualizer › Nzik stage |
+| SpatialFlow visualizer | `zyx/visualizer/ZyxNzikVisualizer.kt` (`ZyxSpatialVisualizer`) — rotating surround rings + frequency spokes | ZYX Studio › Visualizer › SpatialFlow rings |
+| Base visualizer | `zyx/visualizer/ZyxVisualizer.kt` — real FFT over the `AudioTap` PCM ring buffer | ZYX Studio › Visualizer |
+| Animated lyrics (NetherFlow) | `zyx/lyrics/ZyxAnimatedLyrics.kt` — Sweep, Letters, Wave, Shatter, Pop, Drift, Tower, Wall, Lens, Glow, **Aether**, **Extreme**, **Hush** | ZYX Studio › Animated lyrics |
+| Aether lyrics | `drawAetherLine` — cinematic focus-pull + nebula + horizon progress | same |
+| NetherFlow Extreme / Hush | `drawExtremeLine` (depth entry + shock line), `drawHushLine` (minimal fade + hairline) | same |
+| Inline lyrics strip | `zyx/ZyxInlineLyricsStrip.kt` used by `PlayerInlineLyricsStrip` | follows the animated-lyrics switch |
+| Theme packs (Bitchord / Melo / Aura) | `zyx/theme/ZyxThemes.kt` → Material 3 schemes injected via `ArchiveTuneTheme(colorSchemeOverride=, shapesOverride=)` | ZYX Studio › Themes |
+| Aura glow | `zyx/aura/ZyxAura.kt` — rings pulse with real audio energy | ZYX Studio › Aura |
+| Wrapped (story) | `zyx/wrapped/ZyxWrapped.kt` + `ZyxWrappedViewModel` (Room history: totals, top songs/artists, by hour/day) | Stats screen › ∞ button |
+| Wrapped Prism (NomaTune style) | `zyx/wrapped/ZyxWrappedPrism.kt` — faceted glass cards over the same data | ZYX Studio › Wrapped › Wrapped look |
+| Mini player (Mochy NYX → ZYX) | `zyx/miniplayer/ZyxMiniPlayer.kt` | library module (host wiring pending) |
+| Crossfade | inherited from Yuma's engine (`playback/crossmix`) | Yuma's own audio settings |
+| Video / spatial / spatial audio | inherited from Yuma (Media3 + `SpatialAudioProcessor`) | Yuma's own audio settings |
+
+## Navigating ZYX Studio
+
+Settings → Appearance → **ZYX Studio** (first row of the Theme group), or deep-link route
+`zyx_settings`. Wrapped lives at route `zyx_wrapped` and is reachable from the Stats screen.
+
+## Building
+
+GitHub Actions → **Build APKs** workflow (`.github/workflows/build.yml`):
+- `assembleGmsMobileUniversalRelease` (artifact `zyx-gms-universal`)
+- optionally FOSS / debug by editing the matrix
+
+No release is published; download the artifact from the workflow run.
+
+## Licensing / credits
+
+ZYX is **GPL-3.0**, inherited from Yuma Player (GPL-3.0), NetherFlow (GPL-3.0) and BitChord
+(GPL-3.0). Ported or adapted designs:
+
+- **henrywizzrd/zyx** — MIT — ambient effect presets (re-implemented in Compose).
+- **MythicalSHUB/SpatialFlow** — Apache-2.0 — spatial ring vocabulary.
+- **Shahdullah/NomaTune** — GPL-3.0 — Prism recap direction.
+- **kushagrasinghx/BitChord** — GPL-3.0 — Bitchord/Aura theme direction, video playback reference.
+- **volodya-rua/NetherFlow** — GPL-3.0 — lyric stage model and animation vocabulary.
+- **maxrave-dev/SimpMusic** — GPL-3.0 — crossfade reference (Yuma already ships its own engine).
+
+All implementations in this repository are ZYX's own Kotlin/Compose code written against those
+designs; no upstream source was copied verbatim except where the file header says otherwise.

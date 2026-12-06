@@ -1,12 +1,21 @@
 <div align="center">
 
-<img src="assets/yuma_logo.png" width="240" height="240" alt="YumaPlayer Icon" style="border-radius: 28px; box-shadow: 0 8px 24px rgba(0,0,0,0.3);" />
+<img src="assets/yuma_logo.png" width="240" height="240" alt="ZYX Music Player icon" style="border-radius: 28px; box-shadow: 0 8px 24px rgba(0,0,0,0.3);" />
 
-  <h1>YumaPlayer (Yuma)</h1>
+  <h1>ZYX Music Player</h1>
 
   <p>
-    <strong>A hybrid music client for Android focused on usability, clean aesthetics, and audiophile-grade sound.</strong><br>
-    <em>Spotify UI + Discovery Algorithms + YouTube Music Library + Hi-Res Lossless (FLAC) + Smart Automix.</em>
+    <strong>ZYX Music Player — a ZYX-flavoured build of Yuma Player.</strong><br>
+    <em>Yuma's player, library and audio engine, plus ZYX-native stages: animated ambient
+    background, Nzik / SpatialFlow visualizers, Aether + NetherFlow animated lyrics,
+    Bitchord / Melo / Aura themes, aura glow, and a Prism-style Wrapped built from real
+    listening history.</em>
+  </p>
+
+  <p>
+    <strong>Base:</strong> <a href="https://github.com/MuwMx/YumaPlayer">MuwMx/YumaPlayer</a> v1.2.0-RC.3 (GPL-3.0).<br>
+    <strong>Package:</strong> <code>app.zyx.music</code> · <strong>applicationId:</strong> <code>re.muwmix.yumaplayer</code>
+    (kept to respect the upstream identity; installs alongside nothing else).
   </p>
 
   <p>
