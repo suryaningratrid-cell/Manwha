@@ -78,7 +78,7 @@ class ZyxAudioBridge internal constructor() {
         } else {
             val ok = readFrame(readBuffer, outWave)
             if (ok) {
-                analyser.analyse(outWave, outLevels)
+                analyser.analyse(outWave, outWave.size, outLevels)
                 ok
             } else false
         }
