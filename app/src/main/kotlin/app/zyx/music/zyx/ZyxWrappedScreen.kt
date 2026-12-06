@@ -14,6 +14,8 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
 import app.zyx.music.zyx.wrapped.ZyxWrappedEmpty
+import app.zyx.music.zyx.wrapped.ZyxWrappedLook
+import app.zyx.music.zyx.wrapped.ZyxWrappedPrismStory
 import app.zyx.music.zyx.wrapped.ZyxWrappedStory
 
 @Composable
@@ -28,12 +30,23 @@ fun ZyxWrappedRoute(
         ZyxWrappedEmpty(accent = accent, modifier = Modifier.fillMaxSize())
         return
     }
-    ZyxWrappedStory(
-        data = data,
-        accent = accent,
-        secondary = secondary,
-        appName = "ZYX",
-        onClose = { navController.navigateUp() },
-        modifier = Modifier.fillMaxSize(),
-    )
+    when (rememberZyxWrappedLook()) {
+        ZyxWrappedLook.Prism -> ZyxWrappedPrismStory(
+            data = data,
+            accent = accent,
+            secondary = secondary,
+            appName = "ZYX",
+            onClose = { navController.navigateUp() },
+            modifier = Modifier.fillMaxSize(),
+        )
+
+        ZyxWrappedLook.Classic -> ZyxWrappedStory(
+            data = data,
+            accent = accent,
+            secondary = secondary,
+            appName = "ZYX",
+            onClose = { navController.navigateUp() },
+            modifier = Modifier.fillMaxSize(),
+        )
+    }
 }

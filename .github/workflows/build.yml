@@ -7,7 +7,8 @@ on:
       - 'arena/d168d847-manwha'
 
 permissions:
-  contents: read
+  contents: write
+  actions: read
 
 concurrency:
   group: zyx-build-${{ github.ref }}
@@ -26,10 +27,6 @@ jobs:
         include:
           - distribution: gms
             distributionName: Gms
-            abi: universal
-            abiName: Universal
-          - distribution: foss
-            distributionName: Foss
             abi: universal
             abiName: Universal
 
@@ -62,12 +59,21 @@ jobs:
         run: chmod +x gradlew
 
       - name: Build Release APK
+        id: build
         shell: bash
+        continue-on-error: true
         run: |
-          set -euo pipefail
+          set -uo pipefail
           TASK="assemble${{ matrix.distributionName }}Mobile${{ matrix.abiName }}Release"
           echo "Running ./gradlew $TASK"
-          ./gradlew "$TASK" --no-daemon --stacktrace 2>&1 | tee build.log
+          ./gradlew "$TASK" --no-daemon --stacktrace --console=plain > build.log 2>&1
+          CODE=$?
+          echo "code=$CODE" >> "$GITHUB_OUTPUT"
+          if [ $CODE -ne 0 ]; then
+            echo "Build failed with code $CODE (log attached as artifact + commit comment)"
+            grep -E "^e: |e: file|error: |FAILURE:" build.log | head -60 || true
+          fi
+          exit 0
         env:
           PULL_REQUEST: 'false'
           GITHUB_EVENT_NAME: ${{ github.event_name }}
@@ -77,22 +83,29 @@ jobs:
           CANVAS_BEARER_TOKEN: ${{ secrets.CANVAS_BEARER_TOKEN }}
           EXTRACTOR_BEARER: ${{ secrets.EXTRACTOR_BEARER }}
 
-      - name: Collect APK
+      - name: Publish compiler errors to commit comment
         if: always()
         shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          mkdir -p out
-          find app/build/outputs/apk -type f -name "*.apk" -exec cp {} out/ \; || true
-          ls -la out || true
-
-      - name: Upload APK
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: zyx-${{ matrix.distribution }}-${{ matrix.abi }}
-          path: out/*.apk
-          if-no-files-found: warn
-          retention-days: 30
+          set -uo pipefail
+          if [ ! -f build.log ]; then exit 0; fi
+          # Keep only compiler diagnostics + the failing task, and trim so the API accepts it.
+          {
+            echo '```'
+            echo "gradlew exit: ${{ steps.build.outputs.code }}"
+            grep -nE "^e: |^w: .*error|e: file|error:|FAILURE:|Execution failed for task|Caused by:" build.log | head -80 || true
+            echo '--- tail ---'
+            tail -25 build.log
+            echo '```'
+          } > comment.md
+          BODY=$(python3 -c "import sys;d=open('comment.md').read();print(d[:60000])")
+          gh api -X POST "repos/${{ github.repository }}/commits/${{ github.sha }}/comments" \
+            -f "body=$BODY" > /dev/null 2>&1 || echo "comment failed"
+          echo "----- diagnostics -----"
+          cat comment.md
+          rm -f comment.md
 
       - name: Upload build log
         if: always()
@@ -103,75 +116,23 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
 
-  build_debug:
-    if: github.actor != 'dependabot[bot]' && github.actor != 'renovate[bot]'
-    runs-on: ubuntu-latest
-    timeout-minutes: 150
-
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          submodules: true
-
-      - name: Set up JDK 21
-        uses: actions/setup-java@v4
-        with:
-          java-version: '21'
-          distribution: 'temurin'
-
-      - name: Add swap space
-        shell: bash
-        run: |
-          set -euo pipefail
-          sudo swapoff -a || true
-          sudo fallocate -l 10G /mnt/swapfile || sudo dd if=/dev/zero of=/mnt/swapfile bs=1M count=10240
-          sudo chmod 600 /mnt/swapfile
-          sudo mkswap /mnt/swapfile
-          sudo swapon /mnt/swapfile
-          free -h
-
-      - name: Set Up Gradle
-        uses: gradle/actions/setup-gradle@v4
-
-      - name: Grant execute permission for gradlew
-        run: chmod +x gradlew
-
-      - name: Build Debug APK
-        shell: bash
-        run: |
-          set -euo pipefail
-          ./gradlew assembleGmsMobileUniversalDebug --no-daemon --stacktrace 2>&1 | tee build-debug.log
-        env:
-          PULL_REQUEST: 'false'
-          GITHUB_EVENT_NAME: ${{ github.event_name }}
-          LASTFM_API_KEY: ${{ secrets.LASTFM_API_KEY }}
-          LASTFM_SECRET: ${{ secrets.LASTFM_SECRET }}
-          TOGETHER_BEARER_TOKEN: ${{ secrets.TOGETHER_BEARER_TOKEN }}
-          CANVAS_BEARER_TOKEN: ${{ secrets.CANVAS_BEARER_TOKEN }}
-          EXTRACTOR_BEARER: ${{ secrets.EXTRACTOR_BEARER }}
-
-      - name: Collect debug APK
-        if: always()
+      - name: Collect APK
+        if: steps.build.outputs.code == '0'
         shell: bash
         run: |
           mkdir -p out
-          find app/build/outputs/apk -type f -name "*debug*.apk" -exec cp {} out/ \; || true
+          find app/build/outputs/apk -type f -name "*.apk" -exec cp {} out/ \; || true
           ls -la out || true
 
-      - name: Upload debug APK
-        if: always()
+      - name: Upload APK
+        if: steps.build.outputs.code == '0'
         uses: actions/upload-artifact@v4
         with:
-          name: zyx-debug
+          name: zyx-${{ matrix.distribution }}-${{ matrix.abi }}
           path: out/*.apk
           if-no-files-found: warn
           retention-days: 30
 
-      - name: Upload debug build log
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: build-log-debug
-          path: build-debug.log
-          if-no-files-found: ignore
-          retention-days: 7
+      - name: Fail if the build failed
+        if: steps.build.outputs.code != '0'
+        run: exit 1

@@ -46,8 +46,14 @@ val ZyxAuraThemeLinkedKey = booleanPreferencesKey("zyx.aura.themeLinked")
 val ZyxMiniPlayerStyleKey = stringPreferencesKey("zyx.miniPlayer.style")
 val ZyxMiniPlayerSwipeSkipKey = booleanPreferencesKey("zyx.miniPlayer.swipeSkip")
 
+/* ---- Visualizer flavours (Nzik / SpatialFlow) ---- */
+val ZyxNzikEnabledKey = booleanPreferencesKey("zyx.visualizer.nzik")
+val ZyxNzikStyleKey = stringPreferencesKey("zyx.visualizer.nzikStyle")
+val ZyxSpatialVisualizerEnabledKey = booleanPreferencesKey("zyx.visualizer.spatialFlow")
+
 /* ---- Wrapped ---- */
 val ZyxWrappedEnabledKey = booleanPreferencesKey("zyx.wrapped.enabled")
+val ZyxWrappedStyleKey = stringPreferencesKey("zyx.wrapped.style")
 val ZyxWrappedLastSeenYearKey = stringPreferencesKey("zyx.wrapped.lastSeenYear")
 
 /* ---- Video ---- */

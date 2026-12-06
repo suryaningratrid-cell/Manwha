@@ -16,6 +16,8 @@ import androidx.compose.ui.unit.dp
 import app.zyx.music.ui.state.PlayerUiState
 import app.zyx.music.zyx.aura.ZyxAuraContainer
 import app.zyx.music.zyx.background.ZyxAmbientHost
+import app.zyx.music.zyx.visualizer.ZyxNzikVisualizer
+import app.zyx.music.zyx.visualizer.ZyxSpatialVisualizer
 import app.zyx.music.zyx.visualizer.ZyxVisualizer
 import app.zyx.music.zyx.visualizer.ZyxVisualizerStyle
 
@@ -50,6 +52,9 @@ fun ZyxPlayerStageOverlay(
     val aura = rememberZyxAuraConfig(palette.accent, palette.highlight)
     val visualizerOn = rememberZyxVisualizerOnPlayer()
     val visualizerConfig = rememberZyxVisualizerConfig(palette.accent, palette.highlight)
+    val nzikEnabled = rememberZyxNzikEnabled()
+    val nzikStyle = rememberZyxNzikStyle()
+    val spatialEnabled = rememberZyxSpatialVisualizerEnabled()
     val active = state.trackUrl.isNotBlank()
 
     Box(modifier.fillMaxSize()) {
@@ -71,20 +76,40 @@ fun ZyxPlayerStageOverlay(
                     else -> Alignment.BottomCenter
                 },
             ) {
-                ZyxVisualizer(
-                    modifier = if (visualizerConfig.style == ZyxVisualizerStyle.Radial ||
-                        visualizerConfig.style == ZyxVisualizerStyle.Spectrum
-                    ) {
-                        Modifier.size(260.dp)
-                    } else {
-                        Modifier
-                            .fillMaxSize()
-                            .padding(horizontal = 28.dp, vertical = 10.dp)
-                    },
-                    config = visualizerConfig,
-                    source = audio.source,
-                    active = state.isPlaying,
-                )
+                when {
+                    // Nzik / SpatialFlow stages are full-bleed looks and take over the stage.
+                    nzikEnabled -> ZyxNzikVisualizer(
+                        modifier = Modifier.fillMaxSize(),
+                        style = nzikStyle,
+                        accent = palette.accent,
+                        secondary = palette.highlight,
+                        source = audio.source,
+                        active = state.isPlaying,
+                    )
+
+                    spatialEnabled -> ZyxSpatialVisualizer(
+                        modifier = Modifier.size(300.dp),
+                        accent = palette.accent,
+                        secondary = palette.highlight,
+                        source = audio.source,
+                        active = state.isPlaying,
+                    )
+
+                    else -> ZyxVisualizer(
+                        modifier = if (visualizerConfig.style == ZyxVisualizerStyle.Radial ||
+                            visualizerConfig.style == ZyxVisualizerStyle.Spectrum
+                        ) {
+                            Modifier.size(260.dp)
+                        } else {
+                            Modifier
+                                .fillMaxSize()
+                                .padding(horizontal = 28.dp, vertical = 10.dp)
+                        },
+                        config = visualizerConfig,
+                        source = audio.source,
+                        active = state.isPlaying,
+                    )
+                }
             }
         }
     }

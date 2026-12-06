@@ -40,8 +40,8 @@ import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipRect
-import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.input.pointer.pointerInput
@@ -335,6 +335,9 @@ private fun DrawScope.drawActiveLine(
         ZyxLyricsAnimation.Wall -> drawWallLine(words, positionSec, centerY, left, maxWidth, baseFontPx, style, textMeasurer)
         ZyxLyricsAnimation.Lens -> drawLensLine(words, positionSec, centerY, left, maxWidth, baseFontPx, style, textMeasurer)
         ZyxLyricsAnimation.Glow -> drawGlowLine(words, positionSec, centerY, left, maxWidth, baseFontPx, style, textMeasurer)
+        ZyxLyricsAnimation.Aether -> drawAetherLine(words, positionSec, centerY, left, maxWidth, baseFontPx, style, textMeasurer)
+        ZyxLyricsAnimation.Extreme -> drawExtremeLine(words, positionSec, centerY, left, maxWidth, baseFontPx, style, textMeasurer)
+        ZyxLyricsAnimation.Hush -> drawHushLine(words, positionSec, centerY, left, maxWidth, baseFontPx, style, textMeasurer)
     }
 }
 
@@ -748,6 +751,168 @@ private fun DrawScope.wordStyle(fontPx: Float, style: ZyxLyricsStyleConfig) = Te
     fontWeight = FontWeight.Bold,
     fontFamily = style.fontFamily,
 )
+
+/* -- Aether: cinematic line — dark nebula behind, letters rise with a soft focus pull. -- */
+
+private fun DrawScope.drawAetherLine(
+    words: List<ZyxLyricWord>,
+    positionSec: Double,
+    centerY: Float,
+    left: Float,
+    maxWidth: Float,
+    fontPx: Float,
+    style: ZyxLyricsStyleConfig,
+    textMeasurer: TextMeasurer,
+) {
+    val layout = layoutWords(textMeasurer, words, fontPx, maxWidth, style)
+    val top = centerY - layout.height / 2f
+    val x0 = left + max(layout.width - layout.contentWidth, 0f) / 2f
+    val active = words.activeIndexAt(positionSec)
+    val progress = if (active >= 0) words[active].progressAt(positionSec) else 0f
+
+    // Nebula: three soft blobs that drift with the sung progress; cheap radial gradients.
+    val pulse = 0.35f + progress * 0.5f
+    val cx = x0 + layout.width * 0.5f
+    drawCircle(
+        brush = Brush.radialGradient(
+            listOf(style.accentColor.copy(alpha = 0.16f * pulse), Color.Transparent),
+            center = Offset(cx, top + layout.height * 0.4f),
+            radius = layout.width * 0.75f,
+        ),
+        radius = layout.width * 0.75f,
+        center = Offset(cx, top + layout.height * 0.4f),
+    )
+    drawText(layout.dim, bottomLeft = Offset(x0, top))
+    if (active >= 0) {
+        // Focus pull: the active word lifts a few px and is drawn fully lit.
+        val lift = (1f - progress) * fontPx * 0.16f
+        clipRect(
+            left = 0f,
+            top = top - fontPx,
+            right = x0 + layout.wordLeft[active] + layout.wordWidth[active] * progress,
+            bottom = top + layout.height + fontPx,
+        ) {
+            drawText(layout.lit, bottomLeft = Offset(x0, top - lift))
+        }
+    }
+    // Thin horizon line that fills as the line is sung.
+    val hy = top + layout.height + fontPx * 0.55f
+    drawLine(
+        color = style.accentColor.copy(alpha = 0.18f),
+        start = Offset(x0, hy),
+        end = Offset(x0 + layout.width, hy),
+        strokeWidth = 1.2f,
+    )
+    val sung = if (words.isEmpty()) progress else words.count { it.startSec < positionSec }.toFloat() / words.size
+    drawLine(
+        brush = Brush.horizontalGradient(
+            listOf(style.accentColor, style.accentColor.copy(alpha = 0.1f)),
+        ),
+        start = Offset(x0, hy),
+        end = Offset(x0 + layout.width * sung.coerceIn(0f, 1f), hy),
+        strokeWidth = 2.2f,
+    )
+}
+
+/* -- Extreme (NetherFlow): the line flies in from depth and snaps into place word by word. -- */
+
+private fun DrawScope.drawExtremeLine(
+    words: List<ZyxLyricWord>,
+    positionSec: Double,
+    centerY: Float,
+    left: Float,
+    maxWidth: Float,
+    fontPx: Float,
+    style: ZyxLyricsStyleConfig,
+    textMeasurer: TextMeasurer,
+) {
+    val layout = layoutWords(textMeasurer, words, fontPx, maxWidth, style)
+    val top = centerY - layout.height / 2f
+    val x0 = left + max(layout.width - layout.contentWidth, 0f) / 2f
+    val baselineY = centerY + layout.height / 2f - layout.ascent
+    for ((wi, word) in words.withIndex()) {
+        val t = word.progressAt(positionSec)
+        if (t <= 0f) continue
+        // Depth entry: 1.9x -> 1.0x over the first 30% of the word, then settle.
+        val ease = easeOutCubic((t / 0.3f).coerceIn(0f, 1f))
+        val settle = 1f - ease
+        val scaleK = 1f + settle * 0.85f
+        val alpha = (t * 1.6f).coerceIn(0f, 1f)
+        val dy = settle * -fontPx * 0.55f
+        val anchor = Offset(x0 + layout.wordLeft[wi] + layout.wordWidth[wi] / 2f, baselineY - fontPx * 0.35f)
+        withTransform({ rotate(settle * 18f, anchor) }) {
+            scale(scaleK, scaleK, anchor) {
+                drawWordText(
+                    textMeasurer = textMeasurer,
+                    text = word.text,
+                    fontPx = fontPx,
+                    style = style,
+                    color = (if (t >= 0.3f) style.textColor else style.accentColor).copy(alpha = alpha),
+                    x = x0 + layout.wordLeft[wi],
+                    baselineY = baselineY + dy,
+                    shadow = if (t >= 0.3f) Shadow(style.accentColor.copy(alpha = 0.35f), Offset.Zero, fontPx * 0.14f) else null,
+                )
+            }
+        }
+    }
+    // Trailing shock line under the newest word.
+    val active = words.activeIndexAt(positionSec)
+    if (active >= 0) {
+        val wx = x0 + layout.wordLeft[active]
+        val wy = top + layout.height + fontPx * 0.35f
+        drawLine(
+            color = style.accentColor.copy(alpha = 0.6f),
+            start = Offset(wx, wy),
+            end = Offset(wx + layout.wordWidth[active], wy),
+            strokeWidth = 2.4f,
+        )
+    }
+}
+
+/* -- Hush (NetherFlow): quiet minimal fade, the whole line lit softly with a hairline underline. -- */
+
+private fun DrawScope.drawHushLine(
+    words: List<ZyxLyricWord>,
+    positionSec: Double,
+    centerY: Float,
+    left: Float,
+    maxWidth: Float,
+    fontPx: Float,
+    style: ZyxLyricsStyleConfig,
+    textMeasurer: TextMeasurer,
+) {
+    val layout = layoutWords(textMeasurer, words, fontPx, maxWidth, style)
+    val top = centerY - layout.height / 2f
+    val x0 = left + max(layout.width - layout.contentWidth, 0f) / 2f
+    val active = words.activeIndexAt(positionSec)
+    val start = words.firstOrNull()?.startSec ?: 0.0
+    val end = words.lastOrNull()?.endSec ?: (start + 1.0)
+    val lineT = ((positionSec - start) / (end - start).coerceAtLeast(0.1)).toFloat().coerceIn(0f, 1f)
+    drawText(layout.dim.copy(alpha = 0.55f), bottomLeft = Offset(x0, top))
+    if (active >= 0) {
+        clipRect(
+            left = 0f,
+            top = top - fontPx,
+            right = x0 + layout.wordLeft[active] + layout.wordWidth[active] * words[active].progressAt(positionSec),
+            bottom = top + layout.height + fontPx,
+        ) {
+            drawText(layout.lit.copy(alpha = 0.92f), bottomLeft = Offset(x0, top))
+        }
+    }
+    val uy = top + layout.height + fontPx * 0.42f
+    drawLine(
+        color = style.textColor.copy(alpha = 0.10f),
+        start = Offset(x0, uy),
+        end = Offset(x0 + layout.width, uy),
+        strokeWidth = 1f,
+    )
+    drawLine(
+        color = style.textColor.copy(alpha = 0.45f),
+        start = Offset(x0, uy),
+        end = Offset(x0 + layout.width * lineT, uy),
+        strokeWidth = 1.4f,
+    )
+}
 
 /**
  * Lays out the words of a line as a single centred paragraph and remembers where each word

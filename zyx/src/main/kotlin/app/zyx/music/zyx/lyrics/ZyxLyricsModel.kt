@@ -26,6 +26,15 @@ enum class ZyxLyricsAnimation(val label: String) {
     Wall("Wall"),
     Lens("Lens"),
     Glow("Glow"),
+
+    /** Aether stage: cinematic perspective lines with a drifting nebula behind the sung line. */
+    Aether("Aether (cinematic)"),
+
+    /** NetherFlow "Extreme": the line is exploded into a 3D wall that collapses into place. */
+    Extreme("Extreme (NetherFlow)"),
+
+    /** NetherFlow "Hush": quiet, minimal fade with a soft underline. */
+    Hush("Hush (NetherFlow)"),
 }
 
 /** How the sung line is presented when the lyric file has no word timings. */

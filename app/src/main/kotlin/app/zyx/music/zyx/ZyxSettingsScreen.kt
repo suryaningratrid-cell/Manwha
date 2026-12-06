@@ -54,13 +54,19 @@ import app.zyx.music.zyx.settings.ZyxLyricsAnimationKey
 import app.zyx.music.zyx.settings.ZyxLyricsFontSizeKey
 import app.zyx.music.zyx.settings.ZyxLyricsTimingModeKey
 import app.zyx.music.zyx.settings.ZyxThemePackKey
+import app.zyx.music.zyx.settings.ZyxNzikEnabledKey
+import app.zyx.music.zyx.settings.ZyxNzikStyleKey
+import app.zyx.music.zyx.settings.ZyxSpatialVisualizerEnabledKey
 import app.zyx.music.zyx.settings.ZyxVisualizerBarsKey
 import app.zyx.music.zyx.settings.ZyxVisualizerOnPlayerKey
 import app.zyx.music.zyx.settings.ZyxVisualizerSensitivityKey
 import app.zyx.music.zyx.settings.ZyxVisualizerStyleKey
 import app.zyx.music.zyx.settings.ZyxWrappedEnabledKey
+import app.zyx.music.zyx.settings.ZyxWrappedStyleKey
 import app.zyx.music.zyx.theme.ZyxThemePack
+import app.zyx.music.zyx.visualizer.ZyxNzikStyle
 import app.zyx.music.zyx.visualizer.ZyxVisualizerStyle
+import app.zyx.music.zyx.wrapped.ZyxWrappedLook
 import kotlin.math.roundToInt
 
 @Composable
@@ -216,6 +222,9 @@ private fun VisualizerSection() {
     val (onPlayer, onPlayerChange) = rememberPreference(ZyxVisualizerOnPlayerKey, true)
     val (bars, onBars) = rememberPreference(ZyxVisualizerBarsKey, 48f)
     val (sens, onSens) = rememberPreference(ZyxVisualizerSensitivityKey, 1.35f)
+    val (nzik, onNzik) = rememberPreference(ZyxNzikEnabledKey, false)
+    val (nzikStyle, onNzikStyle) = rememberEnumPreference(ZyxNzikStyleKey, ZyxNzikStyle.InkFlow)
+    val (spatial, onSpatial) = rememberPreference(ZyxSpatialVisualizerEnabledKey, false)
 
     PreferenceGroup(title = "Visualizer") {
         item {
@@ -239,6 +248,33 @@ private fun VisualizerSection() {
             }
             item { FloatSlider("Bands", bars, 8f, 96f, onBars) }
             item { FloatSlider("Sensitivity", sens, 0.4f, 2.5f, onSens) }
+        }
+        item {
+            SwitchPreference(
+                title = { Text("Nzik stage") },
+                description = "Liquid ink, ribbon, bloom and orbit looks that replace the bar stage.",
+                checked = nzik,
+                onCheckedChange = onNzik,
+            )
+        }
+        if (nzik) {
+            item {
+                EnumListPreference(
+                    title = { Text("Nzik look") },
+                    selectedValue = nzikStyle,
+                    valueText = { it.label },
+                    icon = null,
+                    onValueSelected = onNzikStyle,
+                )
+            }
+        }
+        item {
+            SwitchPreference(
+                title = { Text("SpatialFlow rings") },
+                description = "Concentric surround rings with frequency spokes (SpatialFlow-inspired).",
+                checked = spatial,
+                onCheckedChange = onSpatial,
+            )
         }
     }
 }
@@ -291,6 +327,7 @@ private fun AuraSection() {
 @Composable
 private fun WrappedSection() {
     val (enabled, onEnabled) = rememberPreference(ZyxWrappedEnabledKey, true)
+    val (look, onLook) = rememberEnumPreference(ZyxWrappedStyleKey, ZyxWrappedLook.Classic)
     PreferenceGroup(title = "Wrapped") {
         item {
             SwitchPreference(
@@ -299,6 +336,16 @@ private fun WrappedSection() {
                 checked = enabled,
                 onCheckedChange = onEnabled,
                 icon = { Icon(painterResource(R.drawable.stats), null, Modifier.size(24.dp)) },
+            )
+        }
+        item {
+            EnumListPreference(
+                title = { Text("Wrapped look") },
+                description = "Prism draws the same real data as faceted glass cards.",
+                selectedValue = look,
+                valueText = { it.label },
+                icon = null,
+                onValueSelected = onLook,
             )
         }
     }
