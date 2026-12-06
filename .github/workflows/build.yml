@@ -25,16 +25,27 @@ jobs:
           java-version: "21"
           distribution: "temurin"
 
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
       - name: Install Android SDK, NDK and CMake
         run: |
           set -euo pipefail
+          exec > >(tee -a "$RUNNER_TEMP/sdk_install.log") 2>&1
           SDK="$ANDROID_HOME"
           mkdir -p "$SDK/cmdline-tools"
-          curl -fsSL -o cmdline-tools.zip https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip
+          # Resolve the current command-line tools archive from Google's repository manifest.
+          CMDLINE=$(curl -fsSL https://dl.google.com/android/repository/repository2-3.xml \
+            | grep -o 'commandlinetools-linux-[0-9]*_latest.zip' | head -1 || true)
+          [ -n "$CMDLINE" ] || CMDLINE="commandlinetools-linux-17093898_latest.zip"
+          echo "Resolved cmdline-tools archive: $CMDLINE"
+          curl -fsSL -o cmdline-tools.zip "https://dl.google.com/android/repository/$CMDLINE"
           unzip -q cmdline-tools.zip -d "$SDK/cmdline-tools"
           mv "$SDK/cmdline-tools/cmdline-tools" "$SDK/cmdline-tools/latest"
-          yes | "$SDK/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$SDK" --licenses
-          "$SDK/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$SDK" \
+          export PATH="$SDK/cmdline-tools/latest/bin:$PATH"
+          sdkmanager --version
+          yes | sdkmanager --sdk_root="$SDK" --licenses
+          sdkmanager --sdk_root="$SDK" \
             "platform-tools" \
             "platforms;android-37" \
             "build-tools;37.0.0" \
@@ -42,6 +53,15 @@ jobs:
             "ndk;27.0.12077973" \
             "cmake;3.22.1"
           echo "$SDK/cmdline-tools/latest/bin" >> "$GITHUB_PATH"
+          echo "ANDROID_HOME=$SDK" >> "$GITHUB_ENV"
+
+      - name: Upload SDK install log on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: sdk-install-log
+          path: ${{ runner.temp }}/sdk_install.log
+          if-no-files-found: ignore
 
       - name: Grant execute permission for gradlew
         run: chmod +x gradlew
@@ -50,7 +70,7 @@ jobs:
         run: |
           set -euo pipefail
           ./gradlew assembleGmsMobileUniversalDebug --no-daemon \
-            -Dorg.gradle.jvmargs=-Xmx3072m -Dkotlin.daemon.jvmargs=-Xmx2048m
+            -Dorg.gradle.jvmargs=-Xmx3072m -Dkotlin.daemon.jvmargs=-Xmx2560m
 
       - name: Upload Debug APK
         uses: actions/upload-artifact@v4
@@ -64,7 +84,7 @@ jobs:
         run: |
           set -euo pipefail
           ./gradlew assembleGmsMobileUniversalRelease --no-daemon \
-            -Dorg.gradle.jvmargs=-Xmx3072m -Dkotlin.daemon.jvmargs=-Xmx2048m
+            -Dorg.gradle.jvmargs=-Xmx3072m -Dkotlin.daemon.jvmargs=-Xmx2560m
 
       - name: Upload Release APK (unsigned)
         if: always()
