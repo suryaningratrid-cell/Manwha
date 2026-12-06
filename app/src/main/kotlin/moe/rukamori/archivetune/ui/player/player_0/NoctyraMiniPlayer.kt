@@ -342,7 +342,7 @@ internal fun NoctyraMiniPlayer(
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )
-                        val lyricLine = activeLyricState?.currentLine
+                        val lyricLine = activeLyricState?.lineText
                         Text(
                             text = if (!lyricLine.isNullOrBlank()) "$ $lyricLine" else "$asciiBar ${formatMiniClock(progressMs)}",
                             color = phosphor.copy(alpha = 0.78f),
@@ -459,7 +459,7 @@ internal fun NoctyraMiniPlayer(
                             )
                             val lyricSnapshot = activeLyricState
                             Text(
-                                text = lyricSnapshot?.currentLine?.takeIf { it.isNotBlank() } ?: state.artist,
+                                text = lyricSnapshot?.lineText?.takeIf { it.isNotBlank() } ?: state.artist,
                                 color = pillInk.copy(alpha = if (lyricSnapshot != null) 0.82f else 0.64f),
                                 fontSize = 12.5.sp,
                                 fontWeight = FontWeight.Medium,
@@ -724,7 +724,7 @@ internal fun NoctyraMiniPlayer(
                                 ),
                             )
                             Text(
-                                text = activeLyricState?.currentLine?.takeIf { it.isNotBlank() } ?: state.artist,
+                                text = activeLyricState?.lineText?.takeIf { it.isNotBlank() } ?: state.artist,
                                 color = Color.White.copy(alpha = 0.68f),
                                 fontSize = 11.5.sp,
                                 maxLines = 1,
@@ -862,7 +862,7 @@ internal fun NoctyraMiniPlayer(
                                 ),
                             )
                             Text(
-                                text = activeLyricState?.currentLine?.takeIf { it.isNotBlank() } ?: state.artist,
+                                text = activeLyricState?.lineText?.takeIf { it.isNotBlank() } ?: state.artist,
                                 color = Color(0xFF8E8E93),
                                 fontSize = 12.sp,
                                 maxLines = 1,
@@ -1107,7 +1107,7 @@ internal fun NoctyraMiniPlayer(
                                 ),
                             )
                             Text(
-                                text = activeLyricState?.currentLine?.takeIf { it.isNotBlank() } ?: state.artist,
+                                text = activeLyricState?.lineText?.takeIf { it.isNotBlank() } ?: state.artist,
                                 color = Color.White.copy(alpha = 0.65f),
                                 fontSize = 12.sp,
                                 maxLines = 1,

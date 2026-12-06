@@ -350,6 +350,8 @@ object MusicVideoEngine {
         }
     }
 
+    private val sharedVideoHttpClient by lazy { PlayerEngineHolder().mediaOkHttpClient }
+
     private fun prepareStreamOnMain(appContext: Context, stream: ResolvedMusicVideoStream) {
         val exo = ensureVideoPlayer(appContext)
         currentVideoWidth = stream.width.coerceAtLeast(1)
@@ -359,8 +361,8 @@ object MusicVideoEngine {
             applySurfaceTransform(it)
         }
 
-        // Use PlayerEngineHolder.mediaOkHttpClient so StreamClientUtils applies exact Origin/Referer/User-Agent per client URL!
-        val dataSourceFactory = OkHttpDataSource.Factory(PlayerEngineHolder.mediaOkHttpClient)
+        // Use PlayerEngineHolder().mediaOkHttpClient so StreamClientUtils applies exact Origin/Referer/User-Agent per client URL!
+        val dataSourceFactory = OkHttpDataSource.Factory(sharedVideoHttpClient)
             .setUserAgent(stream.userAgent)
         val mediaSource = DefaultMediaSourceFactory(dataSourceFactory)
             .createMediaSource(MediaItem.fromUri(stream.url))

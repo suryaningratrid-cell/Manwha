@@ -270,7 +270,7 @@ internal fun LyricsDisplaySection(
             val (mood, onMoodChange) = rememberPreference(NetherFlowMoodKey, "Auto")
             ListPreference(
                 title = { Text("NetherFlow Mood Palette") },
-                icon = { Icon(painterResource(R.drawable.palette), null) },
+                icon = { Icon(painterResource(R.drawable.ic_palette), null) },
                 selectedValue = mood,
                 values = moodOptions,
                 valueText = { it },

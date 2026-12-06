@@ -396,7 +396,7 @@ private fun FadeOptions(
         moe.rukamori.archivetune.constants.AurisAutomixEngineV2Key,
         defaultValue = true,
     )
-    val telemetry by CrossfadeCurveState.telemetry.collectAsState()
+    val telemetry by CrossfadeCurveState.telemetry.collectAsStateWithLifecycle()
 
     val mappedShape = when (curveType) {
         CrossfadeCurveType.EQUAL_POWER -> CrossfadeCurveShape.EQUAL_POWER

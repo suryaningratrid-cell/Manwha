@@ -35,7 +35,7 @@ import androidx.compose.ui.unit.dp
 import coil3.compose.rememberAsyncImagePainter
 import coil3.request.ImageRequest
 import kotlin.math.abs
-import moe.rukamori.archivetune.LocalPlayerConnection
+import moe.rukamori.archivetune.ui.main.LocalPlayerConnection
 import moe.rukamori.archivetune.constants.MusicVideoMaxHeightKey
 import moe.rukamori.archivetune.constants.MusicVideoModeEnabledKey
 import moe.rukamori.archivetune.ui.component.LikeBurstState
