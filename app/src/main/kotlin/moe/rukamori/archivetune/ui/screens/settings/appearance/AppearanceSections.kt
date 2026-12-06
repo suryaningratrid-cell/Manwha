@@ -99,10 +99,11 @@ private fun NoctyraVisualsSection() {
                 onValueSelected = onSliderStyleChange,
                 valueText = { s ->
                     when (s) {
-                        SliderStyle.DEFAULT -> stringResource(R.string.default_)
-                        SliderStyle.SQUIGGLY -> stringResource(R.string.squiggly)
-                        SliderStyle.SLIM -> stringResource(R.string.slim)
+                        SliderStyle.Standard -> stringResource(R.string.default_)
                         SliderStyle.Wavy -> stringResource(R.string.slider_style_wavy)
+                        SliderStyle.Thick -> "Thick"
+                        SliderStyle.Circular -> "Circular"
+                        SliderStyle.Simple -> stringResource(R.string.slim)
                     }
                 },
             )
@@ -132,7 +133,7 @@ private fun NoctyraVisualsSection() {
                 valueText = { s ->
                     when (s) {
                         MiniPlayerDesignStyle.NOCTYRA_CAPSULE -> stringResource(R.string.mini_player_style_capsule)
-                        MiniPlayerDesignStyle.GLASS -> stringResource(R.string.mini_player_style_glass)
+                        MiniPlayerDesignStyle.COMPACT_GLASS -> stringResource(R.string.mini_player_style_glass)
                         MiniPlayerDesignStyle.CLASSIC -> stringResource(R.string.mini_player_style_classic)
                     }
                 },

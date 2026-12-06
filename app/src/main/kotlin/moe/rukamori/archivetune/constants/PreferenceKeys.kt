@@ -734,10 +734,9 @@ val NowPlayingAmbientSceneKey = stringPreferencesKey("noctyra_now_playing_ambien
 
 enum class CrossfadeCurveType {
     EQUAL_POWER,
-    LINEAR,
-    LOGARITHMIC,
     S_CURVE,
-    DJ_CUT,
+    EXPONENTIAL,
+    LINEAR,
 }
 
 val CrossfadeCurveTypeKey = stringPreferencesKey("noctyra_crossfade_curve_type")
@@ -749,20 +748,20 @@ val AuraWaveformRingEnabledKey = booleanPreferencesKey("noctyra_aura_waveform_ri
 val MusicVideoModeEnabledKey = booleanPreferencesKey("noctyra_music_video_mode_enabled")
 val MusicVideoMaxHeightKey = intPreferencesKey("noctyra_music_video_max_height")
 
-enum class NoctyraLyricsMode {
-    STANDARD_YUMA,
-    NETHERFLOW,
-    AETHER_VERSE,
+enum class LyricsAnimationMode {
+    STANDARD,
+    NETHER_FLOW,
+    AETHER,
 }
 
-enum class NetherFlowSubStyle {
+enum class NetherFlowSubEffect {
     NEON_SWEEP,
     WAVE_BOB,
     SHATTER_SHARDS,
 }
 
-val NoctyraLyricsModeKey = stringPreferencesKey("noctyra_lyrics_mode")
-val NetherFlowSubStyleKey = stringPreferencesKey("noctyra_netherflow_sub_style")
+val LyricsAnimationModeKey = stringPreferencesKey("noctyra_lyrics_animation_mode")
+val NetherFlowSubEffectKey = stringPreferencesKey("noctyra_netherflow_sub_effect")
 
 // Keys for customized background
 val PlayerCustomImageUriKey = stringPreferencesKey("playerCustomImageUri")
