@@ -19,6 +19,11 @@
   </p>
 
   <p>
+    <a href="https://raw.githubusercontent.com/suryaningratrid-cell/Manwha/apk-download/zyx.apk"><strong>⬇ Download the ZYX APK</strong></a><br>
+    <sub>Built by GitHub Actions · debug-signed · package <code>re.muwmix.yumaplayer</code></sub>
+  </p>
+
+  <p>
     <a href="#-showcase">Showcase</a> •
     <a href="#-key-features">Features</a> •
     <a href="#-architecture--tech-stack">Architecture</a> •
