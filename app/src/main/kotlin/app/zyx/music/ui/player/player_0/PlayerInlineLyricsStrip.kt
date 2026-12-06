@@ -157,11 +157,13 @@ internal fun PlayerInlineLyricsStrip(
     }
 
     // ZYX animated lyrics also replace the compact strip in the player header.
-    if (app.zyx.music.zyx.rememberZyxAnimatedLyricsEnabled() && state.isSynced && displayLine != null) {
+    if (app.zyx.music.zyx.rememberZyxAnimatedLyricsEnabled() && parsedLyrics.isSynced && displayLine != null) {
         app.zyx.music.zyx.ZyxInlineLyricsStrip(
-            state = state,
+            lyrics = parsedLyrics.entries,
+            durationMs = 0L,
+            isPlaying = isPlaying,
             accent = androidx.compose.material3.MaterialTheme.colorScheme.primary,
-            positionMsProvider = { smoothProgressMs },
+            positionMsProvider = { adjustedProgressMs },
             modifier = modifier,
         )
         return

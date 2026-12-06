@@ -59,6 +59,8 @@ import app.zyx.music.utils.dataStore
 import app.zyx.music.utils.isLowRamDevice
 import app.zyx.music.utils.rememberEnumPreference
 import app.zyx.music.utils.rememberPreference
+import app.zyx.music.zyx.theme.darkScheme
+import app.zyx.music.zyx.theme.lightScheme
 import androidx.compose.ui.unit.dp
 
 @Composable

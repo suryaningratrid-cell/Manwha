@@ -14,7 +14,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
-import app.zyx.music.ui.state.PlayerUiState
+import app.zyx.music.lyrics.model.LyricsEntry
 import app.zyx.music.zyx.lyrics.ZyxAnimatedLyrics
 import app.zyx.music.zyx.lyrics.ZyxLyricLine
 import app.zyx.music.zyx.lyrics.ZyxLyricWord
@@ -27,13 +27,15 @@ import app.zyx.music.zyx.lyrics.ZyxWordTiming
  */
 @Composable
 fun ZyxInlineLyricsStrip(
-    state: PlayerUiState,
+    lyrics: List<LyricsEntry>,
+    durationMs: Long,
+    isPlaying: Boolean,
     accent: Color,
     positionMsProvider: () -> Long,
     modifier: Modifier = Modifier,
 ) {
-    val document = remember(state.lyricsList, state.durationMs) {
-        state.lyricsList.toZyxLyricsDocument(durationMs = state.durationMs)
+    val document = remember(lyrics, durationMs) {
+        lyrics.toZyxLyricsDocument(durationMs = durationMs)
     }
     if (document.isEmpty) return
     val style = rememberZyxLyricsStyle(accent)
@@ -56,7 +58,7 @@ fun ZyxInlineLyricsStrip(
             lines = picked.lines,
             positionMsProvider = positionMsProvider,
             style = compact,
-            isPlaying = state.isPlaying,
+            isPlaying = isPlaying,
             onSeek = {},
             modifier = Modifier.fillMaxWidth(),
         )

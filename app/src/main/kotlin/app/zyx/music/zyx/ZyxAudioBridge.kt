@@ -76,7 +76,7 @@ class ZyxAudioBridge internal constructor() {
             for (i in outWave.indices) outWave[i] = 0f
             false
         } else {
-            val ok = AudioTap.read(readBuffer, outBuffer = outWave)
+            val ok = readFrame(readBuffer, outWave)
             if (ok) {
                 analyser.analyse(outWave, outLevels)
                 ok
@@ -144,9 +144,9 @@ internal class SimpleEnergyAnalyser(private val bands: Int) {
 }
 
 /** Reads a whole chunk for the FFT analyser (AudioTap -> FloatArray). */
-internal fun AudioTap.read(into: FloatArray, outBuffer: FloatArray): Boolean {
+private fun readFrame(into: FloatArray, outBuffer: FloatArray): Boolean {
     val count = minOf(into.size, outBuffer.size)
-    val ok = read(into, count)
+    val ok = AudioTap.read(into, count)
     if (ok) {
         for (i in 0 until count) outBuffer[i] = into[i] * 2.4f
     }
