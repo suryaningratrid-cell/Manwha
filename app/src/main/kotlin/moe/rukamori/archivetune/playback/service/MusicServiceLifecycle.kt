@@ -523,12 +523,16 @@ class MusicServiceLifecycle(
             val durationSeconds = prefs[CrossfadeDurationKey] ?: 5f
             val curvePref = prefs[CrossfadeCurveTypeKey]?.let { runCatching { CrossfadeCurveType.valueOf(it) }.getOrNull() }
                 ?: CrossfadeCurveType.EQUAL_POWER
+            val djSweepPref = prefs[ moe.rukamori.archivetune.constants.CrossfadeDjFilterSweepKey ] ?: false
             CrossfadeCurveState.currentShape = when (curvePref) {
                 CrossfadeCurveType.EQUAL_POWER -> CrossfadeCurveShape.EQUAL_POWER
+                CrossfadeCurveType.SIMPMUSIC_DJ_FILTER -> CrossfadeCurveShape.SIMPMUSIC_DJ_FILTER
+                CrossfadeCurveType.BITCHORD_STAGED -> CrossfadeCurveShape.BITCHORD_STAGED
                 CrossfadeCurveType.S_CURVE -> CrossfadeCurveShape.S_CURVE
                 CrossfadeCurveType.EXPONENTIAL -> CrossfadeCurveShape.EXPONENTIAL
                 CrossfadeCurveType.LINEAR -> CrossfadeCurveShape.LINEAR
             }
+            CrossfadeCurveState.djFilterSweepEnabled = djSweepPref || curvePref == CrossfadeCurveType.SIMPMUSIC_DJ_FILTER
             val gapless = prefs[CrossfadeGaplessKey] ?: true
             val automix = transitionMode == TransitionMode.AUTOMIX || (transitionMode == null && (prefs[AutomixEnabledKey] ?: false))
             val automixTransitionPreset = prefs[AutomixTransitionDurationKey] ?: "auto"

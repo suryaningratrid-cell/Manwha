@@ -88,7 +88,7 @@ fun PlayerToolbar(
             val (videoModeEnabled, onVideoModeChange) = rememberPreference(MusicVideoModeEnabledKey, defaultValue = false)
             val (visualizerType, onVisualizerTypeChange) = rememberEnumPreference(
                 PlayerVisualizerTypeKey,
-                defaultValue = NoctyraVisualizerType.FANCY,
+                defaultValue = NoctyraVisualizerType.M3E_AND_FANCY,
             )
             val subtitle = state.queueTitle?.takeIf { it.isNotBlank() } ?: state.album?.takeIf { it.isNotBlank() }
             Column(

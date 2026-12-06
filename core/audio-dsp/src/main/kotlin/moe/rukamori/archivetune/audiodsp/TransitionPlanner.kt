@@ -321,15 +321,31 @@ object TransitionPlanner {
             Pair(start, fade)
         }
 
+        val vocalGatedStartMs = AurisAutomixV2.refineTriggerWithVocalGate(
+            plannedTriggerMs = startAtMs,
+            contentEndMs = contentEndMs,
+            minFadeMs = minMs,
+            outgoingAnalysis = outgoingAnalysis,
+        )
+        val adjustedFadeMs = if (vocalGatedStartMs > startAtMs) {
+            (contentEndMs - vocalGatedStartMs).coerceIn(minMs.coerceAtMost(contentEndMs), fadeDurationMs)
+        } else {
+            fadeDurationMs
+        }
+        val rescoredIncomingStartMs = AurisAutomixV2.rescoreIncomingCueMs(
+            baseIncomingCueMs = incomingStartMs,
+            incomingAnalysis = incomingAnalysis,
+        )
+
         val prepareAheadMs = maxOf(bpmAdjustedDurationMs, 7000L)
 
         val (anchoredStartAtMs, anchoredFadeMs) =
-            anchorPlanToPlaybackPosition(startAtMs, fadeDurationMs, currentPositionMs, contentEndMs)
+            anchorPlanToPlaybackPosition(vocalGatedStartMs, adjustedFadeMs, currentPositionMs, contentEndMs)
 
         return AutomixPlan(
             triggerOffsetMs = currentDurationMs - anchoredStartAtMs,
             durationMs = anchoredFadeMs,
-            incomingStartMs = incomingStartMs,
+            incomingStartMs = rescoredIncomingStartMs,
             enableBassSwap = enableBassSwap,
             triggerAtMs = anchoredStartAtMs,
             prepareAheadMs = prepareAheadMs,

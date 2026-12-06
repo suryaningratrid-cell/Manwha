@@ -1,35 +1,75 @@
 /*
- * YumaPlayer (2026) | Original work by MuwMix / GPL-3.0 License
+ * Noctyra Music (2026) | Modified from YumaPlayer (MuwMix) / GPL-3.0 License
  */
 
 package moe.rukamori.archivetune.ui.player.player_0.sett
 
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import moe.rukamori.archivetune.R
+import moe.rukamori.archivetune.constants.LyricsAnimationMode
+import moe.rukamori.archivetune.constants.LyricsAnimationModeKey
+import moe.rukamori.archivetune.constants.MiniPlayerDesignStyle
+import moe.rukamori.archivetune.constants.MiniPlayerDesignStyleKey
+import moe.rukamori.archivetune.constants.NoctyraVisualizerType
+import moe.rukamori.archivetune.constants.PlayerVisualizerTypeKey
+import moe.rukamori.archivetune.constants.SeekBarVisualizerEnabledKey
 import moe.rukamori.archivetune.constants.ShowInlineLyricsKey
+import moe.rukamori.archivetune.constants.SliderStyle
+import moe.rukamori.archivetune.constants.SliderStyleKey
 import moe.rukamori.archivetune.ui.player.player_0.buttons.PlayerAction
-import moe.rukamori.archivetune.ui.theme.LocalArchiveTuneFontFamily
 import moe.rukamori.archivetune.ui.settings.SettingsDimensions
 import moe.rukamori.archivetune.ui.state.PlayerUiState
+import moe.rukamori.archivetune.ui.theme.LocalArchiveTuneFontFamily
+import moe.rukamori.archivetune.utils.rememberEnumPreference
 import moe.rukamori.archivetune.utils.rememberPreference
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun CustomizationMenuContent(
     state: PlayerUiState,
     onBackgroundStyleChanged: (Boolean) -> Unit,
     onImmersiveChanged: (Boolean) -> Unit,
-    onAction: (PlayerAction) -> Unit
+    onAction: (PlayerAction) -> Unit,
 ) {
-    val count = 6
+    val count = 8
+    val vibrant = Color(state.vibrantColor)
     val (showInlineLyrics, setShowInlineLyrics) = rememberPreference(ShowInlineLyricsKey, defaultValue = true)
+    val (sliderStyle, onSliderStyleChange) = rememberEnumPreference(SliderStyleKey, defaultValue = SliderStyle.Wavy)
+    val (seekBarVis, onSeekBarVisChange) = rememberPreference(SeekBarVisualizerEnabledKey, defaultValue = false)
+    val (visualizerType, onVisualizerTypeChange) = rememberEnumPreference(
+        PlayerVisualizerTypeKey,
+        defaultValue = NoctyraVisualizerType.M3E_AND_FANCY,
+    )
+    val (lyricsMode, onLyricsModeChange) = rememberEnumPreference(
+        LyricsAnimationModeKey,
+        defaultValue = LyricsAnimationMode.AETHER,
+    )
+    val (miniStyle, onMiniStyleChange) = rememberEnumPreference(
+        MiniPlayerDesignStyleKey,
+        defaultValue = MiniPlayerDesignStyle.NOCTYRA_CAPSULE,
+    )
 
     Column(modifier = Modifier.fillMaxWidth()) {
         Text(
@@ -38,8 +78,83 @@ fun CustomizationMenuContent(
             fontSize = 19.sp,
             fontWeight = FontWeight.Bold,
             fontFamily = LocalArchiveTuneFontFamily.current,
-            modifier = Modifier.padding(start = 4.dp, bottom = 16.dp)
+            modifier = Modifier.padding(start = 4.dp, bottom = 14.dp),
         )
+
+        // 1. N-Zik Geometry & Visualizer Quick Picker
+        NoctyraQuickChipGroup(
+            title = "N-Zik Geometry & Visualizer",
+            accent = vibrant,
+            items = listOf(
+                NoctyraVisualizerType.M3E_AND_FANCY to "M3E + Spectrum",
+                NoctyraVisualizerType.M3E_GEOMETRY to "M3E Geometry",
+                NoctyraVisualizerType.FANCY to "Fancy Bars",
+                NoctyraVisualizerType.CIRCULAR to "Cover Halo",
+                NoctyraVisualizerType.ANALOG_WAVE to "Oscilloscope",
+                NoctyraVisualizerType.DISABLED to "Off",
+            ),
+            selected = visualizerType,
+            onSelect = onVisualizerTypeChange,
+        )
+
+        Spacer(modifier = Modifier.height(12.dp))
+
+        // 2. Lyrics Animation Engine Quick Picker (AETHER / NetherFlow / Classic)
+        NoctyraQuickChipGroup(
+            title = "Lyrics Animation Engine",
+            accent = vibrant,
+            items = listOf(
+                LyricsAnimationMode.AETHER to "✦ Aether Sky/Verse",
+                LyricsAnimationMode.NETHER_FLOW to "▣ NetherFlow Poster",
+                LyricsAnimationMode.STANDARD to "Classic Karaoke",
+            ),
+            selected = lyricsMode,
+            onSelect = onLyricsModeChange,
+        )
+
+        Spacer(modifier = Modifier.height(12.dp))
+
+        // 3. Mochy Mini Player Chrome Style
+        NoctyraQuickChipGroup(
+            title = "Mochy Mini Player Style",
+            accent = vibrant,
+            items = listOf(
+                MiniPlayerDesignStyle.NOCTYRA_CAPSULE to "Frosted Capsule",
+                MiniPlayerDesignStyle.MOCHY_OUTLINE to "Pure Outline",
+                MiniPlayerDesignStyle.COMPACT_GLASS to "Glass",
+                MiniPlayerDesignStyle.CLASSIC to "Classic",
+            ),
+            selected = miniStyle,
+            onSelect = onMiniStyleChange,
+        )
+
+        Spacer(modifier = Modifier.height(14.dp))
+
+        SettingsSwitchRow(
+            title = "SpatialFlow WayV Wavy Slider",
+            subtitle = "Bezier wave seekbar with morphing vertical pill thumb",
+            checked = sliderStyle == SliderStyle.Wavy,
+            onCheckedChange = { wavy ->
+                onSliderStyleChange(if (wavy) SliderStyle.Wavy else SliderStyle.Standard)
+            },
+            vibrantColor = vibrant,
+            index = 0,
+            count = count,
+        )
+
+        Spacer(modifier = Modifier.height(SettingsDimensions.SegmentedItemGap))
+
+        SettingsSwitchRow(
+            title = "Seekbar Spectrum Bars",
+            subtitle = "Overlay live N-Zik FFT bars along the seekbar",
+            checked = seekBarVis,
+            onCheckedChange = onSeekBarVisChange,
+            vibrantColor = vibrant,
+            index = 1,
+            count = count,
+        )
+
+        Spacer(modifier = Modifier.height(SettingsDimensions.SegmentedItemGap))
 
         SettingsSwitchRow(
             title = stringResource(R.string.theme),
@@ -50,8 +165,8 @@ fun CustomizationMenuContent(
             },
             checked = state.isBlurBackgroundEnabled,
             onCheckedChange = onBackgroundStyleChanged,
-            vibrantColor = Color(state.vibrantColor),
-            index = 0,
+            vibrantColor = vibrant,
+            index = 2,
             count = count,
         )
 
@@ -62,8 +177,8 @@ fun CustomizationMenuContent(
             subtitle = stringResource(R.string.live_background_desc),
             checked = state.isLiveBackgroundEnabled,
             onCheckedChange = { onAction(PlayerAction.ToggleLiveBackground) },
-            vibrantColor = Color(state.vibrantColor),
-            index = 1,
+            vibrantColor = vibrant,
+            index = 3,
             count = count,
         )
 
@@ -78,8 +193,8 @@ fun CustomizationMenuContent(
             },
             checked = state.isImmersiveEnabled,
             onCheckedChange = onImmersiveChanged,
-            vibrantColor = Color(state.vibrantColor),
-            index = 2,
+            vibrantColor = vibrant,
+            index = 4,
             count = count,
         )
 
@@ -90,8 +205,8 @@ fun CustomizationMenuContent(
             subtitle = stringResource(R.string.codec_info_desc),
             checked = state.showCodecInfo,
             onCheckedChange = { onAction(PlayerAction.ToggleCodecInfo) },
-            vibrantColor = Color(state.vibrantColor),
-            index = 3,
+            vibrantColor = vibrant,
+            index = 5,
             count = count,
         )
 
@@ -102,8 +217,8 @@ fun CustomizationMenuContent(
             subtitle = stringResource(R.string.ambient_glow_desc),
             checked = state.isAlbumCoverGlowEnabled,
             onCheckedChange = { onAction(PlayerAction.ToggleAlbumCoverGlow) },
-            vibrantColor = Color(state.vibrantColor),
-            index = 4,
+            vibrantColor = vibrant,
+            index = 6,
             count = count,
         )
 
@@ -114,17 +229,59 @@ fun CustomizationMenuContent(
             subtitle = stringResource(R.string.show_inline_lyrics_desc),
             checked = showInlineLyrics,
             onCheckedChange = setShowInlineLyrics,
-            vibrantColor = Color(state.vibrantColor),
-            index = 5,
+            vibrantColor = vibrant,
+            index = 7,
             count = count,
         )
+    }
+}
 
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun <T> NoctyraQuickChipGroup(
+    title: String,
+    accent: Color,
+    items: List<Pair<T, String>>,
+    selected: T,
+    onSelect: (T) -> Unit,
+) {
+    Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp)) {
         Text(
-            text = stringResource(R.string.more_visual_effects_coming_soon),
-            color = Color.White.copy(alpha = SettingsDimensions.YumaRowSubtitleAlpha),
-            fontSize = 11.sp,
-            lineHeight = 14.sp,
-            modifier = Modifier.padding(start = 8.dp, top = 8.dp)
+            text = title,
+            color = Color.White.copy(alpha = 0.78f),
+            fontSize = 12.5.sp,
+            fontWeight = FontWeight.SemiBold,
+            modifier = Modifier.padding(bottom = 6.dp),
         )
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            items.forEach { (value, label) ->
+                val isSelected = value == selected
+                Box(
+                    modifier = Modifier
+                        .clip(CircleShape)
+                        .background(
+                            if (isSelected) lerp(accent, Color.White, 0.16f).copy(alpha = 0.34f)
+                            else Color.White.copy(alpha = 0.08f),
+                        )
+                        .border(
+                            width = 0.8.dp,
+                            color = if (isSelected) lerp(accent, Color.White, 0.35f) else Color.White.copy(alpha = 0.12f),
+                            shape = CircleShape,
+                        )
+                        .clickable { onSelect(value) }
+                        .padding(horizontal = 12.dp, vertical = 6.dp),
+                ) {
+                    Text(
+                        text = label,
+                        color = if (isSelected) Color.White else Color.White.copy(alpha = 0.72f),
+                        fontSize = 12.sp,
+                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                    )
+                }
+            }
+        }
     }
 }

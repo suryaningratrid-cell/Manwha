@@ -36,7 +36,10 @@ fun NoctyraVisualizerOverlay(
     modifier: Modifier = Modifier,
     alphaMultiplier: Float = 1f,
 ) {
-    if (type == NoctyraVisualizerType.DISABLED || alphaMultiplier <= 0.01f) return
+    if (type == NoctyraVisualizerType.DISABLED ||
+        type == NoctyraVisualizerType.M3E_GEOMETRY ||
+        alphaMultiplier <= 0.01f
+    ) return
 
     val reusablePath = remember { Path() }
     val reusableMirrorPath = remember { Path() }
@@ -50,7 +53,9 @@ fun NoctyraVisualizerOverlay(
             .copy(alpha = (0.68f * alphaMultiplier).coerceIn(0f, 1f))
 
         when (type) {
-            NoctyraVisualizerType.DISABLED -> Unit
+            NoctyraVisualizerType.DISABLED,
+            NoctyraVisualizerType.M3E_GEOMETRY -> Unit
+            NoctyraVisualizerType.M3E_AND_FANCY,
             NoctyraVisualizerType.FANCY -> drawFancySpectrum(visualizerState, primary, secondary, reusablePath)
             NoctyraVisualizerType.CIRCULAR -> drawCircularHalo(visualizerState, primary, secondary, dualSide = false)
             NoctyraVisualizerType.DOUBLESIDE_CIRCULAR -> drawCircularHalo(visualizerState, primary, secondary, dualSide = true)

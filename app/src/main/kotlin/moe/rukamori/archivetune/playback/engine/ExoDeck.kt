@@ -39,25 +39,31 @@ class ExoDeck(
 
     override fun applyAutomation(progress: Float, plan: AutomixPlan) {
         val clamped = progress.coerceIn(0f, 1f)
-        val isAutomix = plan.tier != TransitionTier.PLAIN_CROSSFADE || plan.enableBassSwap
+        val curveShape = moe.rukamori.archivetune.audiodsp.CrossfadeCurveState.currentShape
+        val djSweep = moe.rukamori.archivetune.audiodsp.CrossfadeCurveState.djFilterSweepEnabled ||
+            curveShape == moe.rukamori.archivetune.audiodsp.CrossfadeCurveShape.SIMPMUSIC_DJ_FILTER
+        val isStagedOrAutomix = plan.tier != TransitionTier.PLAIN_CROSSFADE ||
+            plan.enableBassSwap ||
+            curveShape == moe.rukamori.archivetune.audiodsp.CrossfadeCurveShape.BITCHORD_STAGED
 
         if (isIncoming) {
-            val gain = if (isAutomix) incomingStageGain(clamped) else RISE(clamped)
+            val gain = if (isStagedOrAutomix && !djSweep) incomingStageGain(clamped) else RISE(clamped)
             player.volume = (baseVolume * gain).coerceIn(0f, maxGainFactor)
-            if (plan.enableBassSwap) {
-                // No entry high-pass: a corner sweeping down to 20 Hz phase-smears the kick.
-                djFilter.highPassHz = DjFilterAudioProcessor.BYPASS_HIGH_PASS_HZ
-                djFilter.bassGainDb = incomingBassGainDb(clamped)
-            } else {
-                djFilter.clearAutomation()
+            when {
+                djSweep -> {
+                    // SimpMusic × Auris incoming High-Pass sweep (420 Hz -> 20 Hz) + midpoint bass handoff
+                    djFilter.highPassHz = moe.rukamori.archivetune.audiodsp.aurisIncomingHighPassHz(clamped)
+                    djFilter.lowPassCutoffHz = DjFilterAudioProcessor.BYPASS_LOW_PASS_HZ
+                    djFilter.bassGainDb = incomingBassGainDb(clamped)
+                }
+                plan.enableBassSwap || curveShape == moe.rukamori.archivetune.audiodsp.CrossfadeCurveShape.BITCHORD_STAGED -> {
+                    djFilter.highPassHz = DjFilterAudioProcessor.BYPASS_HIGH_PASS_HZ
+                    djFilter.bassGainDb = incomingBassGainDb(clamped)
+                }
+                else -> djFilter.clearAutomation()
             }
         } else {
-            if (isAutomix) {
-                // Both decks are audible during the overlap, so their gains must sum to at most unity or
-                // the mix clips on the loudest transients. The reference bounds this with a fixed -6 dB
-                // mid duck, but that is sized for its equal-power curves, where the sum peaks at 1.414.
-                // Our staged curves overlap more broadly and reach 1.33, so the outgoing deck is capped by
-                // whatever the incoming deck has already taken.
+            if (isStagedOrAutomix && !djSweep) {
                 val partnerGain = (partner?.baseVolume ?: 0f) * incomingStageGain(clamped)
                 val sumCap = (1f - partnerGain).coerceIn(0f, 1f)
                 player.volume = (baseVolume * outgoingStageGain(clamped))
@@ -67,22 +73,30 @@ class ExoDeck(
                 player.volume = (baseVolume * FALL(clamped)).coerceIn(0f, maxGainFactor)
             }
 
-            if (plan.enableBassSwap) {
-                djFilter.lowPassCutoffHz = outgoingLowPassHz(clamped)
-                djFilter.bassGainDb = outgoingBassGainDb(clamped)
-            } else {
-                djFilter.clearAutomation()
+            when {
+                djSweep -> {
+                    // SimpMusic × Auris outgoing Low-Pass sweep (20 kHz -> 900 Hz) + bass cut
+                    djFilter.lowPassCutoffHz = moe.rukamori.archivetune.audiodsp.simpMusicOutgoingLowPassHz(clamped)
+                    djFilter.highPassHz = DjFilterAudioProcessor.BYPASS_HIGH_PASS_HZ
+                    djFilter.bassGainDb = outgoingBassGainDb(clamped)
+                }
+                plan.enableBassSwap || curveShape == moe.rukamori.archivetune.audiodsp.CrossfadeCurveShape.BITCHORD_STAGED -> {
+                    djFilter.lowPassCutoffHz = outgoingLowPassHz(clamped)
+                    djFilter.bassGainDb = outgoingBassGainDb(clamped)
+                }
+                else -> djFilter.clearAutomation()
             }
         }
 
         val quarter = (clamped * 4f).toInt().coerceIn(0, 4)
-        if (plan.enableBassSwap && quarter != lastLoggedQuarter) {
+        if ((plan.enableBassSwap || djSweep) && quarter != lastLoggedQuarter) {
             lastLoggedQuarter = quarter
             Timber.tag("DjFilter").d(
-                "automation incoming=%b p=%.2f lp=%.0f bass=%.1f",
+                "automation incoming=%b p=%.2f lp=%.0f hp=%.0f bass=%.1f",
                 isIncoming,
                 clamped,
                 djFilter.lowPassCutoffHz,
+                djFilter.highPassHz,
                 djFilter.bassGainDb
             )
         }

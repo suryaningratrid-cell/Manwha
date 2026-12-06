@@ -64,7 +64,7 @@ private fun NoctyraVisualsSection() {
         item {
             val (visType, onVisTypeChange) = rememberEnumPreference(
                 PlayerVisualizerTypeKey,
-                defaultValue = NoctyraVisualizerType.FANCY,
+                defaultValue = NoctyraVisualizerType.M3E_AND_FANCY,
             )
             EnumListPreference(
                 title = { Text(stringResource(R.string.noctyra_visualizer_title)) },
@@ -74,6 +74,8 @@ private fun NoctyraVisualsSection() {
                 valueText = { mode ->
                     when (mode) {
                         NoctyraVisualizerType.DISABLED -> stringResource(R.string.visualizer_disabled)
+                        NoctyraVisualizerType.M3E_AND_FANCY -> "N-Zik M3E Geometry + Spectrum"
+                        NoctyraVisualizerType.M3E_GEOMETRY -> "N-Zik M3E Morphing Geometry"
                         NoctyraVisualizerType.FANCY -> stringResource(R.string.visualizer_fancy)
                         NoctyraVisualizerType.CIRCULAR -> stringResource(R.string.visualizer_circular)
                         NoctyraVisualizerType.DOUBLESIDE_CIRCULAR -> stringResource(R.string.visualizer_doubleside_circular)
@@ -132,7 +134,8 @@ private fun NoctyraVisualsSection() {
                 onValueSelected = onMiniStyleChange,
                 valueText = { s ->
                     when (s) {
-                        MiniPlayerDesignStyle.NOCTYRA_CAPSULE -> stringResource(R.string.mini_player_style_capsule)
+                        MiniPlayerDesignStyle.NOCTYRA_CAPSULE -> "Mochy Frosted Capsule"
+                        MiniPlayerDesignStyle.MOCHY_OUTLINE -> "Mochy Pure Ink Outline"
                         MiniPlayerDesignStyle.COMPACT_GLASS -> stringResource(R.string.mini_player_style_glass)
                         MiniPlayerDesignStyle.CLASSIC -> stringResource(R.string.mini_player_style_classic)
                     }

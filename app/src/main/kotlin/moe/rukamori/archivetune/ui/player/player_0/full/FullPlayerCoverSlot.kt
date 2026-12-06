@@ -161,7 +161,7 @@ internal fun FullPlayerCoverSlot(
                 val (auraIntensity) = rememberPreference(AuraCoverIntensityKey, defaultValue = 0.85f)
                 val (visualizerType) = rememberEnumPreference(
                     PlayerVisualizerTypeKey,
-                    defaultValue = NoctyraVisualizerType.FANCY,
+                    defaultValue = NoctyraVisualizerType.M3E_AND_FANCY,
                 )
                 val isCircularVis =
                     visualizerType == NoctyraVisualizerType.CIRCULAR ||
@@ -183,7 +183,9 @@ internal fun FullPlayerCoverSlot(
                     secondaryColor = Color(state.gradientColor),
                     visualizerState = coverVisualizerState,
                     isPlaying = state.isPlaying,
-                    modifier = Modifier.fillMaxSize(),
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .graphicsLayer { clip = false },
                 )
 
                 if (isCircularVis) {
@@ -192,8 +194,10 @@ internal fun FullPlayerCoverSlot(
                         visualizerState = coverVisualizerState,
                         accentColor = Color(state.vibrantColor),
                         secondaryColor = Color.White,
-                        alphaMultiplier = 0.88f,
-                        modifier = Modifier.fillMaxSize(),
+                        alphaMultiplier = 0.92f,
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .graphicsLayer { clip = false },
                     )
                 }
 
@@ -203,40 +207,43 @@ internal fun FullPlayerCoverSlot(
                     modifier = Modifier.fillMaxSize(),
                 )
 
-                PlayerCoverCard(
-                    coverUrl = state.coverUrl,
-                    placeholderResId = state.placeholderResId,
-                    gestureEnabled = motionState.coverGestureEnabled,
-                    mediaId = state.trackUrl,
-                    songTitle = state.title,
-                    artistName = state.artist,
-                    isPlaying = state.isPlaying,
-                    canvasHostEnabled = !state.isImmersiveEnabled,
-                    canvasState = canvasState,
-                    onCoverLoaded = {
-                        if (!disableCoverAnimations) {
-                            coroutineScope.launch {
-                                trackSwitchScale.snapTo(0.88f)
-                                trackSwitchScale.animateTo(
-                                    targetValue = 1f,
-                                    animationSpec = spring(
-                                        dampingRatio = 0.58f,
-                                        stiffness = 340f,
+                val coverInset = if ((auraEnabled && auraRingEnabled) || isCircularVis) 10.dp else 0.dp
+                Box(modifier = Modifier.fillMaxSize().padding(coverInset)) {
+                    PlayerCoverCard(
+                        coverUrl = state.coverUrl,
+                        placeholderResId = state.placeholderResId,
+                        gestureEnabled = motionState.coverGestureEnabled,
+                        mediaId = state.trackUrl,
+                        songTitle = state.title,
+                        artistName = state.artist,
+                        isPlaying = state.isPlaying,
+                        canvasHostEnabled = !state.isImmersiveEnabled,
+                        canvasState = canvasState,
+                        onCoverLoaded = {
+                            if (!disableCoverAnimations) {
+                                coroutineScope.launch {
+                                    trackSwitchScale.snapTo(0.88f)
+                                    trackSwitchScale.animateTo(
+                                        targetValue = 1f,
+                                        animationSpec = spring(
+                                            dampingRatio = 0.58f,
+                                            stiffness = 340f,
+                                        )
                                     )
-                                )
+                                }
+                            }
+                        },
+                        onNext = { onAction(PlayerAction.Next) },
+                        onPrevious = { onAction(PlayerAction.SkipPrevious) },
+                        onDoubleTap = likeBurst?.let { burst ->
+                            { position ->
+                                burst.likeFromDoubleTap(position, state.isLiked) {
+                                    onAction(PlayerAction.Like)
+                                }
                             }
                         }
-                    },
-                    onNext = { onAction(PlayerAction.Next) },
-                    onPrevious = { onAction(PlayerAction.SkipPrevious) },
-                    onDoubleTap = likeBurst?.let { burst ->
-                        { position ->
-                            burst.likeFromDoubleTap(position, state.isLiked) {
-                                onAction(PlayerAction.Like)
-                            }
-                        }
-                    }
-                )
+                    )
+                }
             }
         }
     }

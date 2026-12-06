@@ -107,56 +107,101 @@ internal fun LyricsDisplayView(
             }
 
             else -> {
-                val (lyricsMode) = rememberEnumPreference(
+                val (lyricsMode, onLyricsModeChange) = rememberEnumPreference(
                     LyricsAnimationModeKey,
-                    defaultValue = LyricsAnimationMode.STANDARD,
+                    defaultValue = LyricsAnimationMode.AETHER,
                 )
                 val accentColor = MaterialTheme.colorScheme.primary
 
-                when (lyricsMode) {
-                    LyricsAnimationMode.STANDARD -> {
-                        YumaKaraokeView(
-                            document = yumaDocument,
-                            positionMsProvider = yumaPositionMsProvider,
-                            sessionKey = lyricsSessionKey,
-                            style = yumaStyle,
-                            autoScrollEnabled = autoScrollEnabled,
-                            resumeAutoscrollLabel = stringResource(R.string.resume_autoscroll),
-                            writtenByFormat = stringResource(R.string.written_by),
-                            bottomOverlayPadding = bottomOverlayPadding,
-                            listState = listState,
-                            onSeek = onYumaSeek,
-                            onLineLongPress = onYumaLineLongPress,
-                            modifier = Modifier.fillMaxSize().padding(horizontal = 4.dp),
-                        )
+                Box(modifier = Modifier.fillMaxSize()) {
+                    when (lyricsMode) {
+                        LyricsAnimationMode.STANDARD -> {
+                            YumaKaraokeView(
+                                document = yumaDocument,
+                                positionMsProvider = yumaPositionMsProvider,
+                                sessionKey = lyricsSessionKey,
+                                style = yumaStyle,
+                                autoScrollEnabled = autoScrollEnabled,
+                                resumeAutoscrollLabel = stringResource(R.string.resume_autoscroll),
+                                writtenByFormat = stringResource(R.string.written_by),
+                                bottomOverlayPadding = bottomOverlayPadding,
+                                listState = listState,
+                                onSeek = onYumaSeek,
+                                onLineLongPress = onYumaLineLongPress,
+                                modifier = Modifier.fillMaxSize().padding(horizontal = 4.dp),
+                            )
+                        }
+
+                        LyricsAnimationMode.NETHER_FLOW -> {
+                            NetherFlowLyricsView(
+                                document = yumaDocument,
+                                positionMsProvider = yumaPositionMsProvider,
+                                accentColor = accentColor,
+                                textColor = textColor,
+                                bottomOverlayPadding = bottomOverlayPadding,
+                                onSeek = onYumaSeek,
+                                onLineLongPress = onYumaLineLongPress,
+                                modifier = Modifier.fillMaxSize(),
+                            )
+                        }
+
+                        LyricsAnimationMode.AETHER -> {
+                            AetherLyricsView(
+                                document = yumaDocument,
+                                positionMsProvider = yumaPositionMsProvider,
+                                listState = listState,
+                                autoScrollEnabled = autoScrollEnabled,
+                                accentColor = accentColor,
+                                textColor = textColor,
+                                bottomOverlayPadding = bottomOverlayPadding,
+                                onSeek = onYumaSeek,
+                                onLineLongPress = onYumaLineLongPress,
+                                modifier = Modifier.fillMaxSize(),
+                            )
+                        }
                     }
 
-                    LyricsAnimationMode.NETHER_FLOW -> {
-                        NetherFlowLyricsView(
-                            document = yumaDocument,
-                            positionMsProvider = yumaPositionMsProvider,
-                            accentColor = accentColor,
-                            textColor = textColor,
-                            bottomOverlayPadding = bottomOverlayPadding,
-                            onSeek = onYumaSeek,
-                            onLineLongPress = onYumaLineLongPress,
-                            modifier = Modifier.fillMaxSize(),
-                        )
-                    }
-
-                    LyricsAnimationMode.AETHER -> {
-                        AetherLyricsView(
-                            document = yumaDocument,
-                            positionMsProvider = yumaPositionMsProvider,
-                            listState = listState,
-                            autoScrollEnabled = autoScrollEnabled,
-                            accentColor = accentColor,
-                            textColor = textColor,
-                            bottomOverlayPadding = bottomOverlayPadding,
-                            onSeek = onYumaSeek,
-                            onLineLongPress = onYumaLineLongPress,
-                            modifier = Modifier.fillMaxSize(),
-                        )
+                    // Inline Lyrics Engine Switcher Pill (`Aether` · `NetherFlow` · `Standard`)
+                    androidx.compose.foundation.layout.Row(
+                        horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(3.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier
+                            .align(Alignment.TopEnd)
+                            .padding(end = 14.dp, top = 10.dp)
+                            .androidx.compose.ui.draw.clip(androidx.compose.foundation.shape.CircleShape)
+                            .androidx.compose.foundation.background(androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.44f))
+                            .androidx.compose.foundation.border(
+                                0.8.dp,
+                                androidx.compose.ui.graphics.Color.White.copy(alpha = 0.14f),
+                                androidx.compose.foundation.shape.CircleShape,
+                            )
+                            .padding(horizontal = 5.dp, vertical = 4.dp),
+                    ) {
+                        listOf(
+                            LyricsAnimationMode.AETHER to "Aether",
+                            LyricsAnimationMode.NETHER_FLOW to "Nether",
+                            LyricsAnimationMode.STANDARD to "Classic",
+                        ).forEach { (mode, label) ->
+                            val selected = mode == lyricsMode
+                            Box(
+                                modifier = Modifier
+                                    .androidx.compose.ui.draw.clip(androidx.compose.foundation.shape.CircleShape)
+                                    .androidx.compose.foundation.background(
+                                        if (selected) accentColor.copy(alpha = 0.34f)
+                                        else androidx.compose.ui.graphics.Color.Transparent,
+                                    )
+                                    .androidx.compose.foundation.clickable { onLyricsModeChange(mode) }
+                                    .padding(horizontal = 8.dp, vertical = 4.dp),
+                            ) {
+                                Text(
+                                    text = label,
+                                    style = MaterialTheme.typography.labelSmall.copy(
+                                        fontWeight = if (selected) androidx.compose.ui.text.font.FontWeight.Bold else androidx.compose.ui.text.font.FontWeight.Medium,
+                                        color = if (selected) androidx.compose.ui.graphics.Color.White else androidx.compose.ui.graphics.Color.White.copy(alpha = 0.65f),
+                                    ),
+                                )
+                            }
+                        }
                     }
                 }
             }

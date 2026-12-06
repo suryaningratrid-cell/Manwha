@@ -50,10 +50,12 @@ const val FILTER_FLOOR_HZ = 1000.0   // Полный срез перед вык�
 const val INCOMING_START_P = 0.30f   // Входящий начинает плавно вступать с 30%
 
 /**
- * SimpMusic-inspired crossfade gain curve profiles for dual-deck transitions.
+ * Combined SimpMusic × Auris × BitChord crossfade gain & filter profiles for dual-deck transitions.
  */
 enum class CrossfadeCurveShape {
     EQUAL_POWER,
+    SIMPMUSIC_DJ_FILTER,
+    BITCHORD_STAGED,
     S_CURVE,
     EXPONENTIAL,
     LINEAR,
@@ -62,12 +64,21 @@ enum class CrossfadeCurveShape {
 object CrossfadeCurveState {
     @Volatile
     var currentShape: CrossfadeCurveShape = CrossfadeCurveShape.EQUAL_POWER
+
+    @Volatile
+    var djFilterSweepEnabled: Boolean = false
 }
 
 fun crossfadeRise(progress: Float, shape: CrossfadeCurveShape = CrossfadeCurveState.currentShape): Float {
     val p = progress.coerceIn(0f, 1f)
     return when (shape) {
-        CrossfadeCurveShape.EQUAL_POWER -> sin(p * PI.toFloat() / 2f)
+        CrossfadeCurveShape.EQUAL_POWER,
+        CrossfadeCurveShape.SIMPMUSIC_DJ_FILTER -> {
+            val inRaw = sin(p * PI.toFloat() / 2f)
+            val outRaw = cos(p * PI.toFloat() / 2f)
+            inRaw * aurisHeadroomTrim(inRaw, outRaw)
+        }
+        CrossfadeCurveShape.BITCHORD_STAGED -> incomingStageGain(p)
         CrossfadeCurveShape.S_CURVE -> p * p * (3f - 2f * p)
         CrossfadeCurveShape.EXPONENTIAL -> p.toDouble().pow(2.2).toFloat()
         CrossfadeCurveShape.LINEAR -> p
@@ -77,7 +88,13 @@ fun crossfadeRise(progress: Float, shape: CrossfadeCurveShape = CrossfadeCurveSt
 fun crossfadeFall(progress: Float, shape: CrossfadeCurveShape = CrossfadeCurveState.currentShape): Float {
     val p = progress.coerceIn(0f, 1f)
     return when (shape) {
-        CrossfadeCurveShape.EQUAL_POWER -> cos(p * PI.toFloat() / 2f)
+        CrossfadeCurveShape.EQUAL_POWER,
+        CrossfadeCurveShape.SIMPMUSIC_DJ_FILTER -> {
+            val inRaw = sin(p * PI.toFloat() / 2f)
+            val outRaw = cos(p * PI.toFloat() / 2f)
+            outRaw * aurisHeadroomTrim(inRaw, outRaw)
+        }
+        CrossfadeCurveShape.BITCHORD_STAGED -> outgoingStageGain(p)
         CrossfadeCurveShape.S_CURVE -> {
             val inv = 1f - p
             inv * inv * (3f - 2f * inv)

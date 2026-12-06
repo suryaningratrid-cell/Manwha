@@ -105,7 +105,7 @@ fun AuraCoverEffect(
         }
 
         if (waveformRingEnabled) {
-            val baseRingR = minDim * (0.515f + bass * 0.025f)
+            val baseRingR = minDim * (0.545f + bass * 0.03f)
             val points = visualizerState.waveform
             if (points.size >= 8) {
                 ringPath.reset()

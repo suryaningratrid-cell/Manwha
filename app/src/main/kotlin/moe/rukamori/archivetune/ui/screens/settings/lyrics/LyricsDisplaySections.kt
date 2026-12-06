@@ -200,7 +200,7 @@ internal fun LyricsDisplaySection(
         item {
             val (lyricsMode, onLyricsModeChange) = rememberEnumPreference(
                 LyricsAnimationModeKey,
-                defaultValue = LyricsAnimationMode.STANDARD,
+                defaultValue = LyricsAnimationMode.AETHER,
             )
             EnumListPreference(
                 title = { Text(stringResource(R.string.lyrics_animation_mode_title)) },
@@ -220,7 +220,7 @@ internal fun LyricsDisplaySection(
         item {
             val (subEffect, onSubEffectChange) = rememberEnumPreference(
                 NetherFlowSubEffectKey,
-                defaultValue = NetherFlowSubEffect.NEON_SWEEP,
+                defaultValue = NetherFlowSubEffect.WALL,
             )
             EnumListPreference(
                 title = { Text(stringResource(R.string.netherflow_sub_effect_title)) },
@@ -229,9 +229,13 @@ internal fun LyricsDisplaySection(
                 onValueSelected = onSubEffectChange,
                 valueText = { mode ->
                     when (mode) {
-                        NetherFlowSubEffect.NEON_SWEEP -> stringResource(R.string.netherflow_sub_neon_sweep)
-                        NetherFlowSubEffect.WAVE_BOB -> stringResource(R.string.netherflow_sub_wave_bob)
-                        NetherFlowSubEffect.SHATTER_SHARDS -> stringResource(R.string.netherflow_sub_shatter)
+                        NetherFlowSubEffect.WALL -> "3D Poster Wall (Default)"
+                        NetherFlowSubEffect.TOWER -> "Editorial Poster Tower"
+                        NetherFlowSubEffect.LENS -> "Optical Magnifier Lens"
+                        NetherFlowSubEffect.POP -> "Poster Stage Pop + Song Map"
+                        NetherFlowSubEffect.NEON_SWEEP -> "Legacy Neon Sweep"
+                        NetherFlowSubEffect.WAVE_BOB -> "Legacy Wave Bob"
+                        NetherFlowSubEffect.SHATTER_SHARDS -> "Legacy Shatter"
                     }
                 },
             )

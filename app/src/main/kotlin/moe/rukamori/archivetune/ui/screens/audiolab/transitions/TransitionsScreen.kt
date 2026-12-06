@@ -372,67 +372,116 @@ private fun FadeOptions(
         modifier = Modifier.fillMaxWidth(),
     )
 
-    // SimpMusic Crossfade Curve Selector + Live Dual-Curve Visualizer
+    // Combined SimpMusic × Auris × BitChord Crossfade Curve + 24dB/oct DJ Filter Sweep Selector
     val (curveType, onCurveTypeChange) = rememberEnumPreference(
         CrossfadeCurveTypeKey,
         defaultValue = CrossfadeCurveType.EQUAL_POWER,
     )
+    val (djFilterSweep, onDjFilterSweepChange) = moe.rukamori.archivetune.utils.rememberPreference(
+        moe.rukamori.archivetune.constants.CrossfadeDjFilterSweepKey,
+        defaultValue = false,
+    )
     val mappedShape = when (curveType) {
         CrossfadeCurveType.EQUAL_POWER -> CrossfadeCurveShape.EQUAL_POWER
+        CrossfadeCurveType.SIMPMUSIC_DJ_FILTER -> CrossfadeCurveShape.SIMPMUSIC_DJ_FILTER
+        CrossfadeCurveType.BITCHORD_STAGED -> CrossfadeCurveShape.BITCHORD_STAGED
         CrossfadeCurveType.S_CURVE -> CrossfadeCurveShape.S_CURVE
         CrossfadeCurveType.EXPONENTIAL -> CrossfadeCurveShape.EXPONENTIAL
         CrossfadeCurveType.LINEAR -> CrossfadeCurveShape.LINEAR
     }
     SideEffect {
         CrossfadeCurveState.currentShape = mappedShape
+        CrossfadeCurveState.djFilterSweepEnabled = djFilterSweep || curveType == CrossfadeCurveType.SIMPMUSIC_DJ_FILTER
     }
 
     Spacer(Modifier.height(10.dp))
     Text(
-        text = stringResource(R.string.crossfade_curve_title),
+        text = "SimpMusic × Auris × BitChord Blend Profile",
         style = MaterialTheme.typography.labelLarge,
         fontWeight = FontWeight.SemiBold,
         color = MaterialTheme.colorScheme.onSurface,
     )
     Spacer(Modifier.height(8.dp))
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
-    ) {
-        CrossfadeCurveType.entries.forEach { entry ->
-            val isSelected = entry == curveType
-            val chipShape = RoundedCornerShape(12.dp)
-            val labelRes = when (entry) {
-                CrossfadeCurveType.EQUAL_POWER -> R.string.crossfade_curve_equal_power
-                CrossfadeCurveType.S_CURVE -> R.string.crossfade_curve_s_curve
-                CrossfadeCurveType.EXPONENTIAL -> R.string.crossfade_curve_exponential
-                CrossfadeCurveType.LINEAR -> R.string.crossfade_curve_linear
-            }
-            Box(
-                contentAlignment = Alignment.Center,
-                modifier = Modifier
-                    .weight(1f)
-                    .clip(chipShape)
-                    .background(
-                        if (isSelected) {
-                            MaterialTheme.colorScheme.primary.copy(alpha = 0.22f)
-                        } else {
-                            MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.45f)
-                        },
-                    )
-                    .yumaClickable { onCurveTypeChange(entry) }
-                    .padding(vertical = 8.dp, horizontal = 4.dp),
+    val profileRows = CrossfadeCurveType.entries.chunked(3)
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        profileRows.forEach { rowEntries ->
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
             ) {
-                Text(
-                    text = stringResource(labelRes),
-                    style = MaterialTheme.typography.labelSmall,
-                    fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                    color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
+                rowEntries.forEach { entry ->
+                    val isSelected = entry == curveType
+                    val chipShape = RoundedCornerShape(12.dp)
+                    val labelText = when (entry) {
+                        CrossfadeCurveType.EQUAL_POWER -> "Auris Power"
+                        CrossfadeCurveType.SIMPMUSIC_DJ_FILTER -> "Simp DJ Sweep"
+                        CrossfadeCurveType.BITCHORD_STAGED -> "BitChord Dive"
+                        CrossfadeCurveType.S_CURVE -> stringResource(R.string.crossfade_curve_s_curve)
+                        CrossfadeCurveType.EXPONENTIAL -> stringResource(R.string.crossfade_curve_exponential)
+                        CrossfadeCurveType.LINEAR -> stringResource(R.string.crossfade_curve_linear)
+                    }
+                    Box(
+                        contentAlignment = Alignment.Center,
+                        modifier = Modifier
+                            .weight(1f)
+                            .clip(chipShape)
+                            .background(
+                                if (isSelected) {
+                                    MaterialTheme.colorScheme.primary.copy(alpha = 0.22f)
+                                } else {
+                                    MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.45f)
+                                },
+                            )
+                            .yumaClickable { onCurveTypeChange(entry) }
+                            .padding(vertical = 8.dp, horizontal = 4.dp),
+                    ) {
+                        Text(
+                            text = labelText,
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                            color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                }
             }
         }
+    }
+
+    Spacer(Modifier.height(10.dp))
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(12.dp))
+            .background(MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.34f))
+            .yumaClickable { onDjFilterSweepChange(!djFilterSweep) }
+            .padding(horizontal = 12.dp, vertical = 10.dp),
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = "24 dB/oct DJ LP/HP Filter Sweep",
+                style = MaterialTheme.typography.labelLarge,
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.onSurface,
+            )
+            Text(
+                text = "SimpMusic + Auris dual filter: outgoing LP (20kHz→900Hz) & incoming HP (420Hz→20Hz) bass handoff",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        Spacer(Modifier.width(10.dp))
+        YumaSwitch(
+            checked = djFilterSweep || curveType == CrossfadeCurveType.SIMPMUSIC_DJ_FILTER,
+            onCheckedChange = { enabled ->
+                onDjFilterSweepChange(enabled)
+                if (!enabled && curveType == CrossfadeCurveType.SIMPMUSIC_DJ_FILTER) {
+                    onCurveTypeChange(CrossfadeCurveType.EQUAL_POWER)
+                }
+            },
+        )
     }
 
     Spacer(Modifier.height(10.dp))

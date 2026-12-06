@@ -176,7 +176,7 @@ fun LyricsHeader(
             // Live 1-tap Lyrics Animation Engine Switcher (Standard | NetherFlow | Aether)
             val (lyricsMode, onLyricsModeChange) = rememberEnumPreference(
                 LyricsAnimationModeKey,
-                defaultValue = LyricsAnimationMode.STANDARD,
+                defaultValue = LyricsAnimationMode.AETHER,
             )
             val modeLabel = when (lyricsMode) {
                 LyricsAnimationMode.STANDARD -> "Karaoke"

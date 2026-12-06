@@ -223,14 +223,30 @@ fun rememberAudioVisualizerState(
                     state.midEnergy = (midSum / 20f).coerceIn(0f, 1f)
                     state.highEnergy = (highSum / 18f).coerceIn(0f, 1f)
                 } else {
+                    var hwSignalPeak = 0f
+                    for (i in fallbackFft.indices) {
+                        if (fallbackFft[i] > hwSignalPeak) hwSignalPeak = fallbackFft[i]
+                    }
+                    val tSec = (frameNanos / 1_000_000_000.0).toFloat()
                     var bassSum = 0f
                     var midSum = 0f
                     var highSum = 0f
                     var waveEnergy = 0f
                     for (i in state.bands.indices) {
-                        val target = fallbackFft[i]
+                        val target = if (hwSignalPeak > 0.01f) {
+                            fallbackFft[i]
+                        } else {
+                            // Smooth rhythmic synthesis envelope when offload/permission blocks PCM tap
+                            val norm = i.toFloat() / state.bandCount
+                            val beat = (0.5f + 0.5f * kotlin.math.sin(tSec * 4.6f)).pow(2.4f)
+                            val subWave = 0.5f + 0.5f * kotlin.math.sin(tSec * 3.1f + norm * 7.5f)
+                            val shimmer = 0.5f + 0.5f * kotlin.math.cos(tSec * 5.7f - norm * 11.2f)
+                            val bassTilt = (1f - norm * 0.52f).coerceAtLeast(0.28f)
+                            ((beat * 0.48f + subWave * 0.32f + shimmer * 0.20f) * bassTilt * 0.72f)
+                                .coerceIn(0.04f, 0.85f)
+                        }
                         val cur = state.bands[i]
-                        val next = if (target > cur) cur + (target - cur) * 0.52f else cur * 0.85f
+                        val next = if (target > cur) cur + (target - cur) * 0.48f else cur * 0.86f
                         state.bands[i] = next
                         state.peakCaps[i] = if (next >= state.peakCaps[i]) next else max(0f, state.peakCaps[i] - 0.014f)
                         when {
@@ -240,7 +256,13 @@ fun rememberAudioVisualizerState(
                         }
                     }
                     for (i in state.waveform.indices) {
-                        val w = fallbackWave[i]
+                        val w = if (hwSignalPeak > 0.01f) {
+                            fallbackWave[i]
+                        } else {
+                            val phase = (i.toFloat() / state.waveform.size) * 6.283185f
+                            0.38f * kotlin.math.sin(phase * 2f + tSec * 6.2f) +
+                                0.22f * kotlin.math.cos(phase * 5f - tSec * 4.1f)
+                        }
                         state.waveform[i] = state.waveform[i] * 0.4f + w * 0.6f
                         waveEnergy += abs(state.waveform[i])
                     }

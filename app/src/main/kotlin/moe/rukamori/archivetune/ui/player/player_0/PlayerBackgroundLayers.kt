@@ -190,6 +190,13 @@ fun PlayerBackgroundLayers(
             return@Box
         }
 
+        PlayerBlurBackdrop(
+            carousel = carousel,
+            targetUrl = targetUrl,
+            needsBlur = needsBlur,
+            blurOverlayAlpha = blurOverlayAlpha
+        )
+
         val (nowPlayingAmbientScene) = rememberEnumPreference(
             NowPlayingAmbientSceneKey,
             defaultValue = HomeBackgroundStyle.OFF,
@@ -206,31 +213,41 @@ fun PlayerBackgroundLayers(
 
         val (visualizerType) = rememberEnumPreference(
             PlayerVisualizerTypeKey,
-            defaultValue = NoctyraVisualizerType.FANCY,
+            defaultValue = NoctyraVisualizerType.M3E_AND_FANCY,
         )
+        val hasM3eGeometry = visualizerType == NoctyraVisualizerType.M3E_GEOMETRY ||
+            visualizerType == NoctyraVisualizerType.M3E_AND_FANCY
         val isBackdropVisualizer = visualizerType != NoctyraVisualizerType.DISABLED &&
             visualizerType != NoctyraVisualizerType.CIRCULAR &&
             visualizerType != NoctyraVisualizerType.DOUBLESIDE_CIRCULAR
         val backdropVisState = rememberAudioVisualizerState(
             active = isBackdropVisualizer && isLayerOnScreen && state.isPlaying,
         )
-        if (isBackdropVisualizer) {
+
+        if (hasM3eGeometry) {
+            moe.rukamori.archivetune.ui.player.visualizer.NzikAnimatedM3EBackground(
+                vibrantColor = Color(state.vibrantColor),
+                darkMutedColor = animatedBgColor,
+                gradientColor = Color(state.gradientColor),
+                trackKey = state.trackUrl.ifEmpty { state.title },
+                isPlaying = state.isPlaying,
+                isVisible = isLayerOnScreen,
+                visualizerState = backdropVisState,
+                alphaMultiplier = currentExpansionProvider().coerceIn(0f, 1f),
+                modifier = Modifier.fillMaxSize(),
+            )
+        }
+
+        if (isBackdropVisualizer && visualizerType != NoctyraVisualizerType.M3E_GEOMETRY) {
             NoctyraVisualizerOverlay(
                 type = visualizerType,
                 visualizerState = backdropVisState,
                 accentColor = Color(state.vibrantColor),
                 secondaryColor = animatedBgColor,
-                alphaMultiplier = 0.48f * currentExpansionProvider().coerceIn(0f, 1f),
+                alphaMultiplier = 0.62f * currentExpansionProvider().coerceIn(0f, 1f),
                 modifier = Modifier.fillMaxSize(),
             )
         }
-
-        PlayerBlurBackdrop(
-            carousel = carousel,
-            targetUrl = targetUrl,
-            needsBlur = needsBlur,
-            blurOverlayAlpha = blurOverlayAlpha
-        )
 
         val isCanvasActive by remember {
             derivedStateOf {

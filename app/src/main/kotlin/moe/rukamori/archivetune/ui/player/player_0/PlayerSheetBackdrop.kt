@@ -48,22 +48,32 @@ internal fun rememberMiniHazeStyle(
     blurRadius: Float,
     gradientColor: Int = 0,
 ): HazeBlurStyle {
-    val defaultContainer = MaterialTheme.colorScheme.surfaceContainer
-    val tintColor = remember(pureBlack, gradientColor, defaultContainer) {
-        if (pureBlack) Color.Black
-        else if (gradientColor != 0) Color(gradientColor)
-        else defaultContainer
+    // Mochy FrostedChromeGlass: #131313 at 78% mixed with darkened cover wash
+    val mochyChrome = Color(0xFF131313)
+    val tintColor = remember(pureBlack, gradientColor) {
+        if (pureBlack) {
+            Color.Black
+        } else if (gradientColor != 0) {
+            val hsl = FloatArray(3)
+            androidx.core.graphics.ColorUtils.colorToHSL(gradientColor, hsl)
+            hsl[1] = (hsl[1] * 0.9f).coerceAtMost(0.62f)
+            hsl[2] = (hsl[2] * 0.5f).coerceIn(0.09f, 0.26f)
+            val darkenedCover = Color(androidx.core.graphics.ColorUtils.HSLToColor(hsl))
+            androidx.compose.ui.graphics.lerp(mochyChrome, darkenedCover, 0.34f)
+        } else {
+            mochyChrome
+        }
     }
-    val fixedTintAlpha = if (pureBlack) SettingsDimensions.HazePureBlackTintAlpha else SettingsDimensions.HazeDefaultTintAlpha
+    val fixedTintAlpha = if (pureBlack) 0.92f else 0.78f
 
-    return remember(tintColor, blurRadius, pureBlack, defaultContainer) {
+    return remember(tintColor, blurRadius, pureBlack) {
         val tintEffect = HazeColorEffect.tint(tintColor.copy(alpha = fixedTintAlpha))
         HazeBlurStyle {
-            backgroundColor(if (pureBlack) Color.Black else defaultContainer)
+            backgroundColor(if (pureBlack) Color.Black else mochyChrome)
             colorEffects(listOf(tintEffect))
             fallbackColorEffect(tintEffect)
             blurRadius(blurRadius.dp)
-            noiseFactor(SettingsDimensions.HazeNoiseFactor)
+            noiseFactor(0.035f)
         }
     }
 }
@@ -175,9 +185,9 @@ internal fun rememberPlayerSheetPillShape(
             val fraction = expansionFraction.value
             if (fraction >= 0.99f) return Outline.Rectangle(Rect(0f, 0f, size.width, size.height))
             val topRadiusPx = with(density) {
-                androidx.compose.ui.unit.lerp(32.dp, 0.dp, fraction.coerceIn(0f, 1f)).toPx()
+                androidx.compose.ui.unit.lerp(28.dp, 0.dp, fraction.coerceIn(0f, 1f)).toPx()
             }
-            val bottomCornerDp = if (isDocked) 10.dp else 28.dp
+            val bottomCornerDp = 28.dp
             val bottomRadiusPx = with(density) {
                 androidx.compose.ui.unit.lerp(bottomCornerDp, 0.dp, fraction.coerceIn(0f, 1f)).toPx()
             }

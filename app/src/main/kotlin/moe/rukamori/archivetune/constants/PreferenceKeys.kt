@@ -708,6 +708,8 @@ enum class HomeBackgroundStyle {
 // Noctyra feature preference keys & enums
 enum class NoctyraVisualizerType {
     DISABLED,
+    M3E_GEOMETRY,
+    M3E_AND_FANCY,
     FANCY,
     CIRCULAR,
     STACKED,
@@ -723,6 +725,7 @@ val SeekBarVisualizerEnabledKey = booleanPreferencesKey("noctyra_seekbar_visuali
 
 enum class MiniPlayerDesignStyle {
     NOCTYRA_CAPSULE,
+    MOCHY_OUTLINE,
     CLASSIC,
     COMPACT_GLASS,
 }
@@ -734,12 +737,15 @@ val NowPlayingAmbientSceneKey = stringPreferencesKey("noctyra_now_playing_ambien
 
 enum class CrossfadeCurveType {
     EQUAL_POWER,
+    SIMPMUSIC_DJ_FILTER,
+    BITCHORD_STAGED,
     S_CURVE,
     EXPONENTIAL,
     LINEAR,
 }
 
 val CrossfadeCurveTypeKey = stringPreferencesKey("noctyra_crossfade_curve_type")
+val CrossfadeDjFilterSweepKey = booleanPreferencesKey("noctyra_crossfade_dj_filter_sweep")
 
 val AuraCoverEnabledKey = booleanPreferencesKey("noctyra_aura_cover_enabled")
 val AuraCoverIntensityKey = floatPreferencesKey("noctyra_aura_cover_intensity")
@@ -754,7 +760,18 @@ enum class LyricsAnimationMode {
     AETHER,
 }
 
+enum class AetherSubMode {
+    CONSTELLATIONS,
+    VERSE,
+}
+
+val AetherSubModeKey = stringPreferencesKey("noctyra_aether_sub_mode")
+
 enum class NetherFlowSubEffect {
+    WALL,
+    TOWER,
+    LENS,
+    POP,
     NEON_SWEEP,
     WAVE_BOB,
     SHATTER_SHARDS,

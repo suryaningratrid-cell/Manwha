@@ -94,8 +94,10 @@ fun AppearanceThemeSection(
                 title = { Text(stringResource(R.string.noctyra_theme_preset)) },
                 description = when (themePreset) {
                     AppThemePreset.NOCTYRA -> stringResource(R.string.noctyra_theme_preset_noctyra_desc)
+                    AppThemePreset.MOCHY -> "Mochy frosted #131313 chrome glass, soft mochi-blush accents & 5% hairline ink"
                     AppThemePreset.BITCHORD -> stringResource(R.string.noctyra_theme_preset_bitchord_desc)
                     AppThemePreset.MELO -> stringResource(R.string.noctyra_theme_preset_melo_desc)
+                    AppThemePreset.DYNAMIC -> "Material You dynamic wallpaper palette & seed color"
                 },
                 icon = { Icon(painterResource(R.drawable.ic_palette), null, modifier = Modifier.size(24.dp)) },
                 selectedValue = themePreset,
@@ -103,14 +105,16 @@ fun AppearanceThemeSection(
                 valueText = {
                     when (it) {
                         AppThemePreset.NOCTYRA -> stringResource(R.string.noctyra_theme_preset_noctyra)
+                        AppThemePreset.MOCHY -> "Mochy Chrome"
                         AppThemePreset.BITCHORD -> stringResource(R.string.noctyra_theme_preset_bitchord)
                         AppThemePreset.MELO -> stringResource(R.string.noctyra_theme_preset_melo)
+                        AppThemePreset.DYNAMIC -> "Dynamic (Material You)"
                     }
                 },
             )
         }
 
-        item(visible = themePreset == AppThemePreset.NOCTYRA) {
+        item(visible = themePreset == AppThemePreset.DYNAMIC) {
             SwitchPreference(
                 title = { Text(stringResource(R.string.enable_dynamic_theme)) },
                 icon = { Icon(painterResource(R.drawable.ic_palette), null, modifier = Modifier.size(24.dp)) },
