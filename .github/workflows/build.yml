@@ -138,6 +138,36 @@ jobs:
           if-no-files-found: warn
           retention-days: 30
 
+      - name: Publish APK to the repository (branch apk-download)
+        if: steps.build.outputs.code == '0'
+        continue-on-error: true
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -uo pipefail
+          APK=$(find out -name "*.apk" | head -1)
+          if [ -z "${APK:-}" ]; then echo "no apk to publish"; exit 0; fi
+          # Build a minimal orphan branch that carries only the APK + a readme, so the file can be
+          # fetched over HTTPS from anywhere without GitHub API/token access.
+          WORK=$(mktemp -d)
+          cp "$APK" "$WORK/zyx.apk"
+          {
+            echo "# ZYX APK ($(date -u +%Y-%m-%d))"
+            echo
+            echo "Source commit: ${{ github.sha }}"
+            echo
+            echo "Download: https://raw.githubusercontent.com/$REPO/apk-download/zyx.apk"
+            echo
+            echo "Built by GitHub Actions run ${{ github.run_id }}."
+          } > "$WORK/README.md"
+          cd "$WORK"
+          git init -q -b apk-download
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" add .
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -q -m "ZYX APK for ${{ github.sha }}"
+          git push -f "https://x-access-token:$GH_TOKEN@github.com/$REPO.git" apk-download
+
       - name: Fail if the build failed
         if: steps.build.outputs.code != '0'
         run: exit 1
