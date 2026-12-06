@@ -41,8 +41,11 @@ https://raw.githubusercontent.com/suryaningratrid-cell/Manwha/apk-download/zyx.a
 The APK is signed with the debug key (`applicationId re.muwmix.yumaplayer`, versionName
 `1.2.0-RC.3`). No GitHub Release is created.
 
-Latest verified build: run `47598176065` — 40,940,838 bytes, package `re.muwmix.yumaplayer`,
-label **ZYX**, 2,547 entries (arm64-v8a, classes.dex 9.9 MB + 12.2 MB + 3.5 MB).
+Latest verified build: run `47601382892` — 40,940,838 bytes, package `re.muwmix.yumaplayer`,
+label **ZYX**, 2,547 entries (arm64-v8a, classes.dex 9.9 MB + 12.2 MB + 3.5 MB). Verified in the dex: routes
+`zyx_settings`/`zyx_wrapped`, "ZYX Studio", "Nzik stage", "Prism" and the preference keys
+`zyx.visualizer.nzik`, `zyx.wrapped.style`, `zyx.miniPlayer.enabled` (R8 renames classes but
+keeps the strings).
 
 ## Building
 
