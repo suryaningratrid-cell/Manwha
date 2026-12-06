@@ -28,7 +28,9 @@ import app.zyx.music.ui.state.PlayerUiState
 import app.zyx.music.ui.state.QueueUiState
 import app.zyx.music.ui.state.UpdateState
 import app.zyx.music.zyx.ZyxAudioBridge
+import app.zyx.music.zyx.ZyxMiniPlayerHost
 import app.zyx.music.zyx.ZyxPlayerStageOverlay
+import app.zyx.music.zyx.rememberZyxMiniPlayerEnabled
 
 @Composable
 internal fun UnifiedPlayerSheetLayers(
@@ -120,14 +122,25 @@ internal fun UnifiedPlayerSheetLayers(
                     }
                     .padding(horizontal = miniHorizontalInset)
             ) {
-                MiniPlayerContentInternal(
-                    state = state,
-                    expansionFractionProvider = expansionFractionProvider,
-                    playbackProgress = playbackProgress,
-                    onAction = onAction,
-                    onMediaAreaClick = onExpandClick,
-                    isVisible = isMiniPlayerVisible
-                )
+                if (zyxAudio != null && rememberZyxMiniPlayerEnabled()) {
+                    // ZYX capsule mini player (Mochy NYX -> ZYX redesign). Same actions as Yuma's.
+                    ZyxMiniPlayerHost(
+                        state = state,
+                        audio = zyxAudio,
+                        playbackProgress = playbackProgress,
+                        onExpand = onExpandClick,
+                        onAction = onAction,
+                    )
+                } else {
+                    MiniPlayerContentInternal(
+                        state = state,
+                        expansionFractionProvider = expansionFractionProvider,
+                        playbackProgress = playbackProgress,
+                        onAction = onAction,
+                        onMediaAreaClick = onExpandClick,
+                        isVisible = isMiniPlayerVisible
+                    )
+                }
             }
         }
 

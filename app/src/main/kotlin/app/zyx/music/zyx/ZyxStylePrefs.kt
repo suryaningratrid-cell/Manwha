@@ -8,6 +8,7 @@ package app.zyx.music.zyx
 import androidx.compose.runtime.Composable
 import app.zyx.music.utils.rememberEnumPreference
 import app.zyx.music.utils.rememberPreference
+import app.zyx.music.zyx.settings.ZyxMiniPlayerEnabledKey
 import app.zyx.music.zyx.settings.ZyxNzikEnabledKey
 import app.zyx.music.zyx.settings.ZyxNzikStyleKey
 import app.zyx.music.zyx.settings.ZyxSpatialVisualizerEnabledKey
@@ -37,4 +38,10 @@ fun rememberZyxSpatialVisualizerEnabled(): Boolean {
 fun rememberZyxWrappedLook(): ZyxWrappedLook {
     val (look) = rememberEnumPreference(ZyxWrappedStyleKey, ZyxWrappedLook.Classic)
     return look
+}
+
+@Composable
+fun rememberZyxMiniPlayerEnabled(): Boolean {
+    val (on) = rememberPreference(ZyxMiniPlayerEnabledKey, true)
+    return on
 }

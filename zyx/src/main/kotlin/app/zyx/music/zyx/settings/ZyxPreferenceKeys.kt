@@ -43,6 +43,7 @@ val ZyxAuraPulseKey = booleanPreferencesKey("zyx.aura.pulse")
 val ZyxAuraThemeLinkedKey = booleanPreferencesKey("zyx.aura.themeLinked")
 
 /* ---- Mini player ---- */
+val ZyxMiniPlayerEnabledKey = booleanPreferencesKey("zyx.miniPlayer.enabled")
 val ZyxMiniPlayerStyleKey = stringPreferencesKey("zyx.miniPlayer.style")
 val ZyxMiniPlayerSwipeSkipKey = booleanPreferencesKey("zyx.miniPlayer.swipeSkip")
 
