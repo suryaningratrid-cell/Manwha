@@ -28,53 +28,30 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
 
-      - name: Install Android SDK, NDK and CMake
+      - name: Set up Android SDK (cmdline-tools + packages)
         id: install-sdk
-        run: |
-          set -euxo pipefail
-          exec > "$RUNNER_TEMP/sdk_install.log" 2>&1
-          echo "JAVA_HOME=$JAVA_HOME"
-          java -version
-          SDK="$ANDROID_HOME"
-          mkdir -p "$SDK/cmdline-tools"
-          # Current cmdline-tools (11076708) ships the new `android` CLI. It knows
-          # android-37. Accept its TOS/licenses by piping a finite 'y' (this avoids the
-          # `yes |` SIGPIPE failure we hit earlier under pipefail).
-          URL="https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip"
-          echo "Downloading $URL"
-          curl -fsSL --max-time 300 -o /tmp/ct.zip "$URL"
-          echo "Downloaded $(wc -c < /tmp/ct.zip) bytes"
-          unzip -q /tmp/ct.zip -d "$SDK/cmdline-tools"
-          mv "$SDK/cmdline-tools/cmdline-tools" "$SDK/cmdline-tools/latest"
-          export PATH="$SDK/cmdline-tools/latest/bin:$PATH"
-          printf 'y\n%.0s' $(seq 1 100) | sdkmanager --sdk_root="$SDK" \
-            "platform-tools" \
-            "platforms;android-37" \
-            "build-tools;37.0.0" \
-            "build-tools;35.0.0" \
-            "ndk;27.0.12077973" \
-            "cmake;3.22.1" || \
-          printf 'y\n%.0s' $(seq 1 100) | android sdk install \
-            "platform-tools" "platforms;android-37" \
-            "build-tools;37.0.0" "build-tools;35.0.0" \
-            "ndk;27.0.12077973" "cmake;3.22.1"
-          echo "$SDK/cmdline-tools/latest/bin" >> "$GITHUB_PATH"
-          echo "ANDROID_HOME=$SDK" >> "$GITHUB_ENV"
-          echo "SDK INSTALL OK"
+        uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools platforms;android-37 build-tools;37.0.0 build-tools;35.0.0 ndk;27.0.12077973 cmake;3.22.1'
 
-      - name: Report SDK install error
+      - name: Diagnose SDK on failure
         if: failure() && steps.install-sdk.conclusion == 'failure'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -e
-          LOG="${{ runner.temp }}/sdk_install.log"
-          if [ -s "$LOG" ]; then
-            jq -Rs '{body: ("### ZYX CI SDK install log\n\n```\n" + . + "\n```")}' "$LOG" > /tmp/payload.json
-            gh api -X POST "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/comments" --input /tmp/payload.json
-          else
-            echo "No SDK log captured"
-          fi
+          {
+            echo "### ZYX CI SDK setup diagnostic"
+            echo '```'
+            echo "ANDROID_HOME=$ANDROID_HOME"
+            ls -la "$ANDROID_HOME" 2>/dev/null || echo "ANDROID_HOME missing"
+            ls -la "$ANDROID_HOME/cmdline-tools" 2>/dev/null || true
+            export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/cmdline-tools/bin:$PATH"
+            sdkmanager --version 2>&1 | head -5 || true
+            echo '```'
+          } > /tmp/sdk_diag.txt
+          jq -Rs '{body: .}' /tmp/sdk_diag.txt > /tmp/payload.json
+          gh api -X POST "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/comments" --input /tmp/payload.json
 
       - name: Grant execute permission for gradlew
         run: chmod +x gradlew
