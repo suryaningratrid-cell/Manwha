@@ -112,6 +112,20 @@ class MusicDatabase(
 
     fun trackAnalysisDao(): TrackAnalysisDao = delegate.trackAnalysisDao()
 
+    fun nomaRecapChanges(): kotlinx.coroutines.flow.Flow<Unit> =
+        kotlinx.coroutines.flow.flow {
+            delegate.invalidationTracker
+                .createFlow(
+                    "event",
+                    "song",
+                    "artist",
+                    "album",
+                    "song_artist_map",
+                    "song_album_map",
+                    "album_artist_map",
+                ).collect { emit(Unit) }
+        }
+
     fun query(block: MusicDatabase.() -> Unit) =
         with(delegate) {
             queryExecutor.execute {

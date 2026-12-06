@@ -39,7 +39,10 @@ import dev.chrisbanes.haze.blur.HazeColorEffect
 import dev.chrisbanes.haze.blur.hazeBlur
 import moe.rukamori.archivetune.constants.BlurNavBarKey
 import moe.rukamori.archivetune.constants.DisableBlurKey
+import moe.rukamori.archivetune.constants.MiniPlayerDesignStyle
+import moe.rukamori.archivetune.constants.MiniPlayerDesignStyleKey
 import moe.rukamori.archivetune.ui.settings.SettingsDimensions
+import moe.rukamori.archivetune.utils.rememberEnumPreference
 import moe.rukamori.archivetune.utils.rememberPreference
 
 @Composable
@@ -138,73 +141,105 @@ internal fun Modifier.playerSheetBackdrop(
 internal fun Modifier.playerSheetGlassBorder(
     expansionFractionProvider: () -> Float,
     density: Density,
-): Modifier = this.drawWithCache {
-    val strokeWidthPx = SettingsDimensions.GlassBorderThickness.toPx()
-    val halfStroke = strokeWidthPx / 2f
-    val borderBrush = Brush.verticalGradient(
-        0.0f to Color.White.copy(alpha = SettingsDimensions.GlassBorderTopAlpha),
-        1.0f to Color.Black.copy(alpha = SettingsDimensions.GlassBorderBottomAlpha)
+): Modifier = this.composed {
+    val (designStyle) = rememberEnumPreference(
+        MiniPlayerDesignStyleKey,
+        defaultValue = MiniPlayerDesignStyle.NOCTYRA_CAPSULE,
     )
+    this.drawWithCache {
+        val strokeWidthPx = SettingsDimensions.GlassBorderThickness.toPx()
+        val halfStroke = strokeWidthPx / 2f
+        val borderBrush = Brush.verticalGradient(
+            0.0f to Color.White.copy(alpha = SettingsDimensions.GlassBorderTopAlpha),
+            1.0f to Color.Black.copy(alpha = SettingsDimensions.GlassBorderBottomAlpha)
+        )
 
-    onDrawWithContent {
-        val fraction = expansionFractionProvider()
-        drawContent()
+        onDrawWithContent {
+            val fraction = expansionFractionProvider()
+            drawContent()
 
-        if (fraction < SettingsDimensions.FullyExpandedThreshold) {
-            val borderFade = (1f - (fraction / SettingsDimensions.ExpansionThresholdFraction)).coerceIn(0f, 1f)
-            if (borderFade > 0f) {
-                val radiusPx = with(density) {
-                    androidx.compose.ui.unit.lerp(32.dp, 0.dp, fraction.coerceIn(0f, 1f)).toPx()
+            val styleDrawsOwnBorder =
+                designStyle == MiniPlayerDesignStyle.MOCHY_OUTLINE ||
+                    designStyle == MiniPlayerDesignStyle.MOCHY_TERMINAL ||
+                    designStyle == MiniPlayerDesignStyle.MOCHY_BUBBLE
+            if (!styleDrawsOwnBorder && fraction < SettingsDimensions.FullyExpandedThreshold) {
+                val borderFade = (1f - (fraction / SettingsDimensions.ExpansionThresholdFraction)).coerceIn(0f, 1f)
+                if (borderFade > 0f) {
+                    val collapsedCornerDp = miniPlayerCollapsedCornerDp(designStyle)
+                    val radiusPx = with(density) {
+                        androidx.compose.ui.unit.lerp(collapsedCornerDp, 0.dp, fraction.coerceIn(0f, 1f)).toPx()
+                    }
+                    drawRoundRect(
+                        brush = borderBrush,
+                        alpha = borderFade,
+                        topLeft = Offset(halfStroke, halfStroke),
+                        size = Size(size.width - strokeWidthPx, size.height - strokeWidthPx),
+                        cornerRadius = CornerRadius(radiusPx, radiusPx),
+                        style = Stroke(width = strokeWidthPx)
+                    )
                 }
-                drawRoundRect(
-                    brush = borderBrush,
-                    alpha = borderFade,
-                    topLeft = Offset(halfStroke, halfStroke),
-                    size = Size(size.width - strokeWidthPx, size.height - strokeWidthPx),
-                    cornerRadius = CornerRadius(radiusPx, radiusPx),
-                    style = Stroke(width = strokeWidthPx)
-                )
             }
         }
     }
 }
+
+internal fun miniPlayerCollapsedCornerDp(style: MiniPlayerDesignStyle): androidx.compose.ui.unit.Dp =
+    when (style) {
+        MiniPlayerDesignStyle.MOCHY_TERMINAL -> 0.dp
+        MiniPlayerDesignStyle.MOCHY_OUTLINE -> 8.dp
+        MiniPlayerDesignStyle.CLASSIC -> 12.dp
+        MiniPlayerDesignStyle.AURIS_SLIM -> 16.dp
+        MiniPlayerDesignStyle.COMPACT_GLASS -> 22.dp
+        MiniPlayerDesignStyle.MOCHY_BUBBLE,
+        MiniPlayerDesignStyle.AETHER_LIQUID,
+        -> 36.dp
+        MiniPlayerDesignStyle.NOCTYRA_CAPSULE,
+        MiniPlayerDesignStyle.NZIK_DOCK,
+        MiniPlayerDesignStyle.NOMATUNE_PALETTE,
+        -> 28.dp
+    }
 
 @Composable
 internal fun rememberPlayerSheetPillShape(
     density: Density,
     expansionFraction: Animatable<Float, *>,
     isDocked: Boolean = true,
-): Shape = remember(density, isDocked) {
-    object : Shape {
-        override fun createOutline(
-            size: Size,
-            layoutDirection: LayoutDirection,
-            density: Density
-        ): Outline {
-            if (size.width <= 0f || size.height <= 0f) return Outline.Rectangle(Rect.Zero)
-            val fraction = expansionFraction.value
-            if (fraction >= 0.99f) return Outline.Rectangle(Rect(0f, 0f, size.width, size.height))
-            val topRadiusPx = with(density) {
-                androidx.compose.ui.unit.lerp(28.dp, 0.dp, fraction.coerceIn(0f, 1f)).toPx()
-            }
-            val bottomCornerDp = 28.dp
-            val bottomRadiusPx = with(density) {
-                androidx.compose.ui.unit.lerp(bottomCornerDp, 0.dp, fraction.coerceIn(0f, 1f)).toPx()
-            }
-            val topCorner = CornerRadius(topRadiusPx, topRadiusPx)
-            val bottomCorner = CornerRadius(bottomRadiusPx, bottomRadiusPx)
-            return Outline.Rounded(
-                RoundRect(
-                    left = 0f,
-                    top = 0f,
-                    right = size.width,
-                    bottom = size.height,
-                    topLeftCornerRadius = topCorner,
-                    topRightCornerRadius = topCorner,
-                    bottomRightCornerRadius = bottomCorner,
-                    bottomLeftCornerRadius = bottomCorner
+): Shape {
+    val (designStyle) = rememberEnumPreference(
+        MiniPlayerDesignStyleKey,
+        defaultValue = MiniPlayerDesignStyle.NOCTYRA_CAPSULE,
+    )
+    val collapsedCornerDp = miniPlayerCollapsedCornerDp(designStyle)
+    return remember(density, isDocked, collapsedCornerDp) {
+        object : Shape {
+            override fun createOutline(
+                size: Size,
+                layoutDirection: LayoutDirection,
+                density: Density
+            ): Outline {
+                if (size.width <= 0f || size.height <= 0f) return Outline.Rectangle(Rect.Zero)
+                val fraction = expansionFraction.value
+                if (fraction >= 0.99f) return Outline.Rectangle(Rect(0f, 0f, size.width, size.height))
+                val radiusPx = with(density) {
+                    androidx.compose.ui.unit.lerp(collapsedCornerDp, 0.dp, fraction.coerceIn(0f, 1f)).toPx()
+                }
+                if (radiusPx <= 0.5f) {
+                    return Outline.Rectangle(Rect(0f, 0f, size.width, size.height))
+                }
+                val corner = CornerRadius(radiusPx, radiusPx)
+                return Outline.Rounded(
+                    RoundRect(
+                        left = 0f,
+                        top = 0f,
+                        right = size.width,
+                        bottom = size.height,
+                        topLeftCornerRadius = corner,
+                        topRightCornerRadius = corner,
+                        bottomRightCornerRadius = corner,
+                        bottomLeftCornerRadius = corner
+                    )
                 )
-            )
+            }
         }
     }
 }

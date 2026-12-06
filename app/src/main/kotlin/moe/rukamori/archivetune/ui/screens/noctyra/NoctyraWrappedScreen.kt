@@ -35,6 +35,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -288,6 +289,81 @@ fun NoctyraWrappedScreen(
     navController: NavController,
     viewModel: StatsViewModel = hiltViewModel(),
 ) {
+    var prismMode by rememberSaveable { mutableStateOf(false) }
+    val currentEntry = navController.currentBackStackEntry
+    val recapImmersiveFlow = remember(currentEntry) {
+        currentEntry?.savedStateHandle?.getStateFlow("recap_immersive", false)
+    }
+    val recapImmersive = recapImmersiveFlow?.collectAsStateWithLifecycle()?.value ?: false
+    var prismStoryOpen by rememberSaveable { mutableStateOf(false) }
+
+    Box(modifier = Modifier.fillMaxSize()) {
+        if (!prismMode) {
+            moe.rukamori.archivetune.nomarecap.NomaYearInMusicScreen(
+                navController = navController,
+            )
+        } else {
+            PrismWrappedContent(
+                navController = navController,
+                viewModel = viewModel,
+                storyOpen = prismStoryOpen,
+                onStoryOpenChange = { prismStoryOpen = it },
+            )
+        }
+
+        if (!recapImmersive && !prismStoryOpen) {
+            val bottomInset = LocalPlayerAwareWindowInsets.current.asPaddingValues().calculateBottomPadding()
+            Surface(
+                shape = CircleShape,
+                color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.94f),
+                tonalElevation = 6.dp,
+                shadowElevation = 8.dp,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)),
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .padding(bottom = bottomInset + 14.dp),
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 5.dp, vertical = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    listOf(
+                        false to "NomaTune Wrapped",
+                        true to "Prism Replay",
+                    ).forEach { (isPrism, label) ->
+                        val selected = prismMode == isPrism
+                        Surface(
+                            onClick = { prismMode = isPrism },
+                            shape = CircleShape,
+                            color = if (selected) MaterialTheme.colorScheme.primary else Color.Transparent,
+                        ) {
+                            Text(
+                                text = label,
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                                color = if (selected) {
+                                    MaterialTheme.colorScheme.onPrimary
+                                } else {
+                                    MaterialTheme.colorScheme.onSurfaceVariant
+                                },
+                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 7.dp),
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun PrismWrappedContent(
+    navController: NavController,
+    viewModel: StatsViewModel,
+    storyOpen: Boolean,
+    onStoryOpenChange: (Boolean) -> Unit,
+) {
     val context = LocalContext.current
     val coroutineScope = rememberCoroutineScope()
     val menuState = LocalMenuState.current
@@ -312,7 +388,6 @@ fun NoctyraWrappedScreen(
     val collapseProgressState = rememberCollapseProgress(lazyListState)
     val currentDate = remember { LocalDateTime.now() }
 
-    var storyOpen by rememberSaveable { mutableStateOf(false) }
     var isYearPickerOpen by remember { mutableStateOf(false) }
 
     val availableYears = remember(currentDate, firstEvent) {
@@ -333,7 +408,7 @@ fun NoctyraWrappedScreen(
     }
 
     BackHandler(enabled = storyOpen) {
-        storyOpen = false
+        onStoryOpenChange(false)
     }
 
     AnimatedContent(
@@ -379,7 +454,7 @@ fun NoctyraWrappedScreen(
                         )
                     }
                 },
-                onClose = { storyOpen = false },
+                onClose = { onStoryOpenChange(false) },
             )
         } else {
             Box(modifier = Modifier.fillMaxSize()) {
@@ -411,7 +486,7 @@ fun NoctyraWrappedScreen(
                             state = lazyListState,
                             contentPadding = PaddingValues(
                                 top = headerPadding.calculateTopPadding() + 8.dp,
-                                bottom = LocalPlayerAwareWindowInsets.current.asPaddingValues().calculateBottomPadding() + 28.dp,
+                                bottom = LocalPlayerAwareWindowInsets.current.asPaddingValues().calculateBottomPadding() + 84.dp,
                             ),
                             modifier = Modifier
                                 .fillMaxSize()
@@ -425,9 +500,9 @@ fun NoctyraWrappedScreen(
                                     year = currentDate.year,
                                     summary = listeningSummary,
                                     personality = personality,
-                                    onOpenStoryReel = { storyOpen = true },
+                                    onOpenStoryReel = { onStoryOpenChange(true) },
                                     onOpenNomaTuneRecap = {
-                                        navController.navigate("recap?year=${currentDate.year}")
+                                        navController.navigate("year_in_music?year=${currentDate.year}")
                                     },
                                     onOpenMusicalPassport = {
                                         navController.navigate("year_in_music?year=${currentDate.year}")

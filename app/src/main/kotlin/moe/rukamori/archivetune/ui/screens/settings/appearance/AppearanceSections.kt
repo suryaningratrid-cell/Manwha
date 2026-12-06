@@ -134,10 +134,16 @@ private fun NoctyraVisualsSection() {
                 onValueSelected = onMiniStyleChange,
                 valueText = { s ->
                     when (s) {
-                        MiniPlayerDesignStyle.NOCTYRA_CAPSULE -> "Mochy Frosted Capsule"
+                        MiniPlayerDesignStyle.NOCTYRA_CAPSULE -> "Mochy Frosted Pill"
                         MiniPlayerDesignStyle.MOCHY_OUTLINE -> "Mochy Pure Ink Outline"
-                        MiniPlayerDesignStyle.COMPACT_GLASS -> stringResource(R.string.mini_player_style_glass)
-                        MiniPlayerDesignStyle.CLASSIC -> stringResource(R.string.mini_player_style_classic)
+                        MiniPlayerDesignStyle.MOCHY_BUBBLE -> "Mochy PillLook Accent Bubble"
+                        MiniPlayerDesignStyle.MOCHY_TERMINAL -> "Mochy TTY0 Phosphor Terminal"
+                        MiniPlayerDesignStyle.AETHER_LIQUID -> "Aether Liquid Vinyl Capsule"
+                        MiniPlayerDesignStyle.NZIK_DOCK -> "N-Zik Expressive 4-Button Dock"
+                        MiniPlayerDesignStyle.AURIS_SLIM -> "Auris / BitChord Progress Ring"
+                        MiniPlayerDesignStyle.NOMATUNE_PALETTE -> "NomaTune Tonal Palette Card"
+                        MiniPlayerDesignStyle.COMPACT_GLASS -> "Prism Translucent Glass"
+                        MiniPlayerDesignStyle.CLASSIC -> "SimpMusic Classic Edge Bar"
                     }
                 },
             )

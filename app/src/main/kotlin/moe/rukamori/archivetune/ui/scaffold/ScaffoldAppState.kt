@@ -134,7 +134,11 @@ fun rememberScaffoldAppState(
     val networkBannerState by networkBannerViewModel.bannerState.collectAsStateWithLifecycle()
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = navBackStackEntry?.destination?.route
-    val isYearInMusicScreen = currentRoute?.startsWith("year_in_music") == true
+    val recapImmersiveFlow = remember(navBackStackEntry) {
+        navBackStackEntry?.savedStateHandle?.getStateFlow("recap_immersive", false)
+    }
+    val recapImmersive = recapImmersiveFlow?.collectAsStateWithLifecycle()?.value ?: false
+    val isYearInMusicScreen = currentRoute?.startsWith("year_in_music") == true || recapImmersive
 
     val navigationItems = remember(isTvDevice) { if (isTvDevice) Screens.TvMainScreens else Screens.MainScreens }
     val defaultOpenTab by rememberEnumPreference(DefaultOpenTabKey, NavigationTab.HOME)

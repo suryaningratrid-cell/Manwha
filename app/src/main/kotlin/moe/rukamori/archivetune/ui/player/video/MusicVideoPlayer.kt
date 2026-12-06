@@ -1,16 +1,14 @@
 /*
  * Noctyra Music (2026)
  * Music Video Playback Engine & Surface
- * Ported natively from BitChord MusicVideoPlayer.kt (https://github.com/kushagrasinghx/BitChord, GPL-3.0).
- *
- * Runs a silent secondary Media3 ExoPlayer locked to MusicService's primary audio clock:
- * audio, EQ, Spatial Flow, Crossfade, cache, and background playback remain 100% uninterrupted
- * when switching seamlessly between Song (Audio) and Video modes!
+ * Ported & unified from BitChord (kushagrasinghx/BitChord), SimpMusic (maxrave-dev/SimpMusic),
+ * and Mochy-Music YouTubeVideoLookup (realidkroo/Mochy-Music) — GPL-3.0.
  */
 
 package moe.rukamori.archivetune.ui.player.video
 
 import android.content.Context
+import android.graphics.Matrix
 import android.view.TextureView
 import android.view.ViewGroup
 import androidx.annotation.OptIn
@@ -18,10 +16,17 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Text
@@ -30,9 +35,12 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
@@ -64,11 +72,16 @@ import kotlinx.coroutines.withContext
 import moe.rukamori.archivetune.innertube.SearchFilter
 import moe.rukamori.archivetune.innertube.YouTube
 import moe.rukamori.archivetune.innertube.models.SongItem
+import moe.rukamori.archivetune.innertube.models.WatchEndpoint.WatchEndpointMusicSupportedConfigs.WatchEndpointMusicConfig.Companion.MUSIC_VIDEO_TYPE_ATV
+import moe.rukamori.archivetune.innertube.models.WatchEndpoint.WatchEndpointMusicSupportedConfigs.WatchEndpointMusicConfig.Companion.MUSIC_VIDEO_TYPE_OMV
+import moe.rukamori.archivetune.innertube.models.WatchEndpoint.WatchEndpointMusicSupportedConfigs.WatchEndpointMusicConfig.Companion.MUSIC_VIDEO_TYPE_UGC
 import moe.rukamori.archivetune.innertube.models.YouTubeClient
 import moe.rukamori.archivetune.innertube.models.response.PlayerResponse
+import moe.rukamori.archivetune.playback.engine.PlayerEngineHolder
 import moe.rukamori.archivetune.utils.PlaybackDataResolver
 import moe.rukamori.archivetune.utils.resolver.PlaybackStreamUrlDecipher
 import timber.log.Timber
+import java.util.Locale
 import kotlin.math.abs
 
 data class ResolvedMusicVideoStream(
@@ -78,6 +91,7 @@ data class ResolvedMusicVideoStream(
     val userAgent: String,
     val width: Int,
     val height: Int,
+    val hasMuxedAudio: Boolean,
     val expiresAtMs: Long,
 )
 
@@ -92,8 +106,8 @@ enum class MusicVideoUiStatus {
 object MusicVideoEngine {
     private const val TAG = "NoctyraMusicVideo"
     private const val SYNC_INTERVAL_MS = 250L
-    private const val IGNORE_DRIFT_MS = 35L
-    private const val SEEK_DRIFT_MS = 450L
+    private const val IGNORE_DRIFT_MS = 45L
+    private const val SEEK_DRIFT_MS = 500L
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 
@@ -108,9 +122,12 @@ object MusicVideoEngine {
     private var requestedArtist: String? = null
     private var maxHeightCap: Int = 720
     private var videoWanted: Boolean = false
+    private var cropToFill: Boolean = true
+
+    private var currentVideoWidth: Int = 1280
+    private var currentVideoHeight: Int = 720
 
     private val streamCache = LinkedHashMap<String, ResolvedMusicVideoStream>()
-    private val unavailableTracks = HashSet<String>()
 
     private val _status = MutableStateFlow(MusicVideoUiStatus.IDLE)
     val status: StateFlow<MusicVideoUiStatus> = _status.asStateFlow()
@@ -142,14 +159,23 @@ object MusicVideoEngine {
     private val videoListener = object : Player.Listener {
         override fun onRenderedFirstFrame() {
             _status.value = MusicVideoUiStatus.READY
+            activeSurface?.let(::applySurfaceTransform)
             syncNow()
+        }
+
+        override fun onPlaybackStateChanged(playbackState: Int) {
+            if (playbackState == Player.STATE_READY && _status.value == MusicVideoUiStatus.LOADING) {
+                activeSurface?.let(::applySurfaceTransform)
+            }
         }
 
         override fun onVideoSizeChanged(videoSize: VideoSize) {
             if (videoSize.width > 0 && videoSize.height > 0) {
-                val w = videoSize.width * videoSize.pixelWidthHeightRatio
-                _aspectRatio.value = (w / videoSize.height.toFloat()).coerceIn(0.5f, 2.5f)
+                currentVideoWidth = (videoSize.width * videoSize.pixelWidthHeightRatio).toInt().coerceAtLeast(1)
+                currentVideoHeight = videoSize.height.coerceAtLeast(1)
+                _aspectRatio.value = (currentVideoWidth.toFloat() / currentVideoHeight.toFloat()).coerceIn(0.5f, 2.5f)
                 _activeResolution.value = videoSize.height
+                activeSurface?.let(::applySurfaceTransform)
             }
         }
 
@@ -158,11 +184,48 @@ object MusicVideoEngine {
             Timber.tag(TAG).w(error, "MusicVideo playback error for %s", trackId)
             if (trackId != null) {
                 streamCache.remove("$trackId:$maxHeightCap")
-                unavailableTracks.add(trackId)
             }
             _status.value = MusicVideoUiStatus.UNAVAILABLE
             stopSyncLoop()
         }
+    }
+
+    fun setCropMode(crop: Boolean) {
+        cropToFill = crop
+        activeSurface?.let(::applySurfaceTransform)
+    }
+
+    private fun applySurfaceTransform(view: TextureView) {
+        val viewW = view.width.toFloat()
+        val viewH = view.height.toFloat()
+        if (viewW <= 0f || viewH <= 0f || currentVideoWidth <= 0 || currentVideoHeight <= 0) return
+
+        val videoRatio = currentVideoWidth.toFloat() / currentVideoHeight.toFloat()
+        val viewRatio = viewW / viewH
+
+        val scaleX: Float
+        val scaleY: Float
+        if (cropToFill) {
+            if (videoRatio > viewRatio) {
+                scaleX = videoRatio / viewRatio
+                scaleY = 1f
+            } else {
+                scaleX = 1f
+                scaleY = viewRatio / videoRatio
+            }
+        } else {
+            if (videoRatio > viewRatio) {
+                scaleX = 1f
+                scaleY = viewRatio / videoRatio
+            } else {
+                scaleX = videoRatio / viewRatio
+                scaleY = 1f
+            }
+        }
+
+        val matrix = Matrix()
+        matrix.setScale(scaleX, scaleY, viewW / 2f, viewH / 2f)
+        view.setTransform(matrix)
     }
 
     fun bindState(
@@ -192,24 +255,36 @@ object MusicVideoEngine {
         requestedArtist = artist
         maxHeightCap = maxHeight.coerceIn(360, 1080)
 
-        if (!enabled || cleanTrackId == null || activeSurface == null) {
-            if (!enabled || cleanTrackId == null) {
-                unload()
-            }
+        if (!enabled || cleanTrackId == null) {
+            unload()
             return
         }
 
-        if (changed || (_status.value == MusicVideoUiStatus.IDLE && activeSurface != null)) {
+        if (activeSurface != null && (changed || _status.value == MusicVideoUiStatus.IDLE)) {
             loadForCurrentTrack(context.applicationContext)
         }
     }
 
+    fun retry(context: Context) {
+        val trackId = requestedTrackId ?: return
+        streamCache.remove("$trackId:$maxHeightCap")
+        loadForCurrentTrack(context.applicationContext)
+    }
+
     fun attachSurface(context: Context, view: TextureView) {
         activeSurface = view
-        val exo = ensureVideoPlayer(context.applicationContext, userAgent = null)
+        view.addOnLayoutChangeListener { v, _, _, _, _, _, _, _, _ ->
+            (v as? TextureView)?.let(::applySurfaceTransform)
+        }
+        val exo = ensureVideoPlayer(context.applicationContext)
         exo.setVideoTextureView(view)
+        applySurfaceTransform(view)
         if (videoWanted && requestedTrackId != null) {
-            loadForCurrentTrack(context.applicationContext)
+            if (_status.value != MusicVideoUiStatus.READY || exo.playbackState == Player.STATE_IDLE) {
+                loadForCurrentTrack(context.applicationContext)
+            } else {
+                syncNow()
+            }
         }
     }
 
@@ -222,13 +297,8 @@ object MusicVideoEngine {
         }
     }
 
-    private fun ensureVideoPlayer(appContext: Context, userAgent: String?): ExoPlayer {
-        val existing = videoPlayer
-        if (existing != null && userAgent == null) return existing
-        if (existing != null && userAgent != null) {
-            // Rebuild MediaSourceFactory per stream below without tearing down decoder unnecessarily
-            return existing
-        }
+    private fun ensureVideoPlayer(appContext: Context): ExoPlayer {
+        videoPlayer?.let { return it }
         return ExoPlayer.Builder(appContext)
             .build()
             .apply {
@@ -245,10 +315,6 @@ object MusicVideoEngine {
 
     private fun loadForCurrentTrack(appContext: Context) {
         val trackId = requestedTrackId ?: return
-        if (trackId in unavailableTracks) {
-            _status.value = MusicVideoUiStatus.UNAVAILABLE
-            return
-        }
 
         loadJob?.cancel()
         _status.value = MusicVideoUiStatus.LOADING
@@ -276,7 +342,6 @@ object MusicVideoEngine {
             }
             if (requestedTrackId != trackId || !videoWanted) return@launch
             if (resolved == null) {
-                unavailableTracks.add(trackId)
                 _status.value = MusicVideoUiStatus.UNAVAILABLE
                 return@launch
             }
@@ -286,10 +351,16 @@ object MusicVideoEngine {
     }
 
     private fun prepareStreamOnMain(appContext: Context, stream: ResolvedMusicVideoStream) {
-        val exo = ensureVideoPlayer(appContext, stream.userAgent)
-        activeSurface?.let { exo.setVideoTextureView(it) }
+        val exo = ensureVideoPlayer(appContext)
+        currentVideoWidth = stream.width.coerceAtLeast(1)
+        currentVideoHeight = stream.height.coerceAtLeast(1)
+        activeSurface?.let {
+            exo.setVideoTextureView(it)
+            applySurfaceTransform(it)
+        }
 
-        val dataSourceFactory = OkHttpDataSource.Factory(PlaybackDataResolver.currentStreamClient())
+        // Use PlayerEngineHolder.mediaOkHttpClient so StreamClientUtils applies exact Origin/Referer/User-Agent per client URL!
+        val dataSourceFactory = OkHttpDataSource.Factory(PlayerEngineHolder.mediaOkHttpClient)
             .setUserAgent(stream.userAgent)
         val mediaSource = DefaultMediaSourceFactory(dataSourceFactory)
             .createMediaSource(MediaItem.fromUri(stream.url))
@@ -339,7 +410,7 @@ object MusicVideoEngine {
 
         when {
             forceSeek || abs(drift) >= SEEK_DRIFT_MS -> {
-                vid.seekTo((mainPos + 120L).coerceAtLeast(0L))
+                vid.seekTo((mainPos + 90L).coerceAtLeast(0L))
                 if (vid.playbackParameters.speed != baseSpeed) {
                     vid.playbackParameters = PlaybackParameters(baseSpeed)
                 }
@@ -350,7 +421,6 @@ object MusicVideoEngine {
                 }
             }
             else -> {
-                // BitChord smooth rate nudge (±3%) so video glides onto audio clock without a visible frame jump
                 val nudge = (drift / 4500f).coerceIn(-0.03f, 0.03f)
                 val targetSpeed = (baseSpeed * (1f + nudge)).coerceIn(0.5f, 2f)
                 if (abs(vid.playbackParameters.speed - targetSpeed) > 0.004f) {
@@ -369,6 +439,29 @@ object MusicVideoEngine {
         _activeResolution.value = null
     }
 
+    private fun cleanSearchToken(raw: String): String =
+        raw.replace(Regex("\\((?:feat\\.?|ft\\.?|audio|lyric[s]?|official audio)[^)]*\\)", RegexOption.IGNORE_CASE), " ")
+            .replace(Regex("\\[(?:audio|lyric[s]?|visualizer)[^\\]]*\\]", RegexOption.IGNORE_CASE), " ")
+            .replace(Regex("\\s+"), " ")
+            .trim()
+
+    private suspend fun isAlreadyMusicVideo(trackId: String, authState: moe.rukamori.archivetune.innertube.PlaybackAuthState): Boolean {
+        val meta = runCatching {
+            YouTube.player(
+                videoId = trackId,
+                playlistId = null,
+                client = YouTubeClient.WEB_REMIX,
+                setLogin = authState.hasPlaybackLoginContext,
+                authState = authState,
+            ).getOrNull()
+        }.getOrNull() ?: return false
+        val mvType = meta.videoDetails?.musicVideoType
+        if (mvType == MUSIC_VIDEO_TYPE_ATV) return false
+        if (mvType == MUSIC_VIDEO_TYPE_OMV || mvType == MUSIC_VIDEO_TYPE_UGC) return true
+        val author = meta.videoDetails?.author.orEmpty()
+        return !author.endsWith(" - Topic", ignoreCase = true) && mvType != null
+    }
+
     private suspend fun resolveMusicVideoStream(
         trackId: String,
         title: String,
@@ -376,45 +469,106 @@ object MusicVideoEngine {
         durationSecHint: Int,
         maxHeight: Int,
     ): ResolvedMusicVideoStream? {
-        // 1. Try direct videoId first (works for OMV/UGC music videos)
-        val direct = fetchBestVideoFormatForId(trackId, maxHeight, requireNonSquare = true)
-        if (direct != null) return direct.copy(sourceTrackId = trackId)
+        val readyAuth = runCatching {
+            PlaybackDataResolver.ensureVisitorDataReady(
+                videoId = trackId,
+                authState = YouTube.currentPlaybackAuthState(),
+                reason = "music_video",
+            )
+        }.getOrElse { YouTube.currentPlaybackAuthState() }
 
-        // 2. If the current track is an ATV (square static art), search official music video matching title + artist
-        if (title.isNotBlank()) {
-            val query = "$title $artist official video".trim()
-            val candidateId = runCatching {
-                val searchRes = YouTube.search(query, SearchFilter.FILTER_VIDEO).getOrNull()
-                searchRes?.items
-                    ?.filterIsInstance<SongItem>()
-                    ?.firstOrNull { item ->
-                        item.id != trackId &&
-                            (durationSecHint <= 0 || item.duration == null || abs(item.duration!! - durationSecHint) <= 25)
-                    }
-                    ?.id
-            }.getOrNull()
+        // 1. Check via WEB_REMIX metadata if trackId itself is already an OMV/UGC music video
+        if (isAlreadyMusicVideo(trackId, readyAuth)) {
+            val direct = fetchBestVideoFormatForId(trackId, maxHeight, readyAuth)
+            if (direct != null) return direct.copy(sourceTrackId = trackId)
+        }
 
-            if (candidateId != null) {
-                val matched = fetchBestVideoFormatForId(candidateId, maxHeight, requireNonSquare = false)
-                if (matched != null) {
-                    return matched.copy(sourceTrackId = trackId)
-                }
+        // 2. Search YouTube Music Videos (`FILTER_VIDEO`) with Mochy's ranked candidate scoring
+        val cleanTitle = cleanSearchToken(title)
+        val cleanArtist = artist.split(",", "&", "•").firstOrNull()?.trim().orEmpty()
+        val queries = buildList {
+            if (cleanTitle.isNotBlank() && cleanArtist.isNotBlank()) {
+                add("$cleanTitle $cleanArtist")
+                add("$cleanTitle $cleanArtist official video")
+            } else if (cleanTitle.isNotBlank()) {
+                add("$cleanTitle official music video")
             }
         }
-        return null
+
+        val candidateIds = LinkedHashSet<String>()
+        for (query in queries) {
+            val items = runCatching {
+                YouTube.search(query, SearchFilter.FILTER_VIDEO).getOrNull()?.items.orEmpty()
+            }.getOrDefault(emptyList())
+
+            val rankedSongs = items
+                .filterIsInstance<SongItem>()
+                .sortedByDescending { item ->
+                    var score = 0
+                    val mvType = item.endpoint?.watchEndpointMusicSupportedConfigs?.watchEndpointMusicConfig?.musicVideoType
+                    if (mvType == MUSIC_VIDEO_TYPE_OMV) score += 50
+                    else if (mvType == MUSIC_VIDEO_TYPE_UGC) score += 25
+                    val lower = item.title.lowercase(Locale.ROOT)
+                    if ("official" in lower) score += 15
+                    if ("karaoke" in lower || "1 hour" in lower || "slowed" in lower) score -= 40
+                    val dur = item.duration
+                    if (durationSecHint > 0 && dur != null) {
+                        val diff = abs(dur - durationSecHint)
+                        when {
+                            diff <= 15 -> score += 25
+                            diff <= 60 -> score += 10
+                            diff > 180 -> score -= 35
+                        }
+                    }
+                    score
+                }
+
+            for (song in rankedSongs) {
+                if (song.id.isNotBlank()) {
+                    candidateIds.add(song.id)
+                }
+            }
+            for (other in items) {
+                if (other.id.isNotBlank()) {
+                    candidateIds.add(other.id)
+                }
+            }
+            if (candidateIds.size >= 3) break
+        }
+
+        for (candidateId in candidateIds.take(4)) {
+            val matched = fetchBestVideoFormatForId(candidateId, maxHeight, readyAuth)
+            if (matched != null) {
+                return matched.copy(sourceTrackId = trackId)
+            }
+        }
+
+        // 3. Final fallback: try trackId directly in case it has playable non-square video streams
+        return fetchBestVideoFormatForId(trackId, maxHeight, readyAuth)?.copy(sourceTrackId = trackId)
     }
 
     private suspend fun fetchBestVideoFormatForId(
         videoId: String,
         maxHeight: Int,
-        requireNonSquare: Boolean,
+        baseAuthState: moe.rukamori.archivetune.innertube.PlaybackAuthState,
     ): ResolvedMusicVideoStream? {
-        val authState = YouTube.currentPlaybackAuthState()
+        val authState = runCatching {
+            PlaybackDataResolver.ensureVisitorDataReady(
+                videoId = videoId,
+                authState = baseAuthState,
+                reason = "music_video_candidate",
+            )
+        }.getOrDefault(baseAuthState)
+
         val signatureTs = PlaybackStreamUrlDecipher.getSignatureTimestampOrNull(videoId)
         val clients = listOf(
-            YouTubeClient.ANDROID_VR_NO_AUTH,
-            YouTubeClient.ANDROID_VR_1_61_48,
+            YouTubeClient.VISIONOS,
             YouTubeClient.IOS,
+            YouTubeClient.ANDROID_VR_1_61_48,
+            YouTubeClient.ANDROID_VR_1_43_32,
+            YouTubeClient.ANDROID_VR_NO_AUTH,
+            YouTubeClient.TVHTML5,
+            YouTubeClient.WEB_REMIX,
             YouTubeClient.WEB,
         )
 
@@ -430,25 +584,26 @@ object MusicVideoEngine {
                 ).getOrNull()
             }.getOrNull() ?: continue
 
-            val isAtv = response.videoDetails?.musicVideoType == "MUSIC_VIDEO_TYPE_ATV"
-            if (requireNonSquare && isAtv) return null
+            if (response.playabilityStatus.status != "OK") continue
 
-            val allVideoFormats: List<PlayerResponse.StreamingData.Format> = buildList {
-                response.streamingData?.adaptiveFormats?.let(::addAll)
-                response.streamingData?.formats?.let(::addAll)
-            }.filter { fmt ->
+            val adaptiveVideos = response.streamingData?.adaptiveFormats.orEmpty().filter { fmt ->
                 !fmt.isAudio &&
                     (fmt.width ?: 0) > 0 &&
                     (fmt.height ?: 0) > 0 &&
-                    (!requireNonSquare || fmt.width != fmt.height) &&
+                    (fmt.mimeType.startsWith("video/mp4") || fmt.mimeType.startsWith("video/webm"))
+            }
+            val muxedVideos = response.streamingData?.formats.orEmpty().filter { fmt ->
+                (fmt.width ?: 0) > 0 &&
+                    (fmt.height ?: 0) > 0 &&
                     (fmt.mimeType.startsWith("video/mp4") || fmt.mimeType.startsWith("video/webm"))
             }
 
+            val allVideoFormats = (adaptiveVideos + muxedVideos)
             if (allVideoFormats.isEmpty()) continue
 
-            // Prefer H.264/MP4 within maxHeight cap for universal hardware decode, then WebM/VP9
             val sorted = allVideoFormats.sortedWith(
                 compareByDescending<PlayerResponse.StreamingData.Format> { (it.height ?: 0) <= maxHeight }
+                    .thenByDescending { !it.mimeType.contains("av01") } // Prefer universal HW AVC1/VP9 over AV1
                     .thenByDescending { it.mimeType.contains("avc1") || it.mimeType.startsWith("video/mp4") }
                     .thenByDescending { (it.height ?: 0).coerceAtMost(maxHeight) }
                     .thenByDescending { it.bitrate },
@@ -462,6 +617,9 @@ object MusicVideoEngine {
                     authState = authState,
                 ) ?: continue
 
+                val valid = runCatching { PlaybackDataResolver.validateStatus(url) }.getOrDefault(true)
+                if (!valid) continue
+
                 val expiresSec = response.streamingData?.expiresInSeconds ?: 18_000
                 return ResolvedMusicVideoStream(
                     sourceTrackId = videoId,
@@ -470,6 +628,7 @@ object MusicVideoEngine {
                     userAgent = client.userAgent,
                     width = candidate.width ?: 1280,
                     height = candidate.height ?: 720,
+                    hasMuxedAudio = candidate in muxedVideos,
                     expiresAtMs = System.currentTimeMillis() + (expiresSec * 1000L) - 60_000L,
                 )
             }
@@ -491,6 +650,7 @@ fun MusicVideoSurface(
     val context = LocalContext.current
     val status by MusicVideoEngine.status.collectAsState()
     val activeResolution by MusicVideoEngine.activeResolution.collectAsState()
+    var cropFill by remember { mutableStateOf(true) }
 
     LaunchedEffect(primaryPlayer, enabled, trackId, title, artist, maxHeight) {
         MusicVideoEngine.bindState(
@@ -509,7 +669,7 @@ fun MusicVideoSurface(
     Box(
         modifier = modifier
             .fillMaxSize()
-            .background(Color.Black),
+            .then(if (status == MusicVideoUiStatus.READY) Modifier.background(Color.Black) else Modifier),
         contentAlignment = Alignment.Center,
     ) {
         AndroidView(
@@ -523,61 +683,119 @@ fun MusicVideoSurface(
                     MusicVideoEngine.attachSurface(ctx, this)
                 }
             },
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier
+                .fillMaxSize()
+                .alpha(if (status == MusicVideoUiStatus.READY) 1f else 0f),
             onRelease = { view ->
                 MusicVideoEngine.detachSurface(view)
             },
         )
 
         DisposableEffect(Unit) {
-            onDispose {
-                // Ensure clean pause if composable leaves hierarchy
-            }
+            onDispose {}
         }
 
+        // Loading HUD pill (keeps cover visible underneath!)
         AnimatedVisibility(
             visible = status == MusicVideoUiStatus.LOADING,
             enter = fadeIn(),
             exit = fadeOut(),
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .padding(bottom = 14.dp),
         ) {
-            CircularProgressIndicator(
-                color = Color.White.copy(alpha = 0.85f),
-                strokeWidth = 2.5.dp,
-                modifier = Modifier.size(32.dp),
-            )
-        }
-
-        if (status == MusicVideoUiStatus.UNAVAILABLE) {
-            Box(
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier
-                    .clip(RoundedCornerShape(14.dp))
+                    .clip(CircleShape)
                     .background(Color.Black.copy(alpha = 0.68f))
-                    .padding(horizontal = 14.dp, vertical = 8.dp),
+                    .border(1.dp, Color.White.copy(alpha = 0.16f), CircleShape)
+                    .padding(horizontal = 12.dp, vertical = 6.dp),
             ) {
+                CircularProgressIndicator(
+                    color = Color.White,
+                    strokeWidth = 2.dp,
+                    modifier = Modifier.size(13.dp),
+                )
+                Spacer(Modifier.width(8.dp))
                 Text(
-                    text = "No Music Video found for this track",
-                    color = Color.White.copy(alpha = 0.85f),
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.Medium,
+                    text = "Loading Official MV…",
+                    color = Color.White,
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.SemiBold,
                 )
             }
         }
 
-        if (status == MusicVideoUiStatus.READY && activeResolution != null) {
+        // Unavailable Retry Pill
+        AnimatedVisibility(
+            visible = status == MusicVideoUiStatus.UNAVAILABLE,
+            enter = fadeIn(),
+            exit = fadeOut(),
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .padding(bottom = 14.dp),
+        ) {
             Box(
                 modifier = Modifier
-                    .align(Alignment.BottomEnd)
-                    .padding(10.dp)
-                    .clip(RoundedCornerShape(8.dp))
-                    .background(Color.Black.copy(alpha = 0.52f))
-                    .padding(horizontal = 7.dp, vertical = 3.dp),
+                    .clip(CircleShape)
+                    .background(Color.Black.copy(alpha = 0.72f))
+                    .border(1.dp, Color.White.copy(alpha = 0.22f), CircleShape)
+                    .clickable { MusicVideoEngine.retry(context) }
+                    .padding(horizontal = 12.dp, vertical = 6.dp),
             ) {
                 Text(
-                    text = "${activeResolution}p",
-                    color = Color.White.copy(alpha = 0.88f),
-                    fontSize = 10.sp,
+                    text = "MV Unavailable · Tap to Retry",
+                    color = Color.White.copy(alpha = 0.90f),
+                    fontSize = 11.sp,
                     fontWeight = FontWeight.SemiBold,
                 )
+            }
+        }
+
+        // Ready HUD: Resolution + Fill/Fit toggle
+        AnimatedVisibility(
+            visible = status == MusicVideoUiStatus.READY,
+            enter = fadeIn(),
+            exit = fadeOut(),
+            modifier = Modifier
+                .align(Alignment.BottomEnd)
+                .padding(10.dp),
+        ) {
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                activeResolution?.let { res ->
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(8.dp))
+                            .background(Color.Black.copy(alpha = 0.56f))
+                            .padding(horizontal = 7.dp, vertical = 3.dp),
+                    ) {
+                        Text(
+                            text = "${res}p MV",
+                            color = Color.White.copy(alpha = 0.88f),
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.Bold,
+                        )
+                    }
+                }
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(8.dp))
+                        .background(Color.Black.copy(alpha = 0.56f))
+                        .border(1.dp, Color.White.copy(alpha = 0.16f), RoundedCornerShape(8.dp))
+                        .clickable {
+                            cropFill = !cropFill
+                            MusicVideoEngine.setCropMode(cropFill)
+                        }
+                        .padding(horizontal = 8.dp, vertical = 3.dp),
+                ) {
+                    Text(
+                        text = if (cropFill) "Crop" else "16:9 Fit",
+                        color = Color.White,
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                }
             }
         }
     }

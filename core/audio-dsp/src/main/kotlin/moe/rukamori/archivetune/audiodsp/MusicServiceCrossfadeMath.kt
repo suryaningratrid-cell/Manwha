@@ -1,23 +1,26 @@
 /*
- * YumaPlayer (2026) | Original work by MuwMix / GPL-3.0 License
- */
-
-/*
- * Copyright (C) 2026 MuwMix <https://github.com/MuwMx> (YumaPlayer)
- *
- * This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
+ * Noctyra Music (2026) | Complete SimpMusic × Auris × BitChord Crossfade & Automix Math
+ * Faithfully ported from:
+ *  - maxrave-dev/SimpMusic (`CrossfadeExoPlayerAdapter.kt`: sigmoid S-curve, exponential 20k->200Hz LPF &
+ *    8k->20Hz HPF, front-loaded `BPM_RAMP_PORTION = 0.35f` quantized `0.005f` BPM/pitch ramp)
+ *  - OreoMuncher45/Auris (`CrossfadeController.kt`: `aurisHeadroomTrim`, `FILTER_SWEEP_SHAPE` front-loaded
+ *    300Hz bed sweep, `rideBassSwap`, `rideVocalSeparation`, `rideEchoOut` at `FILTER_ECHO_AT = 0.45f`)
+ *  - kushagrasinghx/BitChord (`outgoingStageGain` / `incomingStageGain`)
+ * GPL-3.0 License
  */
 
 package moe.rukamori.archivetune.audiodsp
 
-import androidx.media3.common.C
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlin.math.PI
 import kotlin.math.cos
+import kotlin.math.exp
+import kotlin.math.ln
 import kotlin.math.log10
 import kotlin.math.pow
+import kotlin.math.roundToInt
 import kotlin.math.sin
 
 @Deprecated("Use CrossfadeConstants.DEFAULT_MS directly", ReplaceWith("CrossfadeConstants.DEFAULT_MS", "moe.rukamori.archivetune.audiodsp.CrossfadeConstants"))
@@ -35,31 +38,55 @@ const val FADE_CLAMP_MIN_S = CrossfadeConstants.CLAMP_MIN_S
 @Deprecated("Use CrossfadeConstants.CLAMP_MAX_S directly", ReplaceWith("CrossfadeConstants.CLAMP_MAX_S", "moe.rukamori.archivetune.audiodsp.CrossfadeConstants"))
 const val FADE_CLAMP_MAX_S = CrossfadeConstants.CLAMP_MAX_S
 
-// --- НАСТРОЙКИ DJ-ФИЛЬТРА «ПОД ВОДОЙ» ---
-// 1. Точки прогресса (от 0.0 до 1.0)
-const val DIVE_START_P = 0.05f       // Начало закрытия фильтра (5%)
-const val DIVE_SUBMERGED_P = 0.35f   // Трек уже полностью под водой (35%)
-const val DIVE_HOLD_UNTIL_P = 0.45f  // До этого момента держим глухой звук и громкость (60%)
+const val DIVE_START_P = 0.05f
+const val DIVE_SUBMERGED_P = 0.35f
+const val DIVE_HOLD_UNTIL_P = 0.45f
 
-// 2. Частоты среза (Гц)
-const val FILTER_OPEN_HZ = 20000.0   // Открытый звук
-const val FILTER_UNDERWATER_HZ = 2200.0 // Глухой «подводный» звук
-const val FILTER_FLOOR_HZ = 1000.0   // Полный срез перед выключением
+const val FILTER_OPEN_HZ = 20000.0
+const val FILTER_UNDERWATER_HZ = 2200.0
+const val FILTER_FLOOR_HZ = 1000.0
+const val INCOMING_START_P = 0.30f
 
-// 3. Громкость входящего трека
-const val INCOMING_START_P = 0.30f   // Входящий начинает плавно вступать с 30%
+// SimpMusic `CrossfadeExoPlayerAdapter.kt` constants
+const val SIMP_LPF_START_HZ = 20_000f
+const val SIMP_LPF_END_HZ = 200f
+const val SIMP_HPF_START_HZ = 8_000f
+const val SIMP_HPF_END_HZ = 20f
+const val SIMP_BPM_RAMP_PORTION = 0.35f
+const val SIMP_SPEED_PITCH_STEP = 0.005f
 
-/**
- * Combined SimpMusic × Auris × BitChord crossfade gain & filter profiles for dual-deck transitions.
- */
+// Auris `CrossfadeController.kt` constants
+const val AURIS_FILTER_SWEEP_SHAPE = 0.55f
+const val AURIS_FILTER_SWEEP_FLOOR_HZ = 300.0
+const val AURIS_FILTER_ENTRY_HP_HZ = 380.0
+const val AURIS_FILTER_ECHO_AT = 0.45f
+
 enum class CrossfadeCurveShape {
     EQUAL_POWER,
     SIMPMUSIC_DJ_FILTER,
+    AURIS_FRONT_SWEEP,
+    AURIS_BASS_HANDOFF,
+    AURIS_ECHO_RIDE,
+    AURIS_VOCAL_SEPARATION,
     BITCHORD_STAGED,
     S_CURVE,
     EXPONENTIAL,
     LINEAR,
 }
+
+data class CrossfadeDeckTelemetry(
+    val active: Boolean = false,
+    val progress: Float = 0f,
+    val shape: CrossfadeCurveShape = CrossfadeCurveShape.EQUAL_POWER,
+    val outgoingGain: Float = 1f,
+    val incomingGain: Float = 0f,
+    val outgoingLpfHz: Double = 20_000.0,
+    val incomingHpfHz: Double = 20.0,
+    val outgoingBassDb: Double = 0.0,
+    val incomingBassDb: Double = 0.0,
+    val echoWetMix: Float = 0f,
+    val outgoingSpeedRatio: Float = 1f,
+)
 
 object CrossfadeCurveState {
     @Volatile
@@ -67,16 +94,168 @@ object CrossfadeCurveState {
 
     @Volatile
     var djFilterSweepEnabled: Boolean = false
+
+    @Volatile
+    var bpmMatchEnabled: Boolean = true
+
+    @Volatile
+    var echoOutEnabled: Boolean = false
+
+    @Volatile
+    var vocalSeparationEnabled: Boolean = false
+
+    @Volatile
+    var skipSameAlbumEnabled: Boolean = true
+
+    @Volatile
+    var automixEngineV2Enabled: Boolean = true
+
+    @Volatile
+    var currentOutgoingBpm: Float = 0f
+
+    @Volatile
+    var currentIncomingBpm: Float = 0f
+
+    private val _telemetry = MutableStateFlow(CrossfadeDeckTelemetry())
+    val telemetry: StateFlow<CrossfadeDeckTelemetry> = _telemetry.asStateFlow()
+
+    fun updateTelemetry(snapshot: CrossfadeDeckTelemetry) {
+        _telemetry.value = snapshot
+    }
+
+    fun resetTelemetry() {
+        _telemetry.value = CrossfadeDeckTelemetry(shape = currentShape)
+    }
+}
+
+/**
+ * SimpMusic `CrossfadeExoPlayerAdapter.sigmoid(t)` normalized `[0, 1] -> [0, 1]` with `steepness = 8f`.
+ */
+fun simpMusicSigmoid(progress: Float, steepness: Float = 8f): Float {
+    val p = progress.coerceIn(0f, 1f)
+    val raw = { x: Float -> 1f / (1f + exp(-steepness * (x - 0.5f))) }
+    val s0 = raw(0f)
+    val s1 = raw(1f)
+    return ((raw(p) - s0) / (s1 - s0)).coerceIn(0f, 1f)
+}
+
+/**
+ * SimpMusic `exponentialInterpolate(startHz, endHz, t)`.
+ */
+fun simpMusicExponentialHz(startHz: Float, endHz: Float, t: Float): Double {
+    val clamped = t.coerceIn(0f, 1f)
+    return (startHz * exp(ln(endHz / startHz) * clamped)).toDouble().coerceIn(20.0, 20_000.0)
+}
+
+/**
+ * SimpMusic `CrossfadeExoPlayerAdapter` front-loaded outgoing BPM/pitch ramp (`BPM_RAMP_PORTION = 0.35f`),
+ * quantized to `SPEED_PITCH_STEP = 0.005f` to prevent AudioTrack resampling jitter.
+ */
+fun simpMusicQuantizedSpeed(
+    progress: Float,
+    outgoingBpm: Float,
+    incomingBpm: Float,
+    baseSpeed: Float = 1f,
+): Float {
+    if (outgoingBpm <= 30f || incomingBpm <= 30f) return baseSpeed
+    var ratio = incomingBpm / outgoingBpm
+    // Octave-fold half/double-time tracks (`70 BPM <-> 140 BPM`)
+    if (ratio > 1.6f) ratio *= 0.5f
+    if (ratio < 0.625f) ratio *= 2.0f
+    val clampedTargetRatio = ratio.coerceIn(0.88f, 1.12f)
+    if (kotlin.math.abs(clampedTargetRatio - 1f) < 0.008f) return baseSpeed
+
+    val rampT = (progress.coerceIn(0f, 1f) / SIMP_BPM_RAMP_PORTION).coerceIn(0f, 1f)
+    val smoothT = rampT * rampT * (3f - 2f * rampT)
+    val rawSpeed = baseSpeed * (1f + (clampedTargetRatio - 1f) * smoothT)
+    val steps = (rawSpeed / SIMP_SPEED_PITCH_STEP).roundToInt()
+    return (steps * SIMP_SPEED_PITCH_STEP).coerceIn(0.5f, 2.0f)
+}
+
+/**
+ * Auris `DJ_FILTER` front-loaded sweep (`FILTER_SWEEP_SHAPE = 0.55f`, `20kHz -> 300Hz` bed).
+ */
+fun aurisFrontSweepOutgoingLowPassHz(progress: Float): Double {
+    val p = progress.coerceIn(0f, 1f)
+    val shaped = p.pow(AURIS_FILTER_SWEEP_SHAPE)
+    return simpMusicExponentialHz(20_000f, AURIS_FILTER_SWEEP_FLOOR_HZ.toFloat(), shaped)
+}
+
+fun aurisFrontSweepIncomingHighPassHz(progress: Float): Double {
+    val p = progress.coerceIn(0f, 1f)
+    val entryT = (p / 0.65f).coerceIn(0f, 1f)
+    return simpMusicExponentialHz(AURIS_FILTER_ENTRY_HP_HZ.toFloat(), 20f, entryT)
+}
+
+/**
+ * Auris `rideVocalSeparation` (`CrossfadeController.kt`):
+ * Carves overlapping midrange/presence across the center of the blend (`sin(p * π)` bell).
+ */
+fun aurisVocalSeparationOutgoingLowPassHz(progress: Float): Double {
+    val bell = sin(progress.coerceIn(0f, 1f) * PI.toFloat())
+    return simpMusicExponentialHz(20_000f, 1_350f, bell * 0.85f)
+}
+
+fun aurisVocalSeparationIncomingHighPassHz(progress: Float): Double {
+    val bell = sin((1f - progress.coerceIn(0f, 1f)) * 0.5f * PI.toFloat())
+    return simpMusicExponentialHz(20f, 340f, bell * 0.80f)
+}
+
+data class EchoRideEnvelope(
+    val wetMix: Float,
+    val dryGain: Float,
+    val delayMs: Float,
+)
+
+/**
+ * Auris `rideEchoOut` + SimpMusic `af_aecho` tempo-synced beat delay:
+ * Builds rhythmic echo up to `AURIS_FILTER_ECHO_AT` (`0.45`), then cuts dry signal on the beat
+ * so only decaying echo repeats float over the incoming track!
+ */
+fun aurisEchoRideParams(progress: Float, bpm: Float): EchoRideEnvelope {
+    val p = progress.coerceIn(0f, 1f)
+    val validBpm = if (bpm in 55f..195f) bpm else 120f
+    // Dotted-8th / half-beat musical DJ delay (`(60_000 / bpm) * 0.75f`)
+    val beatDelayMs = ((60_000f / validBpm) * 0.75f).coerceIn(190f, 540f)
+    return if (p < AURIS_FILTER_ECHO_AT) {
+        val build = (p / AURIS_FILTER_ECHO_AT).coerceIn(0f, 1f)
+        EchoRideEnvelope(
+            wetMix = (build * 0.68f).coerceIn(0f, 0.75f),
+            dryGain = (1f - build * 0.18f).coerceIn(0f, 1f),
+            delayMs = beatDelayMs,
+        )
+    } else {
+        val tail = ((p - AURIS_FILTER_ECHO_AT) / (1f - AURIS_FILTER_ECHO_AT)).coerceIn(0f, 1f)
+        EchoRideEnvelope(
+            wetMix = (0.68f * (1f - tail * 0.85f)).coerceIn(0f, 0.75f),
+            dryGain = (0.82f * (1f - (tail * 4.5f).coerceAtMost(1f))).coerceIn(0f, 1f),
+            delayMs = beatDelayMs,
+        )
+    }
 }
 
 fun crossfadeRise(progress: Float, shape: CrossfadeCurveShape = CrossfadeCurveState.currentShape): Float {
     val p = progress.coerceIn(0f, 1f)
     return when (shape) {
         CrossfadeCurveShape.EQUAL_POWER,
-        CrossfadeCurveShape.SIMPMUSIC_DJ_FILTER -> {
+        CrossfadeCurveShape.AURIS_FRONT_SWEEP,
+        CrossfadeCurveShape.AURIS_BASS_HANDOFF,
+        CrossfadeCurveShape.AURIS_VOCAL_SEPARATION,
+        -> {
             val inRaw = sin(p * PI.toFloat() / 2f)
             val outRaw = cos(p * PI.toFloat() / 2f)
             inRaw * aurisHeadroomTrim(inRaw, outRaw)
+        }
+        CrossfadeCurveShape.SIMPMUSIC_DJ_FILTER -> {
+            val s = simpMusicSigmoid(p)
+            val inRaw = sin(s * PI.toFloat() / 2f)
+            val outRaw = cos(s * PI.toFloat() / 2f)
+            inRaw * aurisHeadroomTrim(inRaw, outRaw)
+        }
+        CrossfadeCurveShape.AURIS_ECHO_RIDE -> {
+            // Incoming enters briskly right as echo-out takes over at p=0.45
+            val shifted = ((p - 0.12f) / 0.72f).coerceIn(0f, 1f)
+            sin(shifted * PI.toFloat() / 2f)
         }
         CrossfadeCurveShape.BITCHORD_STAGED -> incomingStageGain(p)
         CrossfadeCurveShape.S_CURVE -> p * p * (3f - 2f * p)
@@ -89,10 +268,24 @@ fun crossfadeFall(progress: Float, shape: CrossfadeCurveShape = CrossfadeCurveSt
     val p = progress.coerceIn(0f, 1f)
     return when (shape) {
         CrossfadeCurveShape.EQUAL_POWER,
-        CrossfadeCurveShape.SIMPMUSIC_DJ_FILTER -> {
+        CrossfadeCurveShape.AURIS_FRONT_SWEEP,
+        CrossfadeCurveShape.AURIS_BASS_HANDOFF,
+        CrossfadeCurveShape.AURIS_VOCAL_SEPARATION,
+        -> {
             val inRaw = sin(p * PI.toFloat() / 2f)
             val outRaw = cos(p * PI.toFloat() / 2f)
             outRaw * aurisHeadroomTrim(inRaw, outRaw)
+        }
+        CrossfadeCurveShape.SIMPMUSIC_DJ_FILTER -> {
+            val s = simpMusicSigmoid(p)
+            val inRaw = sin(s * PI.toFloat() / 2f)
+            val outRaw = cos(s * PI.toFloat() / 2f)
+            outRaw * aurisHeadroomTrim(inRaw, outRaw)
+        }
+        CrossfadeCurveShape.AURIS_ECHO_RIDE -> {
+            // Keep player volume open longer so echo ring buffer tail remains audible after dry cut
+            val tailFade = ((p - 0.55f) / 0.45f).coerceIn(0f, 1f)
+            cos(tailFade * PI.toFloat() / 2f)
         }
         CrossfadeCurveShape.BITCHORD_STAGED -> outgoingStageGain(p)
         CrossfadeCurveShape.S_CURVE -> {
@@ -130,7 +323,6 @@ fun outgoingLowPassHz(progress: Float): Double {
     }
 }
 
-// Shared depth curve keeps the outgoing close and the incoming open perceptually mirrored.
 private val bassFloorLinear = 10.0.pow(DjFilterAudioProcessor.FULL_CUT_DB / 20.0)
 
 private fun bassSwapIncomingLinear(progress: Float): Double {
@@ -150,11 +342,6 @@ fun incomingBassGainDb(progress: Float): Double = linearToBassDb(bassSwapIncomin
 
 fun outgoingBassGainDb(progress: Float): Double = linearToBassDb(1.0 - bassSwapIncomingLinear(progress))
 
-/**
- * Extra attenuation of the outgoing deck, applied on top of the equal-power fade.
- * RISE/FALL are equal-power, so their coherent sum reaches +3 dB in the middle of the fade;
- * this keeps the summed level at or below unity and leaves the low end to the bass-swap curves.
- */
 fun outgoingMidDuckDb(progress: Float): Double {
     val clamped = progress.coerceIn(0f, 1f)
     val s = sin((clamped * PI / 2.0).toDouble())
@@ -163,50 +350,31 @@ fun outgoingMidDuckDb(progress: Float): Double {
 
 fun outgoingMidDuckGain(progress: Float): Double = 10.0.pow(outgoingMidDuckDb(progress) / 20.0)
 
-/**
- * Volume law of the outgoing deck, transcribed from Orchard's staged choreography:
- * (0.0, 1.0) -> (0.35, 0.95) -> (1.0, 0.0), smoothstep between the points. The outgoing barely
- * attenuates while its low-pass closes, so the filter is heard on a near-unity track with no
- * second track competing, which is what makes the effect read cleanly.
- */
 fun outgoingStageGain(progress: Float): Float {
     val p = progress.coerceIn(0f, 1f)
     if (p <= DIVE_HOLD_UNTIL_P) return 1.0f
     val t = (p - DIVE_HOLD_UNTIL_P) / (1f - DIVE_HOLD_UNTIL_P)
     return 1.0f - smoothStep(t)
 }
-/**
- * Incoming deck counterpart: (0.0, 0.0) -> (0.35, 0.38) -> (1.0, 1.0). The second track stays
- * near-silent through the first third and arrives only once the outgoing is already dark.
- */
+
 fun incomingStageGain(progress: Float): Float {
     val p = progress.coerceIn(0f, 1f)
     if (p < INCOMING_START_P) return 0f
     val t = (p - INCOMING_START_P) / (1f - INCOMING_START_P)
     return smoothStep(t)
 }
+
 private fun smoothStep(t: Float): Float {
     val clamped = t.coerceIn(0f, 1f)
     return clamped * clamped * (3f - 2f * clamped)
 }
 
-/**
- * Lateness is folded back into the fade window, but never far enough to eat it: a fold equal to
- * the whole duration degenerates the crossfade into a hard cut, which is exactly what the fold
- * was meant to avoid. At most half the window is folded, and always enough room is left for
- * [CrossfadeConstants.MIN_FADE_MS].
- */
 fun boundedFoldMs(latenessMs: Long, durationMs: Long): Long {
     if (latenessMs <= 0L || durationMs <= 0L) return 0L
     val maxFold = (durationMs / 2).coerceAtMost(durationMs - CrossfadeConstants.MIN_FADE_MS)
     return latenessMs.coerceIn(0L, maxFold.coerceAtLeast(0L))
 }
 
-/**
- * Progress is measured from the end of the fold rather than from the fade start, so the decks
- * start from the levels they already had. Progressing from the folded position instead would step
- * both gains to their mid-fade value on the very first tick.
- */
 fun fadeProgress(elapsedMs: Long, foldMs: Long, durationMs: Long): Float {
     val span = durationMs - foldMs
     if (span <= 0L) return 1f
@@ -221,7 +389,7 @@ fun advanceCueForElapsed(cueInMs: Long, elapsedMs: Long, maxPositionMs: Long?): 
 }
 
 fun effectiveCrossfadeDuration(durationMs: Long, configuredMs: Long): Long? {
-    if (durationMs == C.TIME_UNSET || durationMs <= 0L) return null
+    if (durationMs == androidx.media3.common.C.TIME_UNSET || durationMs <= 0L) return null
     val maxDuration = durationMs - CrossfadeConstants.END_GUARD_MS
     if (maxDuration < CrossfadeConstants.MIN_FADE_MS) return null
     return configuredMs
@@ -235,5 +403,7 @@ fun requiredStartBufferMs(configuredMs: Long): Long =
 fun isGaplessAlbumTransition(
     currentAlbum: String?,
     targetAlbum: String?,
-): Boolean = currentAlbum != null && currentAlbum == targetAlbum
-
+): Boolean {
+    if (!CrossfadeCurveState.skipSameAlbumEnabled) return false
+    return currentAlbum != null && currentAlbum == targetAlbum
+}

@@ -28,6 +28,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import moe.rukamori.archivetune.R
+import moe.rukamori.archivetune.constants.AppThemePreset
+import moe.rukamori.archivetune.constants.AppThemePresetKey
 import moe.rukamori.archivetune.constants.LyricsAnimationMode
 import moe.rukamori.archivetune.constants.LyricsAnimationModeKey
 import moe.rukamori.archivetune.constants.MiniPlayerDesignStyle
@@ -70,6 +72,10 @@ fun CustomizationMenuContent(
         MiniPlayerDesignStyleKey,
         defaultValue = MiniPlayerDesignStyle.NOCTYRA_CAPSULE,
     )
+    val (themePreset, onThemePresetChange) = rememberEnumPreference(
+        AppThemePresetKey,
+        defaultValue = AppThemePreset.NOCTYRA,
+    )
 
     Column(modifier = Modifier.fillMaxWidth()) {
         Text(
@@ -80,6 +86,30 @@ fun CustomizationMenuContent(
             fontFamily = LocalArchiveTuneFontFamily.current,
             modifier = Modifier.padding(start = 4.dp, bottom = 14.dp),
         )
+
+        // 0. Mochy & Noctyra App Theme Quick Picker
+        NoctyraQuickChipGroup(
+            title = "Mochy & Noctyra Theme Pack",
+            accent = vibrant,
+            items = listOf(
+                AppThemePreset.MOCHY to "Mochy Graphite",
+                AppThemePreset.MOCHY_OUTLINE to "Mochy Outline",
+                AppThemePreset.MOCHY_TERMINAL to "Mochy TTY0",
+                AppThemePreset.MOCHY_AMBER to "Mochy Amber",
+                AppThemePreset.MOCHY_MIXIT to "Mochy MixIt",
+                AppThemePreset.MOCHY_IPOD to "Mochy iPod",
+                AppThemePreset.MOCHY_BLUSH to "Mochy Sakura",
+                AppThemePreset.MOCHY_PAPER to "Mochy Bone",
+                AppThemePreset.NOCTYRA to "Noctyra",
+                AppThemePreset.BITCHORD to "BitChord",
+                AppThemePreset.MELO to "Melo",
+                AppThemePreset.DYNAMIC to "Dynamic",
+            ),
+            selected = themePreset,
+            onSelect = onThemePresetChange,
+        )
+
+        Spacer(modifier = Modifier.height(12.dp))
 
         // 1. N-Zik Geometry & Visualizer Quick Picker
         NoctyraQuickChipGroup(
@@ -104,8 +134,8 @@ fun CustomizationMenuContent(
             title = "Lyrics Animation Engine",
             accent = vibrant,
             items = listOf(
-                LyricsAnimationMode.AETHER to "✦ Aether Sky/Verse",
-                LyricsAnimationMode.NETHER_FLOW to "▣ NetherFlow Poster",
+                LyricsAnimationMode.AETHER to "✦ Aether (Sky/Verse/Line)",
+                LyricsAnimationMode.NETHER_FLOW to "▣ NetherFlow (27 Modes)",
                 LyricsAnimationMode.STANDARD to "Classic Karaoke",
             ),
             selected = lyricsMode,
@@ -114,15 +144,21 @@ fun CustomizationMenuContent(
 
         Spacer(modifier = Modifier.height(12.dp))
 
-        // 3. Mochy Mini Player Chrome Style
+        // 3. All 10 Mini Player Designs
         NoctyraQuickChipGroup(
-            title = "Mochy Mini Player Style",
+            title = "Mini Player Gallery (10 Styles)",
             accent = vibrant,
             items = listOf(
-                MiniPlayerDesignStyle.NOCTYRA_CAPSULE to "Frosted Capsule",
-                MiniPlayerDesignStyle.MOCHY_OUTLINE to "Pure Outline",
-                MiniPlayerDesignStyle.COMPACT_GLASS to "Glass",
-                MiniPlayerDesignStyle.CLASSIC to "Classic",
+                MiniPlayerDesignStyle.NOCTYRA_CAPSULE to "Mochy Pill",
+                MiniPlayerDesignStyle.MOCHY_OUTLINE to "Mochy Outline",
+                MiniPlayerDesignStyle.MOCHY_BUBBLE to "Mochy Bubble",
+                MiniPlayerDesignStyle.MOCHY_TERMINAL to "Mochy TTY0",
+                MiniPlayerDesignStyle.AETHER_LIQUID to "Aether Vinyl",
+                MiniPlayerDesignStyle.NZIK_DOCK to "N-Zik 4-Btn",
+                MiniPlayerDesignStyle.AURIS_SLIM to "Auris Ring",
+                MiniPlayerDesignStyle.NOMATUNE_PALETTE to "NomaTune",
+                MiniPlayerDesignStyle.COMPACT_GLASS to "Prism Glass",
+                MiniPlayerDesignStyle.CLASSIC to "SimpMusic Bar",
             ),
             selected = miniStyle,
             onSelect = onMiniStyleChange,

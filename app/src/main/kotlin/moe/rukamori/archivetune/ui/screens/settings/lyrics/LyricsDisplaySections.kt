@@ -32,13 +32,20 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import kotlin.math.roundToInt
 import moe.rukamori.archivetune.R
+import moe.rukamori.archivetune.constants.AetherSubMode
+import moe.rukamori.archivetune.constants.AetherSubModeKey
 import moe.rukamori.archivetune.constants.LyricsAnimationMode
 import moe.rukamori.archivetune.constants.LyricsAnimationModeKey
 import moe.rukamori.archivetune.constants.MiniPlayerSyncedLyricsKey
+import moe.rukamori.archivetune.constants.NetherFlowBackdropKey
+import moe.rukamori.archivetune.constants.NetherFlowEdgeStyleKey
+import moe.rukamori.archivetune.constants.NetherFlowFontPairKey
+import moe.rukamori.archivetune.constants.NetherFlowMoodKey
 import moe.rukamori.archivetune.constants.NetherFlowSubEffect
 import moe.rukamori.archivetune.constants.NetherFlowSubEffectKey
 import moe.rukamori.archivetune.ui.component.DefaultDialog
 import moe.rukamori.archivetune.ui.component.EnumListPreference
+import moe.rukamori.archivetune.ui.component.ListPreference
 import moe.rukamori.archivetune.ui.component.PreferenceEntry
 import moe.rukamori.archivetune.ui.component.PreferenceGroup
 import moe.rukamori.archivetune.ui.component.SwitchPreference
@@ -218,6 +225,26 @@ internal fun LyricsDisplaySection(
         }
 
         item {
+            val (aetherSubMode, onAetherSubModeChange) = rememberEnumPreference(
+                AetherSubModeKey,
+                defaultValue = AetherSubMode.CONSTELLATIONS,
+            )
+            EnumListPreference(
+                title = { Text("Aether Lyrics Sub-Mode") },
+                icon = { Icon(painterResource(R.drawable.lyrics), null) },
+                selectedValue = aetherSubMode,
+                onValueSelected = onAetherSubModeChange,
+                valueText = { mode ->
+                    when (mode) {
+                        AetherSubMode.CONSTELLATIONS -> "✦ Sky Constellations (Star Chart)"
+                        AetherSubMode.VERSE -> "¶ Book Serif Verse (AM-Lyrics)"
+                        AetherSubMode.CONTINUOUS_LINE -> "✒ Continuous Ink Line (Handwritten)"
+                    }
+                },
+            )
+        }
+
+        item {
             val (subEffect, onSubEffectChange) = rememberEnumPreference(
                 NetherFlowSubEffectKey,
                 defaultValue = NetherFlowSubEffect.WALL,
@@ -228,16 +255,65 @@ internal fun LyricsDisplaySection(
                 selectedValue = subEffect,
                 onValueSelected = onSubEffectChange,
                 valueText = { mode ->
-                    when (mode) {
-                        NetherFlowSubEffect.WALL -> "3D Poster Wall (Default)"
-                        NetherFlowSubEffect.TOWER -> "Editorial Poster Tower"
-                        NetherFlowSubEffect.LENS -> "Optical Magnifier Lens"
-                        NetherFlowSubEffect.POP -> "Poster Stage Pop + Song Map"
-                        NetherFlowSubEffect.NEON_SWEEP -> "Legacy Neon Sweep"
-                        NetherFlowSubEffect.WAVE_BOB -> "Legacy Wave Bob"
-                        NetherFlowSubEffect.SHATTER_SHARDS -> "Legacy Shatter"
-                    }
+                    if (mode.is3DShape) "3D Parametric · ${mode.label}"
+                    else "Poster Stage · ${mode.label}"
                 },
+            )
+        }
+
+        item {
+            val moodOptions = listOf(
+                "Auto", "Ember", "Acid", "Ultra", "Glacier", "Venom", "Midnight Drive",
+                "Jade", "Solar", "Rose Quartz", "Blood Moon", "Deep Sea", "Vapor",
+                "Lime Noir", "Aurora", "Neon Tokyo", "Sakura", "Inferno", "Mono",
+            )
+            val (mood, onMoodChange) = rememberPreference(NetherFlowMoodKey, "Auto")
+            ListPreference(
+                title = { Text("NetherFlow Mood Palette") },
+                icon = { Icon(painterResource(R.drawable.palette), null) },
+                selectedValue = mood,
+                values = moodOptions,
+                valueText = { it },
+                onValueSelected = onMoodChange,
+            )
+        }
+
+        item {
+            val edgeOptions = listOf("Rim", "Wave", "Bars", "Neon", "Aurora", "Spikes", "Dots", "Frame", "Ripple", "Off")
+            val (edge, onEdgeChange) = rememberPreference(NetherFlowEdgeStyleKey, "Rim")
+            ListPreference(
+                title = { Text("NetherFlow Edge Reactive Frame") },
+                icon = { Icon(painterResource(R.drawable.auto_awesome), null) },
+                selectedValue = edge,
+                values = edgeOptions,
+                valueText = { it },
+                onValueSelected = onEdgeChange,
+            )
+        }
+
+        item {
+            val fontOptions = listOf("Editorial", "Clean", "Serif", "Mono", "Heavy")
+            val (fontPair, onFontPairChange) = rememberPreference(NetherFlowFontPairKey, "Editorial")
+            ListPreference(
+                title = { Text("NetherFlow Font Pair") },
+                icon = { Icon(painterResource(R.drawable.lyrics), null) },
+                selectedValue = fontPair,
+                values = fontOptions,
+                valueText = { it },
+                onValueSelected = onFontPairChange,
+            )
+        }
+
+        item {
+            val bgOptions = listOf("Aurora", "Lava", "Plasma", "Starfield", "Tunnel", "Off")
+            val (backdrop, onBackdropChange) = rememberPreference(NetherFlowBackdropKey, "Aurora")
+            ListPreference(
+                title = { Text("NetherFlow Backdrop Shader") },
+                icon = { Icon(painterResource(R.drawable.auto_awesome), null) },
+                selectedValue = backdrop,
+                values = bgOptions,
+                valueText = { it },
+                onValueSelected = onBackdropChange,
             )
         }
 

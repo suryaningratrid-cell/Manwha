@@ -31,6 +31,7 @@ import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -91,6 +92,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
@@ -139,6 +141,27 @@ private fun darkenMochyCoverColor(argb: Int): Color {
     return Color(ColorUtils.HSLToColor(hsl))
 }
 
+// Mochy PillLook WCAG 4.5:1 contrast solver (`floating/PillLook.kt`)
+private fun resolvePillLookColors(vibrantArgb: Int): Pair<Color, Color> {
+    if (vibrantArgb == 0) return Color(0xFFE8E4F0) to Color(0xFF0D0D0E)
+    val hsl = FloatArray(3)
+    ColorUtils.colorToHSL(vibrantArgb, hsl)
+    hsl[1] = hsl[1].coerceIn(0.32f, 0.78f)
+    hsl[2] = hsl[2].coerceIn(0.24f, 0.78f)
+    val pillBgInt = ColorUtils.HSLToColor(hsl)
+    val darkContrast = ColorUtils.calculateContrast(0xFF0D0D0E.toInt(), pillBgInt)
+    val lightContrast = ColorUtils.calculateContrast(0xFFFFFFFF.toInt(), pillBgInt)
+    val ink = if (darkContrast >= 4.5 || darkContrast >= lightContrast) Color(0xFF0D0D0E) else Color.White
+    return Color(pillBgInt) to ink
+}
+
+private fun formatMiniClock(ms: Long): String {
+    val totalSec = (ms.coerceAtLeast(0L) / 1000L).toInt()
+    val min = totalSec / 60
+    val sec = totalSec % 60
+    return "%02d:%02d".format(min, sec)
+}
+
 @Composable
 internal fun NoctyraMiniPlayer(
     state: PlayerUiState,
@@ -164,25 +187,20 @@ internal fun NoctyraMiniPlayer(
 
     val coverMorphState = LocalCoverMorphState.current
     val isAudible = state.isPlaying && state.isReady
-    val vibrantAccent = remember(state.vibrantColor) { Color(state.vibrantColor) }
+    val vibrantAccent = remember(state.vibrantColor) {
+        if (state.vibrantColor != 0) Color(state.vibrantColor) else Color(0xFF9B8AFB)
+    }
     val darkenedCoverWash = remember(state.gradientColor, state.vibrantColor) {
         darkenMochyCoverColor(if (state.gradientColor != 0) state.gradientColor else state.vibrantColor)
     }
 
-    // Mochy horizontal swipe-to-skip track physics
     val dragOffsetX = remember { Animatable(0f) }
     var rawAccumulatedDrag by remember { mutableFloatStateOf(0f) }
     val swipeThresholdPx = with(density) { 68.dp.toPx() }
     val maxVisualDragPx = with(density) { 46.dp.toPx() }
 
-    val cornerRadiusDp = when (designStyle) {
-        MiniPlayerDesignStyle.NOCTYRA_CAPSULE,
-        MiniPlayerDesignStyle.MOCHY_OUTLINE -> 28.dp
-        MiniPlayerDesignStyle.COMPACT_GLASS -> 22.dp
-        MiniPlayerDesignStyle.CLASSIC -> 18.dp
-    }
+    val cornerRadiusDp = miniPlayerCollapsedCornerDp(designStyle)
     val capsuleShape = remember(cornerRadiusDp) { RoundedCornerShape(cornerRadiusDp) }
-    val isPureOutline = designStyle == MiniPlayerDesignStyle.MOCHY_OUTLINE
 
     val progressFraction by remember(state.durationMs) {
         derivedStateOf {
@@ -198,303 +216,1203 @@ internal fun NoctyraMiniPlayer(
         }
     }
 
-    Box(
-        modifier = modifier
-            .fillMaxWidth()
-            .height(MiniPlayerHeight)
-            .clip(capsuleShape)
-            .drawBehind {
-                val radiusPx = cornerRadiusDp.toPx()
-                if (isPureOutline) {
-                    // Mochy LookTheme.pureOutline: pure obsidian fill + crisp 1dp white hairline
-                    drawRoundRect(
-                        color = Color(0xFF060608),
-                        cornerRadius = CornerRadius(radiusPx, radiusPx),
-                    )
-                    drawRoundRect(
-                        color = Color.White.copy(alpha = 0.24f),
-                        cornerRadius = CornerRadius(radiusPx, radiusPx),
-                        style = Stroke(width = 1.1.dp.toPx()),
-                    )
-                } else {
-                    // Mochy FrostedChromeGlass:cover-derived radial left wash + 64x64 anti-banding grain + 2px hairline
-                    drawRoundRect(
-                        brush = Brush.horizontalGradient(
-                            0.0f to darkenedCoverWash.copy(alpha = 0.56f),
-                            0.55f to Color(0xFF131313).copy(alpha = 0.28f),
-                            1.0f to vibrantAccent.copy(alpha = 0.14f),
+    val coverImageRequest = remember(context, state.coverUrl) {
+        state.coverUrl.takeIf { it.isNotEmpty() }?.let { url ->
+            ImageRequest.Builder(context)
+                .data(url)
+                .allowHardware(false)
+                .build()
+        }
+    }
+
+    val infiniteSpin = rememberInfiniteTransition(label = "MiniVinyl")
+    val vinylDeg by infiniteSpin.animateFloat(
+        initialValue = 0f,
+        targetValue = 360f,
+        animationSpec = infiniteRepeatable(tween(14000, easing = LinearEasing), RepeatMode.Restart),
+        label = "VinylAngle",
+    )
+
+    val swipeGestureModifier = Modifier.pointerInput(state.trackUrl) {
+        detectHorizontalDragGestures(
+            onDragStart = { rawAccumulatedDrag = 0f },
+            onHorizontalDrag = { change, dragAmount ->
+                change.consume()
+                rawAccumulatedDrag += dragAmount
+                val damped = (rawAccumulatedDrag * 0.52f).coerceIn(-maxVisualDragPx, maxVisualDragPx)
+                coroutineScope.launch { dragOffsetX.snapTo(damped) }
+            },
+            onDragEnd = {
+                when {
+                    rawAccumulatedDrag <= -swipeThresholdPx -> {
+                        haptics.gestureThresholdActivate()
+                        onAction(PlayerAction.Next)
+                    }
+                    rawAccumulatedDrag >= swipeThresholdPx -> {
+                        haptics.gestureThresholdActivate()
+                        onAction(PlayerAction.SkipPrevious)
+                    }
+                }
+                rawAccumulatedDrag = 0f
+                coroutineScope.launch {
+                    dragOffsetX.animateTo(
+                        targetValue = 0f,
+                        animationSpec = spring(
+                            dampingRatio = Spring.DampingRatioMediumBouncy,
+                            stiffness = Spring.StiffnessMediumLow,
                         ),
-                        cornerRadius = CornerRadius(radiusPx, radiusPx),
-                    )
-                    drawRoundRect(
-                        brush = MochyFrostGrainBrush,
-                        alpha = MochyFrostGrainAlpha,
-                        cornerRadius = CornerRadius(radiusPx, radiusPx),
-                    )
-                    // Mochy 2px inner hairline (`ChromeOutlineWidthPx = 2f`, top specular gleam)
-                    drawRoundRect(
-                        brush = Brush.verticalGradient(
-                            0.0f to Color.White.copy(alpha = 0.14f),
-                            0.5f to Color.White.copy(alpha = 0.05f),
-                            1.0f to Color.White.copy(alpha = 0.03f),
-                        ),
-                        topLeft = Offset(1f, 1f),
-                        size = Size((size.width - 2f).coerceAtLeast(0f), (size.height - 2f).coerceAtLeast(0f)),
-                        cornerRadius = CornerRadius(radiusPx, radiusPx),
-                        style = Stroke(width = 2f),
                     )
                 }
-            }
-            .pointerInput(state.trackUrl) {
-                detectHorizontalDragGestures(
-                    onDragStart = { rawAccumulatedDrag = 0f },
-                    onHorizontalDrag = { change, dragAmount ->
-                        change.consume()
-                        rawAccumulatedDrag += dragAmount
-                        val damped = (rawAccumulatedDrag * 0.52f).coerceIn(-maxVisualDragPx, maxVisualDragPx)
-                        coroutineScope.launch { dragOffsetX.snapTo(damped) }
-                    },
-                    onDragEnd = {
-                        when {
-                            rawAccumulatedDrag <= -swipeThresholdPx -> {
-                                haptics.gestureThresholdActivate()
-                                onAction(PlayerAction.Next)
-                            }
-                            rawAccumulatedDrag >= swipeThresholdPx -> {
-                                haptics.gestureThresholdActivate()
-                                onAction(PlayerAction.SkipPrevious)
-                            }
-                        }
-                        rawAccumulatedDrag = 0f
-                        coroutineScope.launch {
-                            dragOffsetX.animateTo(
-                                targetValue = 0f,
-                                animationSpec = spring(
-                                    dampingRatio = Spring.DampingRatioMediumBouncy,
-                                    stiffness = Spring.StiffnessMediumLow,
-                                ),
-                            )
-                        }
-                    },
-                    onDragCancel = {
-                        rawAccumulatedDrag = 0f
-                        coroutineScope.launch { dragOffsetX.animateTo(0f) }
-                    },
-                )
             },
-    ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(start = 10.dp, end = 8.dp),
-        ) {
-            // Media area (Cover + Title / Mochy MiniLyricsTicker)
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier
-                    .weight(1f)
-                    .offset { IntOffset(dragOffsetX.value.roundToInt(), 0) }
-                    .clickable(
-                        interactionSource = remember { MutableInteractionSource() },
-                        indication = null,
-                        onClick = onMediaAreaClick,
-                    ),
-            ) {
-                val thumbCorner = if (designStyle == MiniPlayerDesignStyle.NOCTYRA_CAPSULE) 14.dp else 12.dp
-                Box(
-                    contentAlignment = Alignment.Center,
-                    modifier = Modifier
-                        .size(48.dp)
-                        .graphicsLayer {
-                            val hideForMorph = !state.isImmersiveEnabled && (coverMorphState?.isMorphActive() == true)
-                            alpha = if (hideForMorph) 0f else 1f
-                        }
-                        .clip(RoundedCornerShape(thumbCorner))
-                        .background(Color.White.copy(alpha = 0.06f)),
-                ) {
-                    val coverImageRequest = remember(context, state.coverUrl) {
-                        state.coverUrl.takeIf { it.isNotEmpty() }?.let { url ->
-                            ImageRequest.Builder(context)
-                                .data(url)
-                                .allowHardware(false)
-                                .build()
-                        }
-                    }
+            onDragCancel = {
+                rawAccumulatedDrag = 0f
+                coroutineScope.launch { dragOffsetX.animateTo(0f) }
+            },
+        )
+    }
 
-                    if (coverImageRequest != null) {
-                        AsyncImage(
-                            model = coverImageRequest,
-                            contentDescription = stringResource(R.string.mini_album_art),
-                            contentScale = ContentScale.Crop,
-                            error = if (state.placeholderResId != 0) painterResource(id = state.placeholderResId) else null,
-                            modifier = Modifier.fillMaxSize(),
-                        )
-                    } else if (state.placeholderResId != 0) {
-                        Image(
-                            painter = painterResource(id = state.placeholderResId),
-                            contentDescription = stringResource(R.string.mini_album_art),
-                            contentScale = ContentScale.Crop,
-                            modifier = Modifier.fillMaxSize(),
-                        )
+    when (designStyle) {
+        // ─────────────────────────────────────────────────────────────────────
+        // 1. MOCHY TERMINAL TTY0 BAR (`SkinTheme.kt` Terminal + `SquareShapes`)
+        // ─────────────────────────────────────────────────────────────────────
+        MiniPlayerDesignStyle.MOCHY_TERMINAL -> {
+            val phosphor = Color(0xFF5CFF8A)
+            val cathode = Color(0xFF030805)
+            val totalBlocks = 14
+            val filledBlocks = (progressFraction * totalBlocks).roundToInt().coerceIn(0, totalBlocks)
+            val asciiBar = buildString {
+                append('[')
+                repeat(filledBlocks) { append('█') }
+                repeat(totalBlocks - filledBlocks) { append('░') }
+                append(']')
+            }
+            Box(
+                modifier = modifier
+                    .fillMaxWidth()
+                    .height(MiniPlayerHeight)
+                    .background(cathode)
+                    .border(1.2.dp, phosphor.copy(alpha = 0.72f))
+                    .drawBehind {
+                        // Subtle CRT scanlines every 4px
+                        var y = 0f
+                        while (y < size.height) {
+                            drawLine(
+                                color = phosphor.copy(alpha = 0.045f),
+                                start = Offset(0f, y),
+                                end = Offset(size.width, y),
+                                strokeWidth = 1f,
+                            )
+                            y += 4f
+                        }
                     }
-                    // Subtle Mochy 1px inner cover rim
+                    .then(swipeGestureModifier),
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(horizontal = 10.dp),
+                ) {
                     Box(
                         modifier = Modifier
-                            .fillMaxSize()
-                            .drawBehind {
-                                drawRoundRect(
-                                    color = Color.White.copy(alpha = 0.10f),
-                                    cornerRadius = CornerRadius(thumbCorner.toPx(), thumbCorner.toPx()),
-                                    style = Stroke(width = 1.dp.toPx()),
-                                )
-                            },
-                    )
-                }
-
-                Spacer(modifier = Modifier.width(12.dp))
-
-                Column(
-                    verticalArrangement = Arrangement.Center,
-                    modifier = Modifier.weight(1f),
-                ) {
-                    MarqueeText(
-                        text = state.title.ifEmpty { stringResource(R.string.app_name) },
-                        color = Color(0xFFF5F5F7),
-                        style = MaterialTheme.typography.bodyLarge.copy(
-                            fontSize = 15.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            letterSpacing = (-0.2).sp,
-                            shadow = SoftTextShadow,
-                        ),
-                    )
-
-                    Spacer(modifier = Modifier.height(1.dp))
-
-                    val lyricSnapshot = activeLyricState
-                    if (lyricSnapshot != null) {
-                        MochyMiniLyricsTicker(
-                            lyricState = lyricSnapshot,
-                            accentColor = vibrantAccent,
-                            fallbackArtist = state.artist,
-                        )
-                    } else {
+                            .size(42.dp)
+                            .border(1.dp, phosphor.copy(alpha = 0.65f))
+                            .clickable(onClick = onMediaAreaClick),
+                    ) {
+                        MiniArtworkSlot(coverImageRequest, state.placeholderResId, hideForMorph = !state.isImmersiveEnabled && (coverMorphState?.isMorphActive() == true))
+                    }
+                    Spacer(Modifier.width(10.dp))
+                    Column(
+                        verticalArrangement = Arrangement.Center,
+                        modifier = Modifier
+                            .weight(1f)
+                            .offset { IntOffset(dragOffsetX.value.roundToInt(), 0) }
+                            .clickable(
+                                interactionSource = remember { MutableInteractionSource() },
+                                indication = null,
+                                onClick = onMediaAreaClick,
+                            ),
+                    ) {
                         Text(
-                            text = state.artist,
-                            color = Color.White.copy(alpha = 0.60f),
+                            text = "> ${state.title.ifEmpty { "NOCTYRA_TTY0" }}",
+                            color = phosphor,
+                            fontFamily = FontFamily.Monospace,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 13.sp,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
-                            style = TextStyle(
-                                fontSize = 12.5.sp,
-                                fontWeight = FontWeight.Medium,
-                                shadow = SoftTextShadow,
-                            ),
+                        )
+                        val lyricLine = activeLyricState?.currentLine
+                        Text(
+                            text = if (!lyricLine.isNullOrBlank()) "$ $lyricLine" else "$asciiBar ${formatMiniClock(progressMs)}",
+                            color = phosphor.copy(alpha = 0.78f),
+                            fontFamily = FontFamily.Monospace,
+                            fontSize = 10.5.sp,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
                         )
                     }
-                }
-            }
-
-            Spacer(modifier = Modifier.width(4.dp))
-
-            // Mochy Flagship Mini Controls (`RoundedHighlight` + `pressBounce` + `MiniIconSwap`)
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(2.dp),
-            ) {
-                // Like toggle button (compact Mochy style)
-                MochyMiniBounceButton(
-                    onClick = {
-                        haptics.click()
-                        onAction(PlayerAction.Like)
-                    },
-                    pureOutline = isPureOutline,
-                    size = 38.dp,
-                ) {
-                    Icon(
-                        painter = painterResource(
-                            if (state.isLiked) R.drawable.favorite else R.drawable.favorite_border,
-                        ),
-                        contentDescription = null,
-                        tint = if (state.isLiked) lerp(vibrantAccent, Color(0xFFFF6B8B), 0.45f) else Color.White.copy(alpha = 0.72f),
-                        modifier = Modifier.size(19.dp),
-                    )
-                }
-
-                // Play / Pause with Mochy `MiniIconSwap` scale+fade morph
-                MochyMiniBounceButton(
-                    onClick = {
-                        haptics.click()
-                        onAction(PlayerAction.PlayPause)
-                    },
-                    pureOutline = isPureOutline,
-                    filledPill = !isPureOutline,
-                    accentColor = vibrantAccent,
-                    size = 42.dp,
-                ) {
-                    AnimatedContent(
-                        targetState = isAudible,
-                        transitionSpec = {
-                            (scaleIn(
-                                initialScale = 0.58f,
-                                animationSpec = spring(dampingRatio = 0.72f, stiffness = Spring.StiffnessMedium),
-                            ) + fadeIn(tween(140))) togetherWith
-                                (scaleOut(targetScale = 0.58f, animationSpec = tween(110)) + fadeOut(tween(100)))
-                        },
-                        label = "MochyMiniIconSwap",
-                    ) { playing ->
-                        Icon(
-                            painter = painterResource(if (playing) R.drawable.pause else R.drawable.play),
-                            contentDescription = null,
-                            tint = Color.White,
-                            modifier = Modifier.size(22.dp),
-                        )
+                    Spacer(Modifier.width(6.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                        Box(
+                            contentAlignment = Alignment.Center,
+                            modifier = Modifier
+                                .height(32.dp)
+                                .background(if (isAudible) phosphor else Color.Transparent)
+                                .border(1.dp, phosphor)
+                                .clickable {
+                                    haptics.click()
+                                    onAction(PlayerAction.PlayPause)
+                                }
+                                .padding(horizontal = 9.dp),
+                        ) {
+                            Text(
+                                text = if (isAudible) "PAUS" else "PLAY",
+                                fontFamily = FontFamily.Monospace,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 11.sp,
+                                color = if (isAudible) Color(0xFF021A09) else phosphor,
+                            )
+                        }
+                        Box(
+                            contentAlignment = Alignment.Center,
+                            modifier = Modifier
+                                .height(32.dp)
+                                .border(1.dp, phosphor.copy(alpha = 0.75f))
+                                .clickable {
+                                    haptics.click()
+                                    onAction(PlayerAction.Next)
+                                }
+                                .padding(horizontal = 8.dp),
+                        ) {
+                            Text(
+                                text = ">>",
+                                fontFamily = FontFamily.Monospace,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 11.sp,
+                                color = phosphor,
+                            )
+                        }
                     }
-                }
-
-                // Skip Next button with Mochy tap nudge
-                MochyMiniBounceButton(
-                    onClick = {
-                        haptics.click()
-                        onAction(PlayerAction.Next)
-                    },
-                    pureOutline = isPureOutline,
-                    size = 38.dp,
-                ) {
-                    Icon(
-                        painter = painterResource(R.drawable.skip_next),
-                        contentDescription = stringResource(R.string.next),
-                        tint = Color.White.copy(alpha = 0.88f),
-                        modifier = Modifier.size(21.dp),
-                    )
                 }
             }
         }
 
-        // Mochy hairline progress bar hugging bottom edge of capsule
-        if (state.durationMs > 0L) {
+        // ─────────────────────────────────────────────────────────────────────
+        // 2. MOCHY PILLLOOK ACCENT BUBBLE (`floating/PillLook.kt` WCAG 4.5:1)
+        // ─────────────────────────────────────────────────────────────────────
+        MiniPlayerDesignStyle.MOCHY_BUBBLE -> {
+            val (pillBg, pillInk) = remember(state.vibrantColor, state.gradientColor) {
+                resolvePillLookColors(if (state.vibrantColor != 0) state.vibrantColor else state.gradientColor)
+            }
             Box(
-                modifier = Modifier
-                    .align(Alignment.BottomStart)
+                modifier = modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 22.dp)
-                    .height(2.dp)
+                    .height(MiniPlayerHeight)
                     .clip(CircleShape)
-                    .background(Color.White.copy(alpha = 0.08f)),
-            ) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth(progressFraction)
-                        .height(2.dp)
-                        .background(
-                            Brush.horizontalGradient(
-                                colors = listOf(
-                                    vibrantAccent.copy(alpha = 0.55f),
-                                    lerp(vibrantAccent, Color.White, 0.35f),
-                                ),
+                    .background(
+                        Brush.horizontalGradient(
+                            listOf(
+                                pillBg,
+                                lerp(pillBg, pillInk, 0.08f),
                             ),
                         ),
-                )
+                    )
+                    .border(1.dp, pillInk.copy(alpha = 0.16f), CircleShape)
+                    .then(swipeGestureModifier),
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(start = 10.dp, end = 10.dp),
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier
+                            .weight(1f)
+                            .offset { IntOffset(dragOffsetX.value.roundToInt(), 0) }
+                            .clickable(
+                                interactionSource = remember { MutableInteractionSource() },
+                                indication = null,
+                                onClick = onMediaAreaClick,
+                            ),
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(46.dp)
+                                .clip(CircleShape)
+                                .border(1.2.dp, pillInk.copy(alpha = 0.22f), CircleShape),
+                        ) {
+                            MiniArtworkSlot(coverImageRequest, state.placeholderResId, hideForMorph = !state.isImmersiveEnabled && (coverMorphState?.isMorphActive() == true))
+                        }
+                        Spacer(Modifier.width(12.dp))
+                        Column(modifier = Modifier.weight(1f)) {
+                            MarqueeText(
+                                text = state.title.ifEmpty { stringResource(R.string.app_name) },
+                                color = pillInk,
+                                style = MaterialTheme.typography.bodyLarge.copy(
+                                    fontSize = 15.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    letterSpacing = (-0.2).sp,
+                                ),
+                            )
+                            val lyricSnapshot = activeLyricState
+                            Text(
+                                text = lyricSnapshot?.currentLine?.takeIf { it.isNotBlank() } ?: state.artist,
+                                color = pillInk.copy(alpha = if (lyricSnapshot != null) 0.82f else 0.64f),
+                                fontSize = 12.5.sp,
+                                fontWeight = FontWeight.Medium,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                    }
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        Box(
+                            contentAlignment = Alignment.Center,
+                            modifier = Modifier
+                                .size(42.dp)
+                                .clip(CircleShape)
+                                .background(pillInk)
+                                .clickable {
+                                    haptics.click()
+                                    onAction(PlayerAction.PlayPause)
+                                },
+                        ) {
+                            Icon(
+                                painter = painterResource(if (isAudible) R.drawable.pause else R.drawable.play),
+                                contentDescription = null,
+                                tint = pillBg,
+                                modifier = Modifier.size(21.dp),
+                            )
+                        }
+                        Box(
+                            contentAlignment = Alignment.Center,
+                            modifier = Modifier
+                                .size(36.dp)
+                                .clip(CircleShape)
+                                .background(pillInk.copy(alpha = 0.14f))
+                                .clickable {
+                                    haptics.click()
+                                    onAction(PlayerAction.Next)
+                                },
+                        ) {
+                            Icon(
+                                painter = painterResource(R.drawable.skip_next),
+                                contentDescription = stringResource(R.string.next),
+                                tint = pillInk,
+                                modifier = Modifier.size(20.dp),
+                            )
+                        }
+                    }
+                }
             }
+        }
+
+        // ─────────────────────────────────────────────────────────────────────
+        // 3. AETHER LIQUID CAPSULE (`GHOSTxASR/AETHER` `ui/player/MiniPlayer.kt`)
+        // ─────────────────────────────────────────────────────────────────────
+        MiniPlayerDesignStyle.AETHER_LIQUID -> {
+            Box(
+                modifier = modifier
+                    .fillMaxWidth()
+                    .height(MiniPlayerHeight)
+                    .clip(CircleShape)
+                    .drawBehind {
+                        drawRoundRect(
+                            brush = Brush.verticalGradient(
+                                0f to Color.White.copy(alpha = 0.14f),
+                                0.5f to Color(0xFF14151A).copy(alpha = 0.80f),
+                                1f to Color(0xFF0B0C10).copy(alpha = 0.90f),
+                            ),
+                            cornerRadius = CornerRadius(size.height / 2f, size.height / 2f),
+                        )
+                        drawRoundRect(
+                            brush = Brush.verticalGradient(
+                                0f to Color.White.copy(alpha = 0.28f),
+                                1f to Color.White.copy(alpha = 0.06f),
+                            ),
+                            cornerRadius = CornerRadius(size.height / 2f, size.height / 2f),
+                            style = Stroke(width = 1.dp.toPx()),
+                        )
+                    }
+                    .then(swipeGestureModifier),
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(start = 10.dp, end = 12.dp),
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier
+                            .weight(1f)
+                            .offset { IntOffset(dragOffsetX.value.roundToInt(), 0) }
+                            .clickable(
+                                interactionSource = remember { MutableInteractionSource() },
+                                indication = null,
+                                onClick = onMediaAreaClick,
+                            ),
+                    ) {
+                        // Aether circular rotating vinyl artwork
+                        Box(
+                            contentAlignment = Alignment.Center,
+                            modifier = Modifier
+                                .size(44.dp)
+                                .graphicsLayer {
+                                    rotationZ = if (isAudible) vinylDeg else 0f
+                                }
+                                .clip(CircleShape)
+                                .border(1.dp, Color.White.copy(alpha = 0.22f), CircleShape),
+                        ) {
+                            MiniArtworkSlot(coverImageRequest, state.placeholderResId, hideForMorph = !state.isImmersiveEnabled && (coverMorphState?.isMorphActive() == true))
+                            Box(
+                                modifier = Modifier
+                                    .size(9.dp)
+                                    .clip(CircleShape)
+                                    .background(Color(0xFF0E0F14))
+                                    .border(1.dp, Color.White.copy(alpha = 0.35f), CircleShape),
+                            )
+                        }
+                        Spacer(Modifier.width(12.dp))
+                        Column(modifier = Modifier.weight(1f)) {
+                            MarqueeText(
+                                text = state.title.ifEmpty { stringResource(R.string.app_name) },
+                                color = Color(0xFFFAFAFC),
+                                style = MaterialTheme.typography.bodyLarge.copy(
+                                    fontSize = 14.5.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                ),
+                            )
+                            val lyricSnapshot = activeLyricState
+                            if (lyricSnapshot != null) {
+                                MochyMiniLyricsTicker(
+                                    lyricState = lyricSnapshot,
+                                    accentColor = Color(0xFFE5E7EB),
+                                    fallbackArtist = state.artist,
+                                )
+                            } else {
+                                Text(
+                                    text = state.artist,
+                                    color = Color(0xFF9CA3AF),
+                                    fontSize = 12.sp,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
+                        }
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Box(
+                            contentAlignment = Alignment.Center,
+                            modifier = Modifier
+                                .size(38.dp)
+                                .clip(CircleShape)
+                                .background(Color.White.copy(alpha = 0.14f))
+                                .clickable {
+                                    haptics.click()
+                                    onAction(PlayerAction.PlayPause)
+                                },
+                        ) {
+                            Icon(
+                                painter = painterResource(if (isAudible) R.drawable.pause else R.drawable.play),
+                                contentDescription = null,
+                                tint = Color.White,
+                                modifier = Modifier.size(20.dp),
+                            )
+                        }
+                        Box(
+                            contentAlignment = Alignment.Center,
+                            modifier = Modifier
+                                .size(36.dp)
+                                .clip(CircleShape)
+                                .clickable {
+                                    haptics.click()
+                                    onAction(PlayerAction.Next)
+                                },
+                        ) {
+                            Icon(
+                                painter = painterResource(R.drawable.skip_next),
+                                contentDescription = stringResource(R.string.next),
+                                tint = Color.White.copy(alpha = 0.82f),
+                                modifier = Modifier.size(20.dp),
+                            )
+                        }
+                    }
+                }
+                if (state.durationMs > 0L) {
+                    Box(
+                        modifier = Modifier
+                            .align(Alignment.BottomCenter)
+                            .fillMaxWidth()
+                            .padding(horizontal = 28.dp)
+                            .height(2.dp)
+                            .background(Color.White.copy(alpha = 0.10f)),
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth(progressFraction)
+                                .height(2.dp)
+                                .background(Color.White.copy(alpha = 0.85f)),
+                        )
+                    }
+                }
+            }
+        }
+
+        // ─────────────────────────────────────────────────────────────────────
+        // 4. N-ZIK EXPRESSIVE 4-BUTTON DOCK (`N-Zik-Group/N-Zik` `MiniPlayer.kt`)
+        // ─────────────────────────────────────────────────────────────────────
+        MiniPlayerDesignStyle.NZIK_DOCK -> {
+            val playPillCorner by animateFloatAsState(
+                targetValue = if (isAudible) 12f else 20f,
+                animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
+                label = "NzikPlayMorph",
+            )
+            Box(
+                modifier = modifier
+                    .fillMaxWidth()
+                    .height(MiniPlayerHeight)
+                    .clip(capsuleShape)
+                    .background(
+                        Brush.horizontalGradient(
+                            listOf(
+                                darkenedCoverWash.copy(alpha = 0.72f),
+                                Color(0xFF171820).copy(alpha = 0.85f),
+                            ),
+                        ),
+                    )
+                    .then(swipeGestureModifier),
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(start = 10.dp, end = 8.dp),
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier
+                            .weight(1f)
+                            .offset { IntOffset(dragOffsetX.value.roundToInt(), 0) }
+                            .clickable(
+                                interactionSource = remember { MutableInteractionSource() },
+                                indication = null,
+                                onClick = onMediaAreaClick,
+                            ),
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(44.dp)
+                                .clip(RoundedCornerShape(14.dp)),
+                        ) {
+                            MiniArtworkSlot(coverImageRequest, state.placeholderResId, hideForMorph = !state.isImmersiveEnabled && (coverMorphState?.isMorphActive() == true))
+                        }
+                        Spacer(Modifier.width(10.dp))
+                        Column(modifier = Modifier.weight(1f)) {
+                            MarqueeText(
+                                text = state.title.ifEmpty { stringResource(R.string.app_name) },
+                                color = Color.White,
+                                style = MaterialTheme.typography.bodyMedium.copy(
+                                    fontSize = 14.sp,
+                                    fontWeight = FontWeight.Bold,
+                                ),
+                            )
+                            Text(
+                                text = activeLyricState?.currentLine?.takeIf { it.isNotBlank() } ?: state.artist,
+                                color = Color.White.copy(alpha = 0.68f),
+                                fontSize = 11.5.sp,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                    }
+                    // N-Zik 4-slot expressive transport dock: Like | Prev | Morphing Tonal Pill | Next
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(2.dp),
+                    ) {
+                        MochyMiniBounceButton(
+                            onClick = { haptics.click(); onAction(PlayerAction.Like) },
+                            pureOutline = false,
+                            size = 32.dp,
+                        ) {
+                            Icon(
+                                painter = painterResource(if (state.isLiked) R.drawable.favorite else R.drawable.favorite_border),
+                                contentDescription = null,
+                                tint = if (state.isLiked) vibrantAccent else Color.White.copy(alpha = 0.72f),
+                                modifier = Modifier.size(17.dp),
+                            )
+                        }
+                        MochyMiniBounceButton(
+                            onClick = { haptics.click(); onAction(PlayerAction.SkipPrevious) },
+                            pureOutline = false,
+                            size = 32.dp,
+                        ) {
+                            Icon(
+                                painter = painterResource(R.drawable.skip_previous),
+                                contentDescription = null,
+                                tint = Color.White.copy(alpha = 0.85f),
+                                modifier = Modifier.size(19.dp),
+                            )
+                        }
+                        Box(
+                            contentAlignment = Alignment.Center,
+                            modifier = Modifier
+                                .width(48.dp)
+                                .height(36.dp)
+                                .clip(RoundedCornerShape(playPillCorner.dp))
+                                .background(vibrantAccent)
+                                .clickable {
+                                    haptics.click()
+                                    onAction(PlayerAction.PlayPause)
+                                },
+                        ) {
+                            Icon(
+                                painter = painterResource(if (isAudible) R.drawable.pause else R.drawable.play),
+                                contentDescription = null,
+                                tint = if (ColorUtils.calculateLuminance(state.vibrantColor) > 0.45) Color(0xFF101014) else Color.White,
+                                modifier = Modifier.size(20.dp),
+                            )
+                        }
+                        MochyMiniBounceButton(
+                            onClick = { haptics.click(); onAction(PlayerAction.Next) },
+                            pureOutline = false,
+                            size = 32.dp,
+                        ) {
+                            Icon(
+                                painter = painterResource(R.drawable.skip_next),
+                                contentDescription = null,
+                                tint = Color.White.copy(alpha = 0.85f),
+                                modifier = Modifier.size(19.dp),
+                            )
+                        }
+                    }
+                }
+                if (state.durationMs > 0L) {
+                    Box(
+                        modifier = Modifier
+                            .align(Alignment.TopStart)
+                            .fillMaxWidth()
+                            .padding(horizontal = 24.dp)
+                            .height(2.5.dp)
+                            .background(Color.White.copy(alpha = 0.08f)),
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth(progressFraction)
+                                .height(2.5.dp)
+                                .background(vibrantAccent),
+                        )
+                    }
+                }
+            }
+        }
+
+        // ─────────────────────────────────────────────────────────────────────
+        // 5. AURIS / BITCHORD CIRCULAR RING BAR (`OreoMuncher45/Auris` `MiniPlayer.kt`)
+        // ─────────────────────────────────────────────────────────────────────
+        MiniPlayerDesignStyle.AURIS_SLIM -> {
+            Box(
+                modifier = modifier
+                    .fillMaxWidth()
+                    .height(MiniPlayerHeight)
+                    .clip(capsuleShape)
+                    .background(Color(0xFF141417).copy(alpha = 0.88f))
+                    .then(swipeGestureModifier),
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(horizontal = 12.dp),
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier
+                            .weight(1f)
+                            .offset { IntOffset(dragOffsetX.value.roundToInt(), 0) }
+                            .clickable(
+                                interactionSource = remember { MutableInteractionSource() },
+                                indication = null,
+                                onClick = onMediaAreaClick,
+                            ),
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(42.dp)
+                                .clip(RoundedCornerShape(10.dp))
+                                .border(1.dp, Color.White.copy(alpha = 0.14f), RoundedCornerShape(10.dp)),
+                        ) {
+                            MiniArtworkSlot(coverImageRequest, state.placeholderResId, hideForMorph = !state.isImmersiveEnabled && (coverMorphState?.isMorphActive() == true))
+                        }
+                        Spacer(Modifier.width(12.dp))
+                        Column(modifier = Modifier.weight(1f)) {
+                            MarqueeText(
+                                text = state.title.ifEmpty { stringResource(R.string.app_name) },
+                                color = Color(0xFFFAFAFA),
+                                style = MaterialTheme.typography.bodyLarge.copy(
+                                    fontSize = 14.5.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                ),
+                            )
+                            Text(
+                                text = activeLyricState?.currentLine?.takeIf { it.isNotBlank() } ?: state.artist,
+                                color = Color(0xFF8E8E93),
+                                fontSize = 12.sp,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                    }
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        MochyMiniBounceButton(
+                            onClick = { haptics.click(); onAction(PlayerAction.Like) },
+                            pureOutline = false,
+                            size = 36.dp,
+                        ) {
+                            Icon(
+                                painter = painterResource(if (state.isLiked) R.drawable.favorite else R.drawable.favorite_border),
+                                contentDescription = null,
+                                tint = if (state.isLiked) Color(0xFFFA2D48) else Color.White.copy(alpha = 0.7f),
+                                modifier = Modifier.size(19.dp),
+                            )
+                        }
+                        // Auris signature Circular Progress Ring around Play/Pause!
+                        Box(
+                            contentAlignment = Alignment.Center,
+                            modifier = Modifier
+                                .size(40.dp)
+                                .drawBehind {
+                                    val stroke = 2.4.dp.toPx()
+                                    drawCircle(
+                                        color = Color.White.copy(alpha = 0.14f),
+                                        style = Stroke(width = stroke),
+                                    )
+                                    drawArc(
+                                        color = vibrantAccent,
+                                        startAngle = -90f,
+                                        sweepAngle = 360f * progressFraction,
+                                        useCenter = false,
+                                        style = Stroke(width = stroke, cap = androidx.compose.ui.graphics.StrokeCap.Round),
+                                    )
+                                }
+                                .clip(CircleShape)
+                                .clickable {
+                                    haptics.click()
+                                    onAction(PlayerAction.PlayPause)
+                                },
+                        ) {
+                            Icon(
+                                painter = painterResource(if (isAudible) R.drawable.pause else R.drawable.play),
+                                contentDescription = null,
+                                tint = Color.White,
+                                modifier = Modifier.size(19.dp),
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
+        // ─────────────────────────────────────────────────────────────────────
+        // 6. NOMATUNE TONAL PALETTE CARD (`Shahdullah/NomaTune` `MiniPlayer.kt`)
+        // ─────────────────────────────────────────────────────────────────────
+        MiniPlayerDesignStyle.NOMATUNE_PALETTE -> {
+            Box(
+                modifier = modifier
+                    .fillMaxWidth()
+                    .height(MiniPlayerHeight)
+                    .clip(capsuleShape)
+                    .background(
+                        Brush.horizontalGradient(
+                            listOf(
+                                lerp(darkenedCoverWash, vibrantAccent, 0.28f),
+                                darkenedCoverWash,
+                            ),
+                        ),
+                    )
+                    .then(swipeGestureModifier),
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(horizontal = 10.dp),
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier
+                            .weight(1f)
+                            .offset { IntOffset(dragOffsetX.value.roundToInt(), 0) }
+                            .clickable(
+                                interactionSource = remember { MutableInteractionSource() },
+                                indication = null,
+                                onClick = onMediaAreaClick,
+                            ),
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(48.dp)
+                                .clip(RoundedCornerShape(14.dp)),
+                        ) {
+                            MiniArtworkSlot(coverImageRequest, state.placeholderResId, hideForMorph = !state.isImmersiveEnabled && (coverMorphState?.isMorphActive() == true))
+                        }
+                        Spacer(Modifier.width(12.dp))
+                        Column(modifier = Modifier.weight(1f)) {
+                            MarqueeText(
+                                text = state.title.ifEmpty { stringResource(R.string.app_name) },
+                                color = Color.White,
+                                style = MaterialTheme.typography.bodyLarge.copy(
+                                    fontSize = 15.sp,
+                                    fontWeight = FontWeight.Bold,
+                                ),
+                            )
+                            val lyricSnapshot = activeLyricState
+                            if (lyricSnapshot != null) {
+                                MochyMiniLyricsTicker(
+                                    lyricState = lyricSnapshot,
+                                    accentColor = lerp(vibrantAccent, Color.White, 0.35f),
+                                    fallbackArtist = state.artist,
+                                )
+                            } else {
+                                Text(
+                                    text = state.artist,
+                                    color = Color.White.copy(alpha = 0.76f),
+                                    fontSize = 12.5.sp,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
+                        }
+                    }
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Box(
+                            contentAlignment = Alignment.Center,
+                            modifier = Modifier
+                                .size(40.dp)
+                                .clip(RoundedCornerShape(13.dp))
+                                .background(Color.White.copy(alpha = 0.18f))
+                                .clickable {
+                                    haptics.click()
+                                    onAction(PlayerAction.PlayPause)
+                                },
+                        ) {
+                            Icon(
+                                painter = painterResource(if (isAudible) R.drawable.pause else R.drawable.play),
+                                contentDescription = null,
+                                tint = Color.White,
+                                modifier = Modifier.size(21.dp),
+                            )
+                        }
+                        MochyMiniBounceButton(
+                            onClick = { haptics.click(); onAction(PlayerAction.Next) },
+                            pureOutline = false,
+                            size = 36.dp,
+                        ) {
+                            Icon(
+                                painter = painterResource(R.drawable.skip_next),
+                                contentDescription = stringResource(R.string.next),
+                                tint = Color.White,
+                                modifier = Modifier.size(21.dp),
+                            )
+                        }
+                    }
+                }
+                if (state.durationMs > 0L) {
+                    Box(
+                        modifier = Modifier
+                            .align(Alignment.BottomStart)
+                            .fillMaxWidth()
+                            .padding(horizontal = 18.dp)
+                            .height(3.dp)
+                            .background(Color.White.copy(alpha = 0.14f)),
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth(progressFraction)
+                                .height(3.dp)
+                                .background(Color.White.copy(alpha = 0.90f)),
+                        )
+                    }
+                }
+            }
+        }
+
+        // ─────────────────────────────────────────────────────────────────────
+        // 7. CLASSIC / SIMPMUSIC DOCKED EDGE BAR (`CLASSIC`)
+        // ─────────────────────────────────────────────────────────────────────
+        MiniPlayerDesignStyle.CLASSIC -> {
+            Box(
+                modifier = modifier
+                    .fillMaxWidth()
+                    .height(MiniPlayerHeight)
+                    .clip(capsuleShape)
+                    .background(Color(0xFF101115))
+                    .then(swipeGestureModifier),
+            ) {
+                if (state.durationMs > 0L) {
+                    Box(
+                        modifier = Modifier
+                            .align(Alignment.TopStart)
+                            .fillMaxWidth()
+                            .height(2.5.dp)
+                            .background(Color.White.copy(alpha = 0.10f)),
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth(progressFraction)
+                                .height(2.5.dp)
+                                .background(vibrantAccent),
+                        )
+                    }
+                }
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(horizontal = 10.dp),
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier
+                            .weight(1f)
+                            .offset { IntOffset(dragOffsetX.value.roundToInt(), 0) }
+                            .clickable(
+                                interactionSource = remember { MutableInteractionSource() },
+                                indication = null,
+                                onClick = onMediaAreaClick,
+                            ),
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(46.dp)
+                                .clip(RoundedCornerShape(8.dp)),
+                        ) {
+                            MiniArtworkSlot(coverImageRequest, state.placeholderResId, hideForMorph = !state.isImmersiveEnabled && (coverMorphState?.isMorphActive() == true))
+                        }
+                        Spacer(Modifier.width(12.dp))
+                        Column(modifier = Modifier.weight(1f)) {
+                            MarqueeText(
+                                text = state.title.ifEmpty { stringResource(R.string.app_name) },
+                                color = Color.White,
+                                style = MaterialTheme.typography.bodyLarge.copy(
+                                    fontSize = 14.5.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                ),
+                            )
+                            Text(
+                                text = activeLyricState?.currentLine?.takeIf { it.isNotBlank() } ?: state.artist,
+                                color = Color.White.copy(alpha = 0.65f),
+                                fontSize = 12.sp,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                    }
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        MochyMiniBounceButton(
+                            onClick = { haptics.click(); onAction(PlayerAction.SkipPrevious) },
+                            pureOutline = false,
+                            size = 36.dp,
+                        ) {
+                            Icon(painterResource(R.drawable.skip_previous), null, tint = Color.White, modifier = Modifier.size(20.dp))
+                        }
+                        MochyMiniBounceButton(
+                            onClick = { haptics.click(); onAction(PlayerAction.PlayPause) },
+                            pureOutline = false,
+                            size = 40.dp,
+                        ) {
+                            Icon(
+                                painter = painterResource(if (isAudible) R.drawable.pause else R.drawable.play),
+                                contentDescription = null,
+                                tint = Color.White,
+                                modifier = Modifier.size(23.dp),
+                            )
+                        }
+                        MochyMiniBounceButton(
+                            onClick = { haptics.click(); onAction(PlayerAction.Next) },
+                            pureOutline = false,
+                            size = 36.dp,
+                        ) {
+                            Icon(painterResource(R.drawable.skip_next), null, tint = Color.White, modifier = Modifier.size(20.dp))
+                        }
+                    }
+                }
+            }
+        }
+
+        // ─────────────────────────────────────────────────────────────────────
+        // 8, 9, 10. MOCHY FROSTED PILL / MOCHY PURE INK OUTLINE / PRISM GLASS
+        // ─────────────────────────────────────────────────────────────────────
+        MiniPlayerDesignStyle.NOCTYRA_CAPSULE,
+        MiniPlayerDesignStyle.MOCHY_OUTLINE,
+        MiniPlayerDesignStyle.COMPACT_GLASS,
+        -> {
+            val isPureOutline = designStyle == MiniPlayerDesignStyle.MOCHY_OUTLINE
+            Box(
+                modifier = modifier
+                    .fillMaxWidth()
+                    .height(MiniPlayerHeight)
+                    .clip(capsuleShape)
+                    .drawBehind {
+                        val radiusPx = cornerRadiusDp.toPx()
+                        if (isPureOutline) {
+                            drawRoundRect(
+                                color = Color.Black,
+                                cornerRadius = CornerRadius(radiusPx, radiusPx),
+                            )
+                            drawRoundRect(
+                                color = Color(0xFFF4F4F6).copy(alpha = 0.72f),
+                                cornerRadius = CornerRadius(radiusPx, radiusPx),
+                                style = Stroke(width = 1.3.dp.toPx()),
+                            )
+                        } else {
+                            drawRoundRect(
+                                brush = Brush.horizontalGradient(
+                                    0.0f to darkenedCoverWash.copy(alpha = if (designStyle == MiniPlayerDesignStyle.COMPACT_GLASS) 0.36f else 0.56f),
+                                    0.55f to Color(0xFF131313).copy(alpha = 0.28f),
+                                    1.0f to vibrantAccent.copy(alpha = 0.14f),
+                                ),
+                                cornerRadius = CornerRadius(radiusPx, radiusPx),
+                            )
+                            drawRoundRect(
+                                brush = MochyFrostGrainBrush,
+                                alpha = MochyFrostGrainAlpha,
+                                cornerRadius = CornerRadius(radiusPx, radiusPx),
+                            )
+                            drawRoundRect(
+                                brush = Brush.verticalGradient(
+                                    0.0f to Color.White.copy(alpha = 0.16f),
+                                    0.5f to Color.White.copy(alpha = 0.05f),
+                                    1.0f to Color.White.copy(alpha = 0.03f),
+                                ),
+                                topLeft = Offset(1f, 1f),
+                                size = Size((size.width - 2f).coerceAtLeast(0f), (size.height - 2f).coerceAtLeast(0f)),
+                                cornerRadius = CornerRadius(radiusPx, radiusPx),
+                                style = Stroke(width = 2f),
+                            )
+                        }
+                    }
+                    .then(swipeGestureModifier),
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(start = 10.dp, end = 8.dp),
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier
+                            .weight(1f)
+                            .offset { IntOffset(dragOffsetX.value.roundToInt(), 0) }
+                            .clickable(
+                                interactionSource = remember { MutableInteractionSource() },
+                                indication = null,
+                                onClick = onMediaAreaClick,
+                            ),
+                    ) {
+                        val thumbCorner = when {
+                            isPureOutline -> 5.dp
+                            designStyle == MiniPlayerDesignStyle.NOCTYRA_CAPSULE -> 12.dp
+                            else -> 10.dp
+                        }
+                        Box(
+                            contentAlignment = Alignment.Center,
+                            modifier = Modifier
+                                .size(46.dp)
+                                .clip(RoundedCornerShape(thumbCorner))
+                                .then(
+                                    if (isPureOutline) {
+                                        Modifier.border(1.dp, Color.White.copy(alpha = 0.65f), RoundedCornerShape(thumbCorner))
+                                    } else {
+                                        Modifier.background(Color.White.copy(alpha = 0.06f))
+                                    },
+                                ),
+                        ) {
+                            MiniArtworkSlot(coverImageRequest, state.placeholderResId, hideForMorph = !state.isImmersiveEnabled && (coverMorphState?.isMorphActive() == true))
+                        }
+
+                        Spacer(modifier = Modifier.width(12.dp))
+
+                        Column(
+                            verticalArrangement = Arrangement.Center,
+                            modifier = Modifier.weight(1f),
+                        ) {
+                            MarqueeText(
+                                text = state.title.ifEmpty { stringResource(R.string.app_name) },
+                                color = Color(0xFFF5F5F7),
+                                style = MaterialTheme.typography.bodyLarge.copy(
+                                    fontSize = 15.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    letterSpacing = (-0.2).sp,
+                                    shadow = SoftTextShadow,
+                                ),
+                            )
+
+                            Spacer(modifier = Modifier.height(1.dp))
+
+                            val lyricSnapshot = activeLyricState
+                            if (lyricSnapshot != null) {
+                                MochyMiniLyricsTicker(
+                                    lyricState = lyricSnapshot,
+                                    accentColor = if (isPureOutline) Color.White else vibrantAccent,
+                                    fallbackArtist = state.artist,
+                                )
+                            } else {
+                                Text(
+                                    text = state.artist,
+                                    color = Color.White.copy(alpha = if (isPureOutline) 0.75f else 0.60f),
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    style = TextStyle(
+                                        fontSize = 12.5.sp,
+                                        fontWeight = FontWeight.Medium,
+                                        shadow = SoftTextShadow,
+                                    ),
+                                )
+                            }
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.width(4.dp))
+
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(2.dp),
+                    ) {
+                        MochyMiniBounceButton(
+                            onClick = {
+                                haptics.click()
+                                onAction(PlayerAction.Like)
+                            },
+                            pureOutline = isPureOutline,
+                            size = 38.dp,
+                        ) {
+                            Icon(
+                                painter = painterResource(
+                                    if (state.isLiked) R.drawable.favorite else R.drawable.favorite_border,
+                                ),
+                                contentDescription = null,
+                                tint = if (state.isLiked) lerp(vibrantAccent, Color(0xFFFF6B8B), 0.45f) else Color.White.copy(alpha = 0.72f),
+                                modifier = Modifier.size(19.dp),
+                            )
+                        }
+
+                        MochyMiniBounceButton(
+                            onClick = {
+                                haptics.click()
+                                onAction(PlayerAction.PlayPause)
+                            },
+                            pureOutline = isPureOutline,
+                            filledPill = !isPureOutline,
+                            accentColor = vibrantAccent,
+                            size = 42.dp,
+                        ) {
+                            AnimatedContent(
+                                targetState = isAudible,
+                                transitionSpec = {
+                                    (scaleIn(
+                                        initialScale = 0.58f,
+                                        animationSpec = spring(dampingRatio = 0.72f, stiffness = Spring.StiffnessMedium),
+                                    ) + fadeIn(tween(140))) togetherWith
+                                        (scaleOut(targetScale = 0.58f, animationSpec = tween(110)) + fadeOut(tween(100)))
+                                },
+                                label = "MochyMiniIconSwap",
+                            ) { playing ->
+                                Icon(
+                                    painter = painterResource(if (playing) R.drawable.pause else R.drawable.play),
+                                    contentDescription = null,
+                                    tint = Color.White,
+                                    modifier = Modifier.size(22.dp),
+                                )
+                            }
+                        }
+
+                        MochyMiniBounceButton(
+                            onClick = {
+                                haptics.click()
+                                onAction(PlayerAction.Next)
+                            },
+                            pureOutline = isPureOutline,
+                            size = 38.dp,
+                        ) {
+                            Icon(
+                                painter = painterResource(R.drawable.skip_next),
+                                contentDescription = stringResource(R.string.next),
+                                tint = Color.White.copy(alpha = 0.88f),
+                                modifier = Modifier.size(21.dp),
+                            )
+                        }
+                    }
+                }
+
+                if (state.durationMs > 0L) {
+                    Box(
+                        modifier = Modifier
+                            .align(Alignment.BottomStart)
+                            .fillMaxWidth()
+                            .padding(horizontal = if (isPureOutline) 8.dp else 22.dp)
+                            .height(2.dp)
+                            .clip(CircleShape)
+                            .background(Color.White.copy(alpha = if (isPureOutline) 0.16f else 0.08f)),
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth(progressFraction)
+                                .height(2.dp)
+                                .background(
+                                    if (isPureOutline) {
+                                        Brush.horizontalGradient(listOf(Color.White, Color.White))
+                                    } else {
+                                        Brush.horizontalGradient(
+                                            colors = listOf(
+                                                vibrantAccent.copy(alpha = 0.55f),
+                                                lerp(vibrantAccent, Color.White, 0.35f),
+                                            ),
+                                        )
+                                    },
+                                ),
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun MiniArtworkSlot(
+    coverImageRequest: ImageRequest?,
+    placeholderResId: Int,
+    hideForMorph: Boolean,
+) {
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .graphicsLayer { alpha = if (hideForMorph) 0f else 1f },
+    ) {
+        if (coverImageRequest != null) {
+            AsyncImage(
+                model = coverImageRequest,
+                contentDescription = stringResource(R.string.mini_album_art),
+                contentScale = ContentScale.Crop,
+                error = if (placeholderResId != 0) painterResource(id = placeholderResId) else null,
+                modifier = Modifier.fillMaxSize(),
+            )
+        } else if (placeholderResId != 0) {
+            Image(
+                painter = painterResource(id = placeholderResId),
+                contentDescription = stringResource(R.string.mini_album_art),
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize(),
+            )
         }
     }
 }

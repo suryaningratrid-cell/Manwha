@@ -29,12 +29,14 @@ import androidx.compose.animation.scaleOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -50,13 +52,17 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -86,15 +92,43 @@ import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.roundToInt
 import kotlin.math.sin
+import moe.rukamori.archivetune.constants.NetherFlowBackdropKey
+import moe.rukamori.archivetune.constants.NetherFlowEdgeStyleKey
+import moe.rukamori.archivetune.constants.NetherFlowFontPairKey
+import moe.rukamori.archivetune.constants.NetherFlowMoodKey
 import moe.rukamori.archivetune.constants.NetherFlowSubEffect
 import moe.rukamori.archivetune.constants.NetherFlowSubEffectKey
 import moe.rukamori.archivetune.utils.rememberEnumPreference
+import moe.rukamori.archivetune.utils.rememberPreference
 
-private val PosterStageStyles = listOf(
+private val AllNetherFlowModes = listOf(
     NetherFlowSubEffect.WALL,
     NetherFlowSubEffect.TOWER,
     NetherFlowSubEffect.LENS,
     NetherFlowSubEffect.POP,
+    NetherFlowSubEffect.CLASSIC,
+    NetherFlowSubEffect.DRIFT,
+    NetherFlowSubEffect.FISHEYE,
+    NetherFlowSubEffect.FISHEYE_EMOJI,
+    NetherFlowSubEffect.EMOJI_STACK,
+    NetherFlowSubEffect.WAVE,
+    NetherFlowSubEffect.SHATTER,
+    NetherFlowSubEffect.TUNNEL,
+    NetherFlowSubEffect.CUBE,
+    NetherFlowSubEffect.SPIRAL,
+    NetherFlowSubEffect.FIREWORKS,
+    NetherFlowSubEffect.SWARM,
+    NetherFlowSubEffect.BLACK_HOLE,
+    NetherFlowSubEffect.CYLINDER,
+    NetherFlowSubEffect.GLOBE,
+    NetherFlowSubEffect.HELIX,
+    NetherFlowSubEffect.DNA,
+    NetherFlowSubEffect.TORNADO,
+    NetherFlowSubEffect.KNOT,
+    NetherFlowSubEffect.MOBIUS,
+    NetherFlowSubEffect.RIBBON,
+    NetherFlowSubEffect.ORBIT,
+    NetherFlowSubEffect.ATOM,
 )
 
 @OptIn(ExperimentalLayoutApi::class, ExperimentalFoundationApi::class)
@@ -115,15 +149,18 @@ internal fun NetherFlowLyricsView(
         NetherFlowSubEffectKey,
         defaultValue = NetherFlowSubEffect.WALL,
     )
-    // Normalize legacy enum values to NetherFlow's real upstream poster modes
+    val (moodName, onMoodChange) = rememberPreference(NetherFlowMoodKey, "Auto")
+    val (edgeName, onEdgeChange) = rememberPreference(NetherFlowEdgeStyleKey, "Rim")
+    val (fontName, onFontChange) = rememberPreference(NetherFlowFontPairKey, "Editorial")
+    val (backdropName, onBackdropChange) = rememberPreference(NetherFlowBackdropKey, "Aurora")
+    var studioDrawerOpen by remember { mutableStateOf(false) }
+
+    // Normalize legacy enum values to NetherFlow's 27 real upstream modes
     val activeStyle = when (storedSubEffect) {
-        NetherFlowSubEffect.WALL,
         NetherFlowSubEffect.NEON_SWEEP -> NetherFlowSubEffect.WALL
-        NetherFlowSubEffect.TOWER -> NetherFlowSubEffect.TOWER
-        NetherFlowSubEffect.LENS,
-        NetherFlowSubEffect.WAVE_BOB -> NetherFlowSubEffect.LENS
-        NetherFlowSubEffect.POP,
-        NetherFlowSubEffect.SHATTER_SHARDS -> NetherFlowSubEffect.POP
+        NetherFlowSubEffect.WAVE_BOB -> NetherFlowSubEffect.WAVE
+        NetherFlowSubEffect.SHATTER_SHARDS -> NetherFlowSubEffect.SHATTER
+        else -> storedSubEffect
     }
 
     val activeIndex by remember(lines, posMs) {
@@ -139,10 +176,10 @@ internal fun NetherFlowLyricsView(
         }
     }
 
-    val moodAccent = remember(accentColor) {
-        // Ensure vibrant poster contrast so dark letters pop cleanly on the mood block
-        lerp(accentColor, Color.White, 0.16f)
-    }
+    val palette = remember(moodName, accentColor) { resolveNetherFlowMood(moodName, accentColor) }
+    val fontSpec = remember(fontName) { resolveNetherFlowFont(fontName) }
+    val moodAccent = palette.a
+    val effectiveInk = if (moodName == "Auto") textColor else palette.ink
     val darkBlockInk = Color(0xFF0A0B10)
 
     // Continuous 3D poster stage swing (`wall-swing` 17s & `wall-tilt` 11s from NetherFlow CSS)
@@ -169,68 +206,34 @@ internal fun NetherFlowLyricsView(
     val currentLine = lines.getOrNull(activeIndex)
     val prevLine = lines.getOrNull(activeIndex - 1)
     val nextLine = lines.getOrNull(activeIndex + 1)
+    val beatPulse = remember(currentLine, posMs, tiltPhase) {
+        val wordHit = currentLine?.words?.any { w -> (posMs - w.startMs) in 0L..180L } == true
+        val base = 0.35f + 0.30f * kotlin.math.abs(sin(tiltPhase * 3f))
+        if (wordHit) (base + 0.35f).coerceAtMost(1f) else base
+    }
 
     Box(
         modifier = modifier
             .fillMaxSize()
             .padding(bottom = bottomOverlayPadding),
     ) {
-        // Subtle radial mood glow behind the poster stage
-        Canvas(modifier = Modifier.fillMaxSize()) {
-            drawCircle(
-                brush = Brush.radialGradient(
-                    0.0f to moodAccent.copy(alpha = 0.18f),
-                    0.55f to moodAccent.copy(alpha = 0.05f),
-                    1.0f to Color.Transparent,
-                    center = Offset(size.width * 0.5f, size.height * 0.46f),
-                    radius = size.minDimension * 0.72f,
-                ),
-                radius = size.minDimension * 0.72f,
-                center = Offset(size.width * 0.5f, size.height * 0.46f),
-            )
-        }
+        // 1. Live NetherFlow Shader Backdrop (`Aurora`, `Lava`, `Plasma`, `Starfield`, `Tunnel`)
+        NetherFlowBackdropCanvas(
+            backdropName = backdropName,
+            palette = palette,
+            phase = swingPhase,
+            beatPulse = beatPulse,
+        )
 
-        // Top-Start NetherFlow Poster Stage Mode Selector (`Wall` · `Tower` · `Lens` · `Pop`)
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier
-                .align(Alignment.TopStart)
-                .padding(start = 16.dp, top = 10.dp)
-                .clip(CircleShape)
-                .background(Color.Black.copy(alpha = 0.44f))
-                .border(0.8.dp, Color.White.copy(alpha = 0.12f), CircleShape)
-                .padding(horizontal = 6.dp, vertical = 4.dp),
-        ) {
-            PosterStageStyles.forEach { style ->
-                val selected = style == activeStyle
-                val name = when (style) {
-                    NetherFlowSubEffect.WALL -> "Wall"
-                    NetherFlowSubEffect.TOWER -> "Tower"
-                    NetherFlowSubEffect.LENS -> "Lens"
-                    else -> "Pop"
-                }
-                Box(
-                    modifier = Modifier
-                        .clip(CircleShape)
-                        .background(if (selected) moodAccent else Color.Transparent)
-                        .clickable { onSubEffectChange(style) }
-                        .padding(horizontal = 9.dp, vertical = 4.dp),
-                ) {
-                    Text(
-                        text = name.uppercase(Locale.ROOT),
-                        style = TextStyle(
-                            fontSize = 10.5.sp,
-                            fontWeight = FontWeight.Black,
-                            letterSpacing = 0.6.sp,
-                            color = if (selected) darkBlockInk else Color.White.copy(alpha = 0.68f),
-                        ),
-                    )
-                }
-            }
-        }
+        // 2. Live NetherFlow Edge Reactive Frame (`Rim`, `Wave`, `Bars`, `Neon`, `Aurora`, `Spikes`, `Dots`, `Frame`, `Ripple`)
+        NetherFlowEdgeFrameCanvas(
+            edgeStyle = edgeName,
+            palette = palette,
+            phase = tiltPhase,
+            beatPulse = beatPulse,
+        )
 
-        // Right-edge NetherFlow Song Map Section Dots (tap any dot to jump through song!)
+        //Right-edge NetherFlow Song Map Section Dots (tap any dot to jump through song!)
         if (lines.size > 1) {
             val dotStep = (lines.size / 18).coerceAtLeast(1)
             val sampledIndices = remember(lines.size, dotStep) {
@@ -264,100 +267,294 @@ internal fun NetherFlowLyricsView(
             }
         }
 
-        // Main Poster Stage
+        // Main Stage (13 Poster/Deck modes + 14 3D Parametric `PLACE` modes)
         if (currentLine != null) {
             BoxWithConstraints(
                 contentAlignment = Alignment.Center,
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(start = 20.dp, end = 28.dp, top = 52.dp, bottom = 16.dp)
+                    .padding(start = 18.dp, end = 26.dp, top = 54.dp, bottom = 14.dp)
                     .combinedClickable(
                         onClick = { onSeek(currentLine.timeMs) },
                         onLongClick = { onLineLongPress?.invoke(currentLine) },
                     ),
             ) {
                 val stageWidthDp = maxWidth
-                AnimatedContent(
-                    targetState = activeIndex to activeStyle,
-                    transitionSpec = {
-                        (slideInVertically(
-                            animationSpec = spring(dampingRatio = 0.82f, stiffness = 260f),
-                        ) { h -> (h * 0.28f).roundToInt() } +
-                            scaleIn(initialScale = 0.90f, animationSpec = tween(240)) +
-                            fadeIn(tween(200))) togetherWith
-                            (slideOutVertically(tween(180)) { h -> -(h * 0.22f).roundToInt() } +
-                                scaleOut(targetScale = 0.92f, animationSpec = tween(180)) +
-                                fadeOut(tween(150)))
-                    },
-                    label = "NetherFlowPosterLine",
-                ) { (lineIdx, style) ->
-                    val line = lines.getOrNull(lineIdx) ?: return@AnimatedContent
-                    if (line.isInstrumental || line.text.isBlank()) {
+                if (activeStyle.is3DShape) {
+                    val words = remember(currentLine) { buildEffectiveWords(currentLine) }
+                    if (currentLine.isInstrumental || currentLine.text.isBlank()) {
                         NetherFlowInstrumentalPulse(moodAccent = moodAccent, phase = swingPhase * 3f)
                     } else {
-                        val words = remember(line) { buildEffectiveWords(line) }
-                        val longestLen = remember(words) { words.maxOfOrNull { it.text.length } ?: 1 }
-                        // Auto-fit uppercase poster font size so even long words never wrap mid-word!
-                        val baseFontSp = remember(words.size, longestLen, stageWidthDp, style) {
-                            val widthFit = (stageWidthDp.value / (longestLen.coerceAtLeast(5) * 0.66f))
-                            val countCap = when {
-                                words.size <= 3 -> 46f
-                                words.size <= 6 -> 38f
-                                words.size <= 10 -> 31f
-                                else -> 25f
+                        NetherFlowParametricStage(
+                            style = activeStyle,
+                            line = currentLine,
+                            nextLine = nextLine,
+                            words = words,
+                            posMsProvider = positionMsProvider,
+                            palette = palette,
+                            fontSpec = fontSpec,
+                            modifier = Modifier.fillMaxSize(),
+                        )
+                    }
+                } else {
+                    AnimatedContent(
+                        targetState = activeIndex to activeStyle,
+                        transitionSpec = {
+                            (slideInVertically(
+                                animationSpec = spring(dampingRatio = 0.82f, stiffness = 260f),
+                            ) { h -> (h * 0.28f).roundToInt() } +
+                                scaleIn(initialScale = 0.90f, animationSpec = tween(240)) +
+                                fadeIn(tween(200))) togetherWith
+                                (slideOutVertically(tween(180)) { h -> -(h * 0.22f).roundToInt() } +
+                                    scaleOut(targetScale = 0.92f, animationSpec = tween(180)) +
+                                    fadeOut(tween(150)))
+                        },
+                        label = "NetherFlowPosterLine",
+                    ) { (lineIdx, style) ->
+                        val line = lines.getOrNull(lineIdx) ?: return@AnimatedContent
+                        if (line.isInstrumental || line.text.isBlank()) {
+                            NetherFlowInstrumentalPulse(moodAccent = moodAccent, phase = swingPhase * 3f)
+                        } else {
+                            val words = remember(line) { buildEffectiveWords(line) }
+                            val longestLen = remember(words) { words.maxOfOrNull { it.text.length } ?: 1 }
+                            val baseFontSp = remember(words.size, longestLen, stageWidthDp, style) {
+                                val widthFit = (stageWidthDp.value / (longestLen.coerceAtLeast(5) * 0.66f))
+                                val countCap = when {
+                                    words.size <= 3 -> 46f
+                                    words.size <= 6 -> 38f
+                                    words.size <= 10 -> 31f
+                                    else -> 25f
+                                }
+                                val raw = minOf(widthFit, countCap)
+                                when (style) {
+                                    NetherFlowSubEffect.TOWER -> raw.coerceIn(22f, 40f)
+                                    NetherFlowSubEffect.LENS -> raw.coerceIn(24f, 42f)
+                                    else -> raw.coerceIn(21f, 44f)
+                                }.sp
                             }
-                            val raw = minOf(widthFit, countCap)
-                            when (style) {
-                                NetherFlowSubEffect.TOWER -> raw.coerceIn(22f, 40f)
-                                NetherFlowSubEffect.LENS -> raw.coerceIn(24f, 42f)
-                                else -> raw.coerceIn(21f, 44f)
-                            }.sp
-                        }
 
-                        when (style) {
-                            NetherFlowSubEffect.WALL -> NetherFlowWallStage(
-                                line = line,
-                                words = words,
-                                posMs = posMs,
-                                baseFontSp = baseFontSp,
-                                moodAccent = moodAccent,
-                                darkBlockInk = darkBlockInk,
-                                textColor = textColor,
-                                swingPhase = swingPhase,
-                                tiltPhase = tiltPhase,
-                            )
-                            NetherFlowSubEffect.TOWER -> NetherFlowTowerStage(
-                                line = line,
-                                words = words,
-                                posMs = posMs,
-                                baseFontSp = baseFontSp,
-                                moodAccent = moodAccent,
-                                darkBlockInk = darkBlockInk,
-                                textColor = textColor,
-                            )
-                            NetherFlowSubEffect.LENS -> NetherFlowLensStage(
-                                line = line,
-                                words = words,
-                                posMs = posMs,
-                                baseFontSp = baseFontSp,
-                                moodAccent = moodAccent,
-                                darkBlockInk = darkBlockInk,
-                                textColor = textColor,
-                            )
-                            else -> NetherFlowPopStage(
-                                prevLine = prevLine,
-                                line = line,
-                                nextLine = nextLine,
-                                words = words,
-                                posMs = posMs,
-                                baseFontSp = baseFontSp,
-                                moodAccent = moodAccent,
-                                darkBlockInk = darkBlockInk,
-                                textColor = textColor,
-                                onSeek = onSeek,
+                            when (style) {
+                                NetherFlowSubEffect.WALL -> NetherFlowWallStage(
+                                    line = line,
+                                    words = words,
+                                    posMs = posMs,
+                                    baseFontSp = baseFontSp,
+                                    moodAccent = moodAccent,
+                                    darkBlockInk = darkBlockInk,
+                                    textColor = effectiveInk,
+                                    swingPhase = swingPhase,
+                                    tiltPhase = tiltPhase,
+                                )
+                                NetherFlowSubEffect.TOWER -> NetherFlowTowerStage(
+                                    line = line,
+                                    words = words,
+                                    posMs = posMs,
+                                    baseFontSp = baseFontSp,
+                                    moodAccent = moodAccent,
+                                    darkBlockInk = darkBlockInk,
+                                    textColor = effectiveInk,
+                                )
+                                NetherFlowSubEffect.LENS -> NetherFlowLensStage(
+                                    line = line,
+                                    words = words,
+                                    posMs = posMs,
+                                    baseFontSp = baseFontSp,
+                                    moodAccent = moodAccent,
+                                    darkBlockInk = darkBlockInk,
+                                    textColor = effectiveInk,
+                                )
+                                NetherFlowSubEffect.POP -> NetherFlowPopStage(
+                                    prevLine = prevLine,
+                                    line = line,
+                                    nextLine = nextLine,
+                                    words = words,
+                                    posMs = posMs,
+                                    baseFontSp = baseFontSp,
+                                    moodAccent = moodAccent,
+                                    darkBlockInk = darkBlockInk,
+                                    textColor = effectiveInk,
+                                    onSeek = onSeek,
+                                )
+                                else -> NetherFlowExtendedDeckStage(
+                                    style = style,
+                                    prevLine = prevLine,
+                                    line = line,
+                                    nextLine = nextLine,
+                                    words = words,
+                                    posMs = posMs,
+                                    baseFontSp = baseFontSp,
+                                    palette = palette.copy(ink = effectiveInk),
+                                    fontSpec = fontSpec,
+                                    darkBlockInk = darkBlockInk,
+                                    phase = swingPhase,
+                                    onSeek = onSeek,
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // Top-Start Scrollable 27-Mode Selector + `⚙ FX` NetherFlow Studio Drawer
+        Column(
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+            modifier = Modifier
+                .align(Alignment.TopStart)
+                .padding(start = 12.dp, end = 178.dp, top = 10.dp),
+        ) {
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier
+                    .clip(CircleShape)
+                    .background(Color.Black.copy(alpha = 0.50f))
+                    .border(0.8.dp, Color.White.copy(alpha = 0.14f), CircleShape)
+                    .padding(horizontal = 5.dp, vertical = 4.dp),
+            ) {
+                Box(
+                    modifier = Modifier
+                        .clip(CircleShape)
+                        .background(if (studioDrawerOpen) moodAccent else Color.White.copy(alpha = 0.12f))
+                        .clickable { studioDrawerOpen = !studioDrawerOpen }
+                        .padding(horizontal = 8.dp, vertical = 4.dp),
+                ) {
+                    Text(
+                        text = "FX",
+                        style = TextStyle(
+                            fontSize = 10.5.sp,
+                            fontWeight = FontWeight.Black,
+                            color = if (studioDrawerOpen) darkBlockInk else Color.White,
+                        ),
+                    )
+                }
+
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.horizontalScroll(rememberScrollState()),
+                ) {
+                    AllNetherFlowModes.forEach { style ->
+                        val selected = style == activeStyle
+                        val badge = if (style.is3DShape) "3D·${style.label}" else style.label
+                        Box(
+                            modifier = Modifier
+                                .clip(CircleShape)
+                                .background(if (selected) moodAccent else Color.Transparent)
+                                .clickable { onSubEffectChange(style) }
+                                .padding(horizontal = 8.dp, vertical = 4.dp),
+                        ) {
+                            Text(
+                                text = badge.uppercase(Locale.ROOT),
+                                maxLines = 1,
+                                softWrap = false,
+                                style = TextStyle(
+                                    fontSize = 10.sp,
+                                    fontWeight = FontWeight.Black,
+                                    letterSpacing = 0.5.sp,
+                                    color = if (selected) darkBlockInk else Color.White.copy(alpha = 0.72f),
+                                ),
                             )
                         }
                     }
+                }
+            }
+
+            AnimatedVisibility(visible = studioDrawerOpen) {
+                Column(
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                    modifier = Modifier
+                        .widthIn(max = 320.dp)
+                        .clip(RoundedCornerShape(18.dp))
+                        .background(Color(0xEB0B0C12))
+                        .border(1.dp, moodAccent.copy(alpha = 0.35f), RoundedCornerShape(18.dp))
+                        .padding(horizontal = 10.dp, vertical = 9.dp),
+                ) {
+                    NetherFlowFxStrip(
+                        label = "MOOD",
+                        options = NetherFlowMoods.map { it.name },
+                        selected = moodName,
+                        accent = moodAccent,
+                        darkInk = darkBlockInk,
+                        onSelect = onMoodChange,
+                    )
+                    NetherFlowFxStrip(
+                        label = "EDGE",
+                        options = NetherFlowEdgeStyleNames,
+                        selected = edgeName,
+                        accent = moodAccent,
+                        darkInk = darkBlockInk,
+                        onSelect = onEdgeChange,
+                    )
+                    NetherFlowFxStrip(
+                        label = "FONT",
+                        options = NetherFlowFontPairNames,
+                        selected = fontName,
+                        accent = moodAccent,
+                        darkInk = darkBlockInk,
+                        onSelect = onFontChange,
+                    )
+                    NetherFlowFxStrip(
+                        label = "BG",
+                        options = NetherFlowBackdropNames,
+                        selected = backdropName,
+                        accent = moodAccent,
+                        darkInk = darkBlockInk,
+                        onSelect = onBackdropChange,
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun NetherFlowFxStrip(
+    label: String,
+    options: List<String>,
+    selected: String,
+    accent: Color,
+    darkInk: Color,
+    onSelect: (String) -> Unit,
+) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Text(
+            text = label,
+            style = TextStyle(
+                fontSize = 9.5.sp,
+                fontWeight = FontWeight.Black,
+                letterSpacing = 0.8.sp,
+                color = Color.White.copy(alpha = 0.52f),
+            ),
+            modifier = Modifier.widthIn(min = 34.dp),
+        )
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+            modifier = Modifier.horizontalScroll(rememberScrollState()),
+        ) {
+            options.forEach { opt ->
+                val active = opt.equals(selected, ignoreCase = true)
+                Box(
+                    modifier = Modifier
+                        .clip(CircleShape)
+                        .background(if (active) accent else Color.White.copy(alpha = 0.08f))
+                        .clickable { onSelect(opt) }
+                        .padding(horizontal = 8.dp, vertical = 3.dp),
+                ) {
+                    Text(
+                        text = opt,
+                        maxLines = 1,
+                        softWrap = false,
+                        style = TextStyle(
+                            fontSize = 10.sp,
+                            fontWeight = if (active) FontWeight.Black else FontWeight.SemiBold,
+                            color = if (active) darkInk else Color.White.copy(alpha = 0.78f),
+                        ),
+                    )
                 }
             }
         }
@@ -727,7 +924,7 @@ private fun NetherFlowPosterWord(
 }
 
 @Composable
-private fun NetherFlowTranslationCaption(
+internal fun NetherFlowTranslationCaption(
     line: YumaLyricsLine,
     textColor: Color,
     centered: Boolean = false,

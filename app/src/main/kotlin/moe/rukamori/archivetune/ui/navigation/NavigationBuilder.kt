@@ -118,7 +118,7 @@ fun NavGraphBuilder.navigationBuilder(
             ),
     ) { backStackEntry ->
         val selectedYear = backStackEntry.arguments?.getInt("year")?.takeIf { it > 0 }
-        RecapRoute(
+        moe.rukamori.archivetune.nomarecap.NomaYearInMusicScreen(
             navController = navController,
             initialYear = selectedYear,
         )

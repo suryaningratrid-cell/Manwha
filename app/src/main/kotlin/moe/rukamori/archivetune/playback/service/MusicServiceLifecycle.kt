@@ -523,17 +523,26 @@ class MusicServiceLifecycle(
             val durationSeconds = prefs[CrossfadeDurationKey] ?: 5f
             val curvePref = prefs[CrossfadeCurveTypeKey]?.let { runCatching { CrossfadeCurveType.valueOf(it) }.getOrNull() }
                 ?: CrossfadeCurveType.EQUAL_POWER
-            val djSweepPref = prefs[ moe.rukamori.archivetune.constants.CrossfadeDjFilterSweepKey ] ?: false
+            val djSweepPref = prefs[moe.rukamori.archivetune.constants.CrossfadeDjFilterSweepKey] ?: false
             CrossfadeCurveState.currentShape = when (curvePref) {
                 CrossfadeCurveType.EQUAL_POWER -> CrossfadeCurveShape.EQUAL_POWER
                 CrossfadeCurveType.SIMPMUSIC_DJ_FILTER -> CrossfadeCurveShape.SIMPMUSIC_DJ_FILTER
+                CrossfadeCurveType.AURIS_FRONT_SWEEP -> CrossfadeCurveShape.AURIS_FRONT_SWEEP
+                CrossfadeCurveType.AURIS_BASS_HANDOFF -> CrossfadeCurveShape.AURIS_BASS_HANDOFF
+                CrossfadeCurveType.AURIS_ECHO_RIDE -> CrossfadeCurveShape.AURIS_ECHO_RIDE
+                CrossfadeCurveType.AURIS_VOCAL_SEPARATION -> CrossfadeCurveShape.AURIS_VOCAL_SEPARATION
                 CrossfadeCurveType.BITCHORD_STAGED -> CrossfadeCurveShape.BITCHORD_STAGED
                 CrossfadeCurveType.S_CURVE -> CrossfadeCurveShape.S_CURVE
                 CrossfadeCurveType.EXPONENTIAL -> CrossfadeCurveShape.EXPONENTIAL
                 CrossfadeCurveType.LINEAR -> CrossfadeCurveShape.LINEAR
             }
             CrossfadeCurveState.djFilterSweepEnabled = djSweepPref || curvePref == CrossfadeCurveType.SIMPMUSIC_DJ_FILTER
+            CrossfadeCurveState.bpmMatchEnabled = prefs[moe.rukamori.archivetune.constants.CrossfadeBpmMatchKey] ?: true
+            CrossfadeCurveState.echoOutEnabled = prefs[moe.rukamori.archivetune.constants.CrossfadeEchoOutKey] ?: false
+            CrossfadeCurveState.vocalSeparationEnabled = prefs[moe.rukamori.archivetune.constants.CrossfadeVocalSeparationKey] ?: false
+            CrossfadeCurveState.automixEngineV2Enabled = prefs[moe.rukamori.archivetune.constants.AurisAutomixEngineV2Key] ?: true
             val gapless = prefs[CrossfadeGaplessKey] ?: true
+            CrossfadeCurveState.skipSameAlbumEnabled = gapless
             val automix = transitionMode == TransitionMode.AUTOMIX || (transitionMode == null && (prefs[AutomixEnabledKey] ?: false))
             val automixTransitionPreset = prefs[AutomixTransitionDurationKey] ?: "auto"
             val effectiveEnabled = enabled && togetherState is TogetherSessionState.Idle

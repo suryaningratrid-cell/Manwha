@@ -726,8 +726,14 @@ val SeekBarVisualizerEnabledKey = booleanPreferencesKey("noctyra_seekbar_visuali
 enum class MiniPlayerDesignStyle {
     NOCTYRA_CAPSULE,
     MOCHY_OUTLINE,
-    CLASSIC,
+    MOCHY_BUBBLE,
+    MOCHY_TERMINAL,
+    AETHER_LIQUID,
+    NZIK_DOCK,
+    AURIS_SLIM,
+    NOMATUNE_PALETTE,
     COMPACT_GLASS,
+    CLASSIC,
 }
 
 val MiniPlayerDesignStyleKey = stringPreferencesKey("noctyra_mini_player_design_style")
@@ -738,6 +744,10 @@ val NowPlayingAmbientSceneKey = stringPreferencesKey("noctyra_now_playing_ambien
 enum class CrossfadeCurveType {
     EQUAL_POWER,
     SIMPMUSIC_DJ_FILTER,
+    AURIS_FRONT_SWEEP,
+    AURIS_BASS_HANDOFF,
+    AURIS_ECHO_RIDE,
+    AURIS_VOCAL_SEPARATION,
     BITCHORD_STAGED,
     S_CURVE,
     EXPONENTIAL,
@@ -746,6 +756,12 @@ enum class CrossfadeCurveType {
 
 val CrossfadeCurveTypeKey = stringPreferencesKey("noctyra_crossfade_curve_type")
 val CrossfadeDjFilterSweepKey = booleanPreferencesKey("noctyra_crossfade_dj_filter_sweep")
+val CrossfadeBpmMatchKey = booleanPreferencesKey("noctyra_crossfade_bpm_match")
+val CrossfadeEchoOutKey = booleanPreferencesKey("noctyra_crossfade_echo_out")
+val CrossfadeVocalSeparationKey = booleanPreferencesKey("noctyra_crossfade_vocal_separation")
+val CrossfadeSkipSameAlbumKey = booleanPreferencesKey("noctyra_crossfade_skip_same_album")
+val AurisAutomixEngineV2Key = booleanPreferencesKey("noctyra_auris_automix_engine_v2")
+val SleepTimerSmoothFadeKey = booleanPreferencesKey("noctyra_sleep_timer_smooth_fade")
 
 val AuraCoverEnabledKey = booleanPreferencesKey("noctyra_aura_cover_enabled")
 val AuraCoverIntensityKey = floatPreferencesKey("noctyra_aura_cover_intensity")
@@ -753,6 +769,7 @@ val AuraWaveformRingEnabledKey = booleanPreferencesKey("noctyra_aura_waveform_ri
 
 val MusicVideoModeEnabledKey = booleanPreferencesKey("noctyra_music_video_mode_enabled")
 val MusicVideoMaxHeightKey = intPreferencesKey("noctyra_music_video_max_height")
+val MusicVideoUseOwnAudioKey = booleanPreferencesKey("noctyra_music_video_use_own_audio")
 
 enum class LyricsAnimationMode {
     STANDARD,
@@ -763,22 +780,52 @@ enum class LyricsAnimationMode {
 enum class AetherSubMode {
     CONSTELLATIONS,
     VERSE,
+    CONTINUOUS_LINE,
 }
 
 val AetherSubModeKey = stringPreferencesKey("noctyra_aether_sub_mode")
+val AetherShowRomanisedKey = booleanPreferencesKey("noctyra_aether_show_romanised")
 
-enum class NetherFlowSubEffect {
-    WALL,
-    TOWER,
-    LENS,
-    POP,
-    NEON_SWEEP,
-    WAVE_BOB,
-    SHATTER_SHARDS,
+enum class NetherFlowSubEffect(val label: String, val is3DShape: Boolean = false) {
+    WALL("Wall"),
+    TOWER("Tower"),
+    LENS("Lens"),
+    POP("Pop"),
+    DRIFT("Drift"),
+    CLASSIC("Classic"),
+    FISHEYE("Fisheye"),
+    FISHEYE_EMOJI("Fisheye Emoji"),
+    EMOJI_STACK("Emoji Stack"),
+    WAVE("Wave"),
+    SHATTER("Shatter"),
+    TUNNEL("Tunnel"),
+    CUBE("Cube"),
+    SPIRAL("Spiral", is3DShape = true),
+    FIREWORKS("Fireworks", is3DShape = true),
+    SWARM("Swarm", is3DShape = true),
+    BLACK_HOLE("Black Hole", is3DShape = true),
+    CYLINDER("Cylinder", is3DShape = true),
+    GLOBE("Globe", is3DShape = true),
+    HELIX("Helix", is3DShape = true),
+    DNA("DNA", is3DShape = true),
+    TORNADO("Tornado", is3DShape = true),
+    KNOT("Knot", is3DShape = true),
+    MOBIUS("Möbius", is3DShape = true),
+    RIBBON("Ribbon", is3DShape = true),
+    ORBIT("Orbit", is3DShape = true),
+    ATOM("Atom", is3DShape = true),
+    NEON_SWEEP("Neon Sweep"),
+    WAVE_BOB("Wave Bob"),
+    SHATTER_SHARDS("Shatter Shards"),
 }
 
 val LyricsAnimationModeKey = stringPreferencesKey("noctyra_lyrics_animation_mode")
 val NetherFlowSubEffectKey = stringPreferencesKey("noctyra_netherflow_sub_effect")
+val NetherFlowMoodKey = stringPreferencesKey("noctyra_netherflow_mood")
+val NetherFlowFontPairKey = stringPreferencesKey("noctyra_netherflow_font_pair")
+val NetherFlowEdgeStyleKey = stringPreferencesKey("noctyra_netherflow_edge_style")
+val NetherFlowBackdropKey = stringPreferencesKey("noctyra_netherflow_backdrop")
+val NetherFlowVocalGlowKey = floatPreferencesKey("noctyra_netherflow_vocal_glow")
 
 // Keys for customized background
 val PlayerCustomImageUriKey = stringPreferencesKey("playerCustomImageUri")

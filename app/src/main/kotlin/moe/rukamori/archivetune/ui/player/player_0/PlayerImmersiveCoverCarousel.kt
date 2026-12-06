@@ -35,9 +35,14 @@ import androidx.compose.ui.unit.dp
 import coil3.compose.rememberAsyncImagePainter
 import coil3.request.ImageRequest
 import kotlin.math.abs
+import moe.rukamori.archivetune.LocalPlayerConnection
+import moe.rukamori.archivetune.constants.MusicVideoMaxHeightKey
+import moe.rukamori.archivetune.constants.MusicVideoModeEnabledKey
 import moe.rukamori.archivetune.ui.component.LikeBurstState
 import moe.rukamori.archivetune.ui.player.player_0.buttons.PlayerAction
+import moe.rukamori.archivetune.ui.player.video.MusicVideoSurface
 import moe.rukamori.archivetune.ui.state.PlayerUiState
+import moe.rukamori.archivetune.utils.rememberPreference
 
 internal const val CoverParallax = 0.3f
 
@@ -129,7 +134,11 @@ internal fun PlayerImmersiveCoverCarousel(
             }
         }
 
-        if (isCanvasActive) {
+        val (musicVideoEnabled) = rememberPreference(MusicVideoModeEnabledKey, defaultValue = false)
+        val (musicVideoMaxHeight) = rememberPreference(MusicVideoMaxHeightKey, defaultValue = 720)
+        val playerConn = LocalPlayerConnection.current
+
+        if (isCanvasActive && !musicVideoEnabled) {
             Box(
                 modifier = Modifier
                     .fillMaxSize()
@@ -190,5 +199,30 @@ internal fun PlayerImmersiveCoverCarousel(
                     } else Modifier
                 )
         )
+
+        if (musicVideoEnabled && state.isImmersiveEnabled && state.trackUrl.isNotBlank()) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .graphicsLayer {
+                        val o = carousel.playingOffset
+                        val hideForMorph = state.isImmersiveEnabled && (coverMorphState?.isMorphActive() == true)
+                        alpha = if (abs(o) >= 1f || hideForMorph) 0f else (1f - abs(o)).coerceIn(0f, 1f) * immersiveTransitionAlpha * queueArtworkFade
+                        translationX = o * size.width
+                        clip = true
+                    }
+                    .artworkBottomFade(immersiveTransitionAlpha * queueArtworkFade),
+            ) {
+                MusicVideoSurface(
+                    primaryPlayer = playerConn?.player,
+                    enabled = true,
+                    trackId = state.trackUrl,
+                    title = state.title,
+                    artist = state.artist,
+                    maxHeight = musicVideoMaxHeight,
+                    modifier = Modifier.fillMaxSize(),
+                )
+            }
+        }
     }
 }

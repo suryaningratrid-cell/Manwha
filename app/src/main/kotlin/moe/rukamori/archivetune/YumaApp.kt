@@ -145,10 +145,11 @@ fun YumaApp(
         }
 
     val effectiveHomeBackgroundStyle =
-        if (randomHomeBackgroundOnStartup) {
-            randomStartupStyle
-        } else {
-            homeBackgroundStyle
+        when {
+            themePreset.isPureOutlineLook || themePreset.isTerminalLook || themePreset == AppThemePreset.MOCHY ->
+                if (homeBackgroundStyle == HomeBackgroundStyle.TONAL) HomeBackgroundStyle.OFF else homeBackgroundStyle
+            randomHomeBackgroundOnStartup -> randomStartupStyle
+            else -> homeBackgroundStyle
         }
 
     val homeBackgroundParallaxEnabled by

@@ -372,7 +372,6 @@ private fun FadeOptions(
         modifier = Modifier.fillMaxWidth(),
     )
 
-    // Combined SimpMusic × Auris × BitChord Crossfade Curve + 24dB/oct DJ Filter Sweep Selector
     val (curveType, onCurveTypeChange) = rememberEnumPreference(
         CrossfadeCurveTypeKey,
         defaultValue = CrossfadeCurveType.EQUAL_POWER,
@@ -381,9 +380,31 @@ private fun FadeOptions(
         moe.rukamori.archivetune.constants.CrossfadeDjFilterSweepKey,
         defaultValue = false,
     )
+    val (bpmMatch, onBpmMatchChange) = moe.rukamori.archivetune.utils.rememberPreference(
+        moe.rukamori.archivetune.constants.CrossfadeBpmMatchKey,
+        defaultValue = true,
+    )
+    val (echoOut, onEchoOutChange) = moe.rukamori.archivetune.utils.rememberPreference(
+        moe.rukamori.archivetune.constants.CrossfadeEchoOutKey,
+        defaultValue = false,
+    )
+    val (vocalSep, onVocalSepChange) = moe.rukamori.archivetune.utils.rememberPreference(
+        moe.rukamori.archivetune.constants.CrossfadeVocalSeparationKey,
+        defaultValue = false,
+    )
+    val (automixV2, onAutomixV2Change) = moe.rukamori.archivetune.utils.rememberPreference(
+        moe.rukamori.archivetune.constants.AurisAutomixEngineV2Key,
+        defaultValue = true,
+    )
+    val telemetry by CrossfadeCurveState.telemetry.collectAsState()
+
     val mappedShape = when (curveType) {
         CrossfadeCurveType.EQUAL_POWER -> CrossfadeCurveShape.EQUAL_POWER
         CrossfadeCurveType.SIMPMUSIC_DJ_FILTER -> CrossfadeCurveShape.SIMPMUSIC_DJ_FILTER
+        CrossfadeCurveType.AURIS_FRONT_SWEEP -> CrossfadeCurveShape.AURIS_FRONT_SWEEP
+        CrossfadeCurveType.AURIS_BASS_HANDOFF -> CrossfadeCurveShape.AURIS_BASS_HANDOFF
+        CrossfadeCurveType.AURIS_ECHO_RIDE -> CrossfadeCurveShape.AURIS_ECHO_RIDE
+        CrossfadeCurveType.AURIS_VOCAL_SEPARATION -> CrossfadeCurveShape.AURIS_VOCAL_SEPARATION
         CrossfadeCurveType.BITCHORD_STAGED -> CrossfadeCurveShape.BITCHORD_STAGED
         CrossfadeCurveType.S_CURVE -> CrossfadeCurveShape.S_CURVE
         CrossfadeCurveType.EXPONENTIAL -> CrossfadeCurveShape.EXPONENTIAL
@@ -392,17 +413,22 @@ private fun FadeOptions(
     SideEffect {
         CrossfadeCurveState.currentShape = mappedShape
         CrossfadeCurveState.djFilterSweepEnabled = djFilterSweep || curveType == CrossfadeCurveType.SIMPMUSIC_DJ_FILTER
+        CrossfadeCurveState.bpmMatchEnabled = bpmMatch
+        CrossfadeCurveState.echoOutEnabled = echoOut || curveType == CrossfadeCurveType.AURIS_ECHO_RIDE
+        CrossfadeCurveState.vocalSeparationEnabled = vocalSep || curveType == CrossfadeCurveType.AURIS_VOCAL_SEPARATION
+        CrossfadeCurveState.automixEngineV2Enabled = automixV2
+        CrossfadeCurveState.skipSameAlbumEnabled = gapless
     }
 
     Spacer(Modifier.height(10.dp))
     Text(
-        text = "SimpMusic × Auris × BitChord Blend Profile",
+        text = "SimpMusic × Auris × BitChord Blend Profile (10 Modes)",
         style = MaterialTheme.typography.labelLarge,
         fontWeight = FontWeight.SemiBold,
         color = MaterialTheme.colorScheme.onSurface,
     )
     Spacer(Modifier.height(8.dp))
-    val profileRows = CrossfadeCurveType.entries.chunked(3)
+    val profileRows = CrossfadeCurveType.entries.chunked(2)
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         profileRows.forEach { rowEntries ->
             Row(
@@ -413,9 +439,13 @@ private fun FadeOptions(
                     val isSelected = entry == curveType
                     val chipShape = RoundedCornerShape(12.dp)
                     val labelText = when (entry) {
-                        CrossfadeCurveType.EQUAL_POWER -> "Auris Power"
-                        CrossfadeCurveType.SIMPMUSIC_DJ_FILTER -> "Simp DJ Sweep"
-                        CrossfadeCurveType.BITCHORD_STAGED -> "BitChord Dive"
+                        CrossfadeCurveType.EQUAL_POWER -> "Auris Equal Power"
+                        CrossfadeCurveType.SIMPMUSIC_DJ_FILTER -> "SimpMusic S-Curve DJ"
+                        CrossfadeCurveType.AURIS_FRONT_SWEEP -> "Auris Front Sweep (300Hz)"
+                        CrossfadeCurveType.AURIS_BASS_HANDOFF -> "Auris Bass Handoff"
+                        CrossfadeCurveType.AURIS_ECHO_RIDE -> "Auris × Simp Echo-Out"
+                        CrossfadeCurveType.AURIS_VOCAL_SEPARATION -> "Auris Vocal Carve"
+                        CrossfadeCurveType.BITCHORD_STAGED -> "BitChord Underwater"
                         CrossfadeCurveType.S_CURVE -> stringResource(R.string.crossfade_curve_s_curve)
                         CrossfadeCurveType.EXPONENTIAL -> stringResource(R.string.crossfade_curve_exponential)
                         CrossfadeCurveType.LINEAR -> stringResource(R.string.crossfade_curve_linear)
@@ -433,7 +463,7 @@ private fun FadeOptions(
                                 },
                             )
                             .yumaClickable { onCurveTypeChange(entry) }
-                            .padding(vertical = 8.dp, horizontal = 4.dp),
+                            .padding(vertical = 8.dp, horizontal = 6.dp),
                     ) {
                         Text(
                             text = labelText,
@@ -450,82 +480,166 @@ private fun FadeOptions(
     }
 
     Spacer(Modifier.height(10.dp))
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(12.dp))
-            .background(MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.34f))
-            .yumaClickable { onDjFilterSweepChange(!djFilterSweep) }
-            .padding(horizontal = 12.dp, vertical = 10.dp),
-    ) {
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = "24 dB/oct DJ LP/HP Filter Sweep",
-                style = MaterialTheme.typography.labelLarge,
-                fontWeight = FontWeight.SemiBold,
-                color = MaterialTheme.colorScheme.onSurface,
-            )
-            Text(
-                text = "SimpMusic + Auris dual filter: outgoing LP (20kHz→900Hz) & incoming HP (420Hz→20Hz) bass handoff",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-        Spacer(Modifier.width(10.dp))
-        YumaSwitch(
-            checked = djFilterSweep || curveType == CrossfadeCurveType.SIMPMUSIC_DJ_FILTER,
-            onCheckedChange = { enabled ->
-                onDjFilterSweepChange(enabled)
-                if (!enabled && curveType == CrossfadeCurveType.SIMPMUSIC_DJ_FILTER) {
-                    onCurveTypeChange(CrossfadeCurveType.EQUAL_POWER)
-                }
-            },
-        )
-    }
-
-    Spacer(Modifier.height(10.dp))
     val primaryCurveColor = MaterialTheme.colorScheme.primary
     val outgoingCurveColor = MaterialTheme.colorScheme.tertiary
-    androidx.compose.foundation.Canvas(
+    val filterCurveColor = MaterialTheme.colorScheme.secondary
+    Column(
         modifier = Modifier
             .fillMaxWidth()
-            .height(74.dp)
             .clip(RoundedCornerShape(12.dp))
             .background(MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.36f))
             .padding(horizontal = 12.dp, vertical = 10.dp),
     ) {
-        val w = size.width
-        val h = size.height
-        val risePath = androidx.compose.ui.graphics.Path()
-        val fallPath = androidx.compose.ui.graphics.Path()
-        val samples = 48
-        for (i in 0..samples) {
-            val p = i.toFloat() / samples
-            val x = p * w
-            val yRise = h * (1f - crossfadeRise(p, mappedShape))
-            val yFall = h * (1f - crossfadeFall(p, mappedShape))
-            if (i == 0) {
-                risePath.moveTo(x, yRise)
-                fallPath.moveTo(x, yFall)
-            } else {
-                risePath.lineTo(x, yRise)
-                fallPath.lineTo(x, yFall)
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = if (telemetry.active) {
+                    "LIVE DECK MIX · ${(telemetry.progress * 100).toInt()}%"
+                } else {
+                    "Dual-Deck Gain & Filter Envelope"
+                },
+                style = MaterialTheme.typography.labelSmall,
+                fontWeight = FontWeight.Bold,
+                color = if (telemetry.active) primaryCurveColor else MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Text(
+                text = if (telemetry.active) {
+                    "LPF ${telemetry.outgoingLpfHz.toInt()}Hz · HPF ${telemetry.incomingHpfHz.toInt()}Hz · BPM ×${"%.2f".format(telemetry.outgoingSpeedRatio)}"
+                } else {
+                    "Deck A Out · Deck B In · LPF Sweep"
+                },
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+            )
+        }
+        Spacer(Modifier.height(6.dp))
+        androidx.compose.foundation.Canvas(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(78.dp),
+        ) {
+            val w = size.width
+            val h = size.height
+            val risePath = androidx.compose.ui.graphics.Path()
+            val fallPath = androidx.compose.ui.graphics.Path()
+            val lpfPath = androidx.compose.ui.graphics.Path()
+            val samples = 56
+            for (i in 0..samples) {
+                val p = i.toFloat() / samples
+                val x = p * w
+                val yRise = h * (1f - crossfadeRise(p, mappedShape))
+                val yFall = h * (1f - crossfadeFall(p, mappedShape))
+                val lpfHz = when (mappedShape) {
+                    CrossfadeCurveShape.SIMPMUSIC_DJ_FILTER ->
+                        moe.rukamori.archivetune.audiodsp.simpMusicExponentialHz(20_000f, 200f, moe.rukamori.archivetune.audiodsp.simpMusicSigmoid(p))
+                    CrossfadeCurveShape.AURIS_FRONT_SWEEP ->
+                        moe.rukamori.archivetune.audiodsp.aurisFrontSweepOutgoingLowPassHz(p)
+                    CrossfadeCurveShape.AURIS_VOCAL_SEPARATION ->
+                        moe.rukamori.archivetune.audiodsp.aurisVocalSeparationOutgoingLowPassHz(p)
+                    CrossfadeCurveShape.BITCHORD_STAGED ->
+                        moe.rukamori.archivetune.audiodsp.outgoingLowPassHz(p)
+                    else -> 20_000.0
+                }
+                val normLpf = ((kotlin.math.ln(lpfHz.coerceIn(20.0, 20_000.0)) - kotlin.math.ln(20.0)) /
+                    (kotlin.math.ln(20_000.0) - kotlin.math.ln(20.0))).toFloat().coerceIn(0f, 1f)
+                val yLpf = h * (1f - normLpf)
+                if (i == 0) {
+                    risePath.moveTo(x, yRise)
+                    fallPath.moveTo(x, yFall)
+                    lpfPath.moveTo(x, yLpf)
+                } else {
+                    risePath.lineTo(x, yRise)
+                    fallPath.lineTo(x, yFall)
+                    lpfPath.lineTo(x, yLpf)
+                }
+            }
+            drawPath(
+                path = lpfPath,
+                color = filterCurveColor.copy(alpha = 0.45f),
+                style = androidx.compose.ui.graphics.drawscope.Stroke(width = 1.6.dp.toPx()),
+            )
+            drawPath(
+                path = fallPath,
+                color = outgoingCurveColor.copy(alpha = 0.78f),
+                style = androidx.compose.ui.graphics.drawscope.Stroke(width = 2.4.dp.toPx()),
+            )
+            drawPath(
+                path = risePath,
+                color = primaryCurveColor,
+                style = androidx.compose.ui.graphics.drawscope.Stroke(width = 2.8.dp.toPx()),
+            )
+            if (telemetry.active) {
+                val playheadX = telemetry.progress.coerceIn(0f, 1f) * w
+                drawLine(
+                    color = primaryCurveColor,
+                    start = androidx.compose.ui.geometry.Offset(playheadX, 0f),
+                    end = androidx.compose.ui.geometry.Offset(playheadX, h),
+                    strokeWidth = 2.dp.toPx(),
+                )
             }
         }
-        drawPath(
-            path = fallPath,
-            color = outgoingCurveColor.copy(alpha = 0.72f),
-            style = androidx.compose.ui.graphics.drawscope.Stroke(width = 2.4.dp.toPx()),
-        )
-        drawPath(
-            path = risePath,
-            color = primaryCurveColor,
-            style = androidx.compose.ui.graphics.drawscope.Stroke(width = 2.8.dp.toPx()),
-        )
     }
 
     Spacer(Modifier.height(8.dp))
+    InlineSwitchRow(
+        title = "24 dB/oct DJ LP/HP Filter Sweep",
+        subtitle = "SimpMusic + Auris cascaded filter: outgoing LPF & incoming HPF bass handoff",
+        checked = djFilterSweep || curveType == CrossfadeCurveType.SIMPMUSIC_DJ_FILTER,
+        onCheckedChange = { enabled ->
+            onDjFilterSweepChange(enabled)
+            if (!enabled && curveType == CrossfadeCurveType.SIMPMUSIC_DJ_FILTER) {
+                onCurveTypeChange(CrossfadeCurveType.EQUAL_POWER)
+            }
+        },
+    )
+
+    Spacer(Modifier.height(6.dp))
+    InlineSwitchRow(
+        title = "SimpMusic AutoMix BPM / Pitch Ramp",
+        subtitle = "Front-loaded 35% tempo alignment (quantized 0.5% steps, octave-folded)",
+        checked = bpmMatch,
+        onCheckedChange = onBpmMatchChange,
+    )
+
+    Spacer(Modifier.height(6.dp))
+    InlineSwitchRow(
+        title = "Auris × SimpMusic Beat Echo-Out (af_aecho)",
+        subtitle = "Tempo-synced multi-tap stereo delay tail with dry-cut at 45% handoff",
+        checked = echoOut || curveType == CrossfadeCurveType.AURIS_ECHO_RIDE,
+        onCheckedChange = { enabled ->
+            onEchoOutChange(enabled)
+            if (!enabled && curveType == CrossfadeCurveType.AURIS_ECHO_RIDE) {
+                onCurveTypeChange(CrossfadeCurveType.EQUAL_POWER)
+            }
+        },
+    )
+
+    Spacer(Modifier.height(6.dp))
+    InlineSwitchRow(
+        title = "Auris Vocal-Band Separation",
+        subtitle = "Carves overlapping midrange frequencies when two vocal phrases collide",
+        checked = vocalSep || curveType == CrossfadeCurveType.AURIS_VOCAL_SEPARATION,
+        onCheckedChange = { enabled ->
+            onVocalSepChange(enabled)
+            if (!enabled && curveType == CrossfadeCurveType.AURIS_VOCAL_SEPARATION) {
+                onCurveTypeChange(CrossfadeCurveType.EQUAL_POWER)
+            }
+        },
+    )
+
+    Spacer(Modifier.height(6.dp))
+    InlineSwitchRow(
+        title = "Auris Automix Engine V2 (Vocal Gate + Beat Cue)",
+        subtitle = "Delays fade past active lead vocals & snaps cue-in to low-band drum downbeats",
+        checked = automixV2,
+        onCheckedChange = onAutomixV2Change,
+    )
+
+    Spacer(Modifier.height(6.dp))
     InlineSwitchRow(
         title = stringResource(R.string.transition_gapless_title),
         subtitle = stringResource(R.string.transition_gapless_desc),

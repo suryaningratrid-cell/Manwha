@@ -344,9 +344,28 @@ internal fun AetherLyricsView(
                 onLineLongPress = onLineLongPress,
                 modifier = Modifier.fillMaxSize(),
             )
+            AetherSubMode.CONTINUOUS_LINE -> {
+                val lineScript = remember(document) {
+                    moe.rukamori.archivetune.ui.component.lyrics.aetherline.LineScript.fromYuma(document)
+                }
+                val trackKey = remember(document) {
+                    val first = document.lines.firstOrNull()?.text.orEmpty()
+                    "${document.lines.size}:$first"
+                }
+                moe.rukamori.archivetune.ui.component.lyrics.aetherline.AetherContinuousLine(
+                    positionNow = positionMsProvider,
+                    script = lineScript,
+                    trackKey = trackKey,
+                    advancing = true,
+                    description = "Aether Continuous Line Lyrics",
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(bottom = bottomOverlayPadding),
+                )
+            }
         }
 
-        // Subtle Aether Sub-Mode Switcher (`✦ Constellations` / `¶ Verse`) at top-start
+        // Subtle Aether Sub-Mode Switcher (`✦ Sky` / `¶ Verse` / `✒ Line`) at top-start
         Row(
             horizontalArrangement = Arrangement.spacedBy(4.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -363,6 +382,7 @@ internal fun AetherLyricsView(
                 val label = when (entry) {
                     AetherSubMode.CONSTELLATIONS -> "✦ Sky"
                     AetherSubMode.VERSE -> "¶ Verse"
+                    AetherSubMode.CONTINUOUS_LINE -> "✒ Line"
                 }
                 Box(
                     modifier = Modifier

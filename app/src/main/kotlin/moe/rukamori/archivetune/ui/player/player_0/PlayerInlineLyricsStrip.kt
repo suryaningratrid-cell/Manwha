@@ -13,7 +13,13 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -21,8 +27,11 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -34,16 +43,34 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import java.util.Locale
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlin.math.roundToLong
 import moe.rukamori.archivetune.R
+import moe.rukamori.archivetune.constants.AetherSubMode
+import moe.rukamori.archivetune.constants.AetherSubModeKey
+import moe.rukamori.archivetune.constants.LyricsAnimationMode
+import moe.rukamori.archivetune.constants.LyricsAnimationModeKey
+import moe.rukamori.archivetune.constants.NetherFlowMoodKey
+import moe.rukamori.archivetune.constants.NetherFlowSubEffect
+import moe.rukamori.archivetune.constants.NetherFlowSubEffectKey
 import moe.rukamori.archivetune.lyrics.model.LyricsEntry
 import moe.rukamori.archivetune.ui.ParsedLyricsState
 import moe.rukamori.archivetune.ui.component.lyrics.LocalParsedLyrics
@@ -54,9 +81,13 @@ import moe.rukamori.archivetune.ui.component.lyrics.YumaLyricsLine
 import moe.rukamori.archivetune.ui.component.lyrics.YumaLyricsStyle
 import moe.rukamori.archivetune.ui.component.lyrics.YumaLyricsTokens
 import moe.rukamori.archivetune.ui.component.lyrics.YumaLyricsWord
+import moe.rukamori.archivetune.ui.component.lyrics.buildEffectiveWords
 import moe.rukamori.archivetune.ui.component.lyrics.insertInstrumentalBreaks
+import moe.rukamori.archivetune.ui.component.lyrics.resolveNetherFlowMood
 import moe.rukamori.archivetune.ui.theme.LocalArchiveTuneFontFamily
 import moe.rukamori.archivetune.ui.theme.yumaClickable
+import moe.rukamori.archivetune.utils.rememberEnumPreference
+import moe.rukamori.archivetune.utils.rememberPreference
 
 private val InlineLyricsSlotHeight = 30.dp
 
@@ -156,6 +187,12 @@ internal fun PlayerInlineLyricsStrip(
         )
     }
 
+    val (lyricsMode) = rememberEnumPreference(LyricsAnimationModeKey, defaultValue = LyricsAnimationMode.AETHER)
+    val (aetherSubMode) = rememberEnumPreference(AetherSubModeKey, defaultValue = AetherSubMode.CONSTELLATIONS)
+    val (netherSubEffect) = rememberEnumPreference(NetherFlowSubEffectKey, defaultValue = NetherFlowSubEffect.WALL)
+    val (netherMoodName) = rememberPreference(NetherFlowMoodKey, "Auto")
+    val autoAccent = MaterialTheme.colorScheme.primary
+
     Box(
         modifier = modifier
             .fillMaxWidth()
@@ -184,21 +221,42 @@ internal fun PlayerInlineLyricsStrip(
                     label = "InlineLyricsLine",
                     modifier = Modifier.weight(1f, fill = false),
                 ) { yumaLine ->
-                    val nextStartSec = if (parsedLyrics.isSynced) {
-                        (nextLineStartMs ?: yumaLine.endTimeMs) / 1000.0
-                    } else {
-                        60.0
+                    when (lyricsMode) {
+                        LyricsAnimationMode.NETHER_FLOW -> {
+                            InlineNetherFlowStrip(
+                                line = yumaLine,
+                                posMs = adjustedProgressMs,
+                                moodName = netherMoodName,
+                                autoAccent = autoAccent,
+                                subEffect = netherSubEffect,
+                            )
+                        }
+                        LyricsAnimationMode.AETHER -> {
+                            InlineAetherStrip(
+                                line = yumaLine,
+                                posMs = adjustedProgressMs,
+                                subMode = aetherSubMode,
+                                accent = autoAccent,
+                            )
+                        }
+                        LyricsAnimationMode.STANDARD -> {
+                            val nextStartSec = if (parsedLyrics.isSynced) {
+                                (nextLineStartMs ?: yumaLine.endTimeMs) / 1000.0
+                            } else {
+                                60.0
+                            }
+                            YumaKaraokeSingleLine(
+                                line = yumaLine,
+                                nextLineStartSec = nextStartSec,
+                                positionMsProvider = {
+                                    if (parsedLyrics.isSynced) adjustedProgressMs else 1000L
+                                },
+                                style = inlineLyricsStyle,
+                                animFrameProvider = { animFrameNanos },
+                                maxLines = 2,
+                            )
+                        }
                     }
-                    YumaKaraokeSingleLine(
-                        line = yumaLine,
-                        nextLineStartSec = nextStartSec,
-                        positionMsProvider = {
-                            if (parsedLyrics.isSynced) adjustedProgressMs else 1000L
-                        },
-                        style = inlineLyricsStyle,
-                        animFrameProvider = { animFrameNanos },
-                        maxLines = 2,
-                    )
                 }
 
                 Spacer(modifier = Modifier.width(4.dp))
@@ -208,6 +266,178 @@ internal fun PlayerInlineLyricsStrip(
                     contentDescription = null,
                     tint = Color.White.copy(alpha = 0.72f),
                     modifier = Modifier.size(18.dp),
+                )
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun InlineNetherFlowStrip(
+    line: YumaLyricsLine,
+    posMs: Long,
+    moodName: String,
+    autoAccent: Color,
+    subEffect: NetherFlowSubEffect,
+) {
+    val palette = remember(moodName, autoAccent) { resolveNetherFlowMood(moodName, autoAccent) }
+    val darkInk = Color(0xFF0A0B10)
+    if (line.isInstrumental || line.text.isBlank()) {
+        Text(
+            text = "✦ · · ·",
+            style = TextStyle(fontWeight = FontWeight.Black, fontSize = 14.sp, color = palette.a),
+        )
+        return
+    }
+    val words = remember(line) { buildEffectiveWords(line) }
+    val skewPath = remember { Path() }
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        Box(
+            modifier = Modifier
+                .clip(CircleShape)
+                .background(palette.a.copy(alpha = 0.20f))
+                .border(0.7.dp, palette.a.copy(alpha = 0.55f), CircleShape)
+                .padding(horizontal = 5.dp, vertical = 1.5.dp),
+        ) {
+            Text(
+                text = subEffect.label.uppercase(Locale.ROOT),
+                style = TextStyle(fontSize = 8.5.sp, fontWeight = FontWeight.Black, color = palette.a),
+            )
+        }
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+            verticalArrangement = Arrangement.spacedBy(2.dp),
+            maxLines = 2,
+        ) {
+            words.forEach { w ->
+                val active = posMs in w.startMs..(w.endMs + 120L)
+                val lit = posMs > w.endMs + 120L
+                val dur = (w.endMs - w.startMs).coerceAtLeast(80L)
+                val sweep = ((posMs - w.startMs).toFloat() / dur.toFloat()).coerceIn(0.28f, 1f)
+                Box(
+                    modifier = Modifier
+                        .drawBehind {
+                            if (active) {
+                                val padH = 3.dp.toPx()
+                                val skew = 3.dp.toPx()
+                                val r = -padH + (size.width + padH * 2f) * sweep
+                                skewPath.reset()
+                                skewPath.moveTo(-padH + skew, 0f)
+                                skewPath.lineTo(r + skew, 0f)
+                                skewPath.lineTo(r - skew * 0.5f, size.height)
+                                skewPath.lineTo(-padH - skew * 0.5f, size.height)
+                                skewPath.close()
+                                drawPath(skewPath, Brush.horizontalGradient(listOf(palette.a, lerp(palette.a, palette.b, 0.35f))))
+                            }
+                        }
+                        .padding(horizontal = 2.dp),
+                ) {
+                    Text(
+                        text = w.text.uppercase(Locale.ROOT),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        style = TextStyle(
+                            fontWeight = FontWeight.Black,
+                            fontSize = 14.sp,
+                            letterSpacing = (-0.4).sp,
+                            color = when {
+                                active -> darkInk
+                                lit -> palette.ink
+                                else -> palette.ink.copy(alpha = 0.44f)
+                            },
+                        ),
+                    )
+                }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun InlineAetherStrip(
+    line: YumaLyricsLine,
+    posMs: Long,
+    subMode: AetherSubMode,
+    accent: Color,
+) {
+    if (line.isInstrumental || line.text.isBlank()) {
+        Text(
+            text = "• • •",
+            style = TextStyle(fontFamily = FontFamily.Serif, fontWeight = FontWeight.Bold, fontSize = 15.sp, color = Color.White.copy(alpha = 0.6f)),
+        )
+        return
+    }
+    val words = remember(line) { buildEffectiveWords(line) }
+    val lineDur = (line.endTimeMs - line.timeMs).coerceAtLeast(400L)
+    val lineFrac = ((posMs - line.timeMs).toFloat() / lineDur.toFloat()).coerceIn(0f, 1f)
+    val badge = when (subMode) {
+        AetherSubMode.CONSTELLATIONS -> "✦"
+        AetherSubMode.VERSE -> "¶"
+        AetherSubMode.CONTINUOUS_LINE -> "✒"
+    }
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        modifier = Modifier.drawBehind {
+            if (subMode == AetherSubMode.CONTINUOUS_LINE) {
+                val endX = size.width * lineFrac
+                drawLine(
+                    color = Color.White.copy(alpha = 0.22f),
+                    start = Offset(0f, size.height - 1.dp.toPx()),
+                    end = Offset(endX, size.height - 1.dp.toPx()),
+                    strokeWidth = 3.5.dp.toPx(),
+                    cap = StrokeCap.Round,
+                )
+                drawLine(
+                    color = Color.White.copy(alpha = 0.88f),
+                    start = Offset(0f, size.height - 1.dp.toPx()),
+                    end = Offset(endX, size.height - 1.dp.toPx()),
+                    strokeWidth = 1.2.dp.toPx(),
+                    cap = StrokeCap.Round,
+                )
+                drawCircle(Color.White, radius = 2.4.dp.toPx(), center = Offset(endX, size.height - 1.dp.toPx()))
+            }
+        },
+    ) {
+        Text(
+            text = badge,
+            style = TextStyle(
+                fontFamily = FontFamily.Serif,
+                fontWeight = FontWeight.Bold,
+                fontSize = 12.sp,
+                color = lerp(Color.White, accent, 0.35f),
+            ),
+        )
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(4.5.dp),
+            verticalArrangement = Arrangement.spacedBy(2.dp),
+            maxLines = 2,
+        ) {
+            words.forEach { w ->
+                val active = posMs in w.startMs..(w.endMs + 120L)
+                val lit = posMs > w.endMs + 120L
+                Text(
+                    text = w.text,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    style = TextStyle(
+                        fontFamily = FontFamily.Serif,
+                        fontWeight = if (active || subMode == AetherSubMode.VERSE) FontWeight.ExtraBold else FontWeight.SemiBold,
+                        fontSize = 15.sp,
+                        color = when {
+                            active -> Color.White
+                            lit -> Color.White.copy(alpha = 0.86f)
+                            else -> Color.White.copy(alpha = 0.44f)
+                        },
+                    ),
+                    modifier = Modifier.graphicsLayer {
+                        translationY = if (active) -1.5f else 0f
+                    },
                 )
             }
         }

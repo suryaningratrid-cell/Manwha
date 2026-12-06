@@ -321,21 +321,32 @@ object TransitionPlanner {
             Pair(start, fade)
         }
 
-        val vocalGatedStartMs = AurisAutomixV2.refineTriggerWithVocalGate(
-            plannedTriggerMs = startAtMs,
-            contentEndMs = contentEndMs,
-            minFadeMs = minMs,
-            outgoingAnalysis = outgoingAnalysis,
-        )
+        CrossfadeCurveState.currentOutgoingBpm = (outgoingBpm ?: 0.0).toFloat()
+        CrossfadeCurveState.currentIncomingBpm = (nextBpm ?: 0.0).toFloat()
+
+        val vocalGatedStartMs = if (CrossfadeCurveState.automixEngineV2Enabled) {
+            AurisAutomixV2.refineTriggerWithVocalGate(
+                plannedTriggerMs = startAtMs,
+                contentEndMs = contentEndMs,
+                minFadeMs = minMs,
+                outgoingAnalysis = outgoingAnalysis,
+            )
+        } else {
+            startAtMs
+        }
         val adjustedFadeMs = if (vocalGatedStartMs > startAtMs) {
             (contentEndMs - vocalGatedStartMs).coerceIn(minMs.coerceAtMost(contentEndMs), fadeDurationMs)
         } else {
             fadeDurationMs
         }
-        val rescoredIncomingStartMs = AurisAutomixV2.rescoreIncomingCueMs(
-            baseIncomingCueMs = incomingStartMs,
-            incomingAnalysis = incomingAnalysis,
-        )
+        val rescoredIncomingStartMs = if (CrossfadeCurveState.automixEngineV2Enabled) {
+            AurisAutomixV2.rescoreIncomingCueMs(
+                baseIncomingCueMs = incomingStartMs,
+                incomingAnalysis = incomingAnalysis,
+            )
+        } else {
+            incomingStartMs
+        }
 
         val prepareAheadMs = maxOf(bpmAdjustedDurationMs, 7000L)
 

@@ -7,14 +7,39 @@
 package moe.rukamori.archivetune.ui.screens.settings
 
 import android.os.Build
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import moe.rukamori.archivetune.R
 import moe.rukamori.archivetune.constants.AppFontPreference
 import moe.rukamori.archivetune.constants.AppThemePreset
@@ -23,6 +48,8 @@ import moe.rukamori.archivetune.ui.component.EnumListPreference
 import moe.rukamori.archivetune.ui.component.PreferenceEntry
 import moe.rukamori.archivetune.ui.component.PreferenceGroup
 import moe.rukamori.archivetune.ui.component.SwitchPreference
+import moe.rukamori.archivetune.ui.theme.AllThemePresetDescriptors
+import moe.rukamori.archivetune.ui.theme.descriptor
 
 @Composable
 fun AppearanceThemeSection(
@@ -90,27 +117,20 @@ fun AppearanceThemeSection(
         modifier = modifier,
     ) {
         item {
+            MochyThemeStudioGallery(
+                selectedPreset = themePreset,
+                onSelectPreset = onThemePresetChange,
+            )
+        }
+
+        item {
             EnumListPreference(
                 title = { Text(stringResource(R.string.noctyra_theme_preset)) },
-                description = when (themePreset) {
-                    AppThemePreset.NOCTYRA -> stringResource(R.string.noctyra_theme_preset_noctyra_desc)
-                    AppThemePreset.MOCHY -> "Mochy frosted #131313 chrome glass, soft mochi-blush accents & 5% hairline ink"
-                    AppThemePreset.BITCHORD -> stringResource(R.string.noctyra_theme_preset_bitchord_desc)
-                    AppThemePreset.MELO -> stringResource(R.string.noctyra_theme_preset_melo_desc)
-                    AppThemePreset.DYNAMIC -> "Material You dynamic wallpaper palette & seed color"
-                },
+                description = themePreset.descriptor().subtitle,
                 icon = { Icon(painterResource(R.drawable.ic_palette), null, modifier = Modifier.size(24.dp)) },
                 selectedValue = themePreset,
                 onValueSelected = onThemePresetChange,
-                valueText = {
-                    when (it) {
-                        AppThemePreset.NOCTYRA -> stringResource(R.string.noctyra_theme_preset_noctyra)
-                        AppThemePreset.MOCHY -> "Mochy Chrome"
-                        AppThemePreset.BITCHORD -> stringResource(R.string.noctyra_theme_preset_bitchord)
-                        AppThemePreset.MELO -> stringResource(R.string.noctyra_theme_preset_melo)
-                        AppThemePreset.DYNAMIC -> "Dynamic (Material You)"
-                    }
-                },
+                valueText = { it.descriptor().title },
             )
         }
 
@@ -238,6 +258,149 @@ fun AppearanceThemeSection(
                 icon = { Icon(painterResource(R.drawable.text_fields), null, modifier = Modifier.size(24.dp)) },
                 onClick = onPickCustomFont,
             )
+        }
+    }
+}
+
+@Composable
+fun MochyThemeStudioGallery(
+    selectedPreset: AppThemePreset,
+    onSelectPreset: (AppThemePreset) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(vertical = 10.dp),
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+            Text(
+                text = "Mochy & Noctyra Theme Pack",
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.onSurface,
+            )
+            Text(
+                text = "${AllThemePresetDescriptors.size} looks",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.primary,
+            )
+        }
+        Spacer(Modifier.height(8.dp))
+        LazyRow(
+            contentPadding = PaddingValues(horizontal = 14.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            items(AllThemePresetDescriptors, key = { it.preset.name }) { desc ->
+                val isSelected = desc.preset == selectedPreset
+                val cardShape =
+                    when {
+                        desc.preset.isTerminalLook -> RoundedCornerShape(0.dp)
+                        desc.preset.isPureOutlineLook -> RoundedCornerShape(6.dp)
+                        else -> RoundedCornerShape(18.dp)
+                    }
+                Column(
+                    modifier = Modifier
+                        .width(136.dp)
+                        .clip(cardShape)
+                        .background(desc.backgroundSwatch)
+                        .border(
+                            width = if (isSelected) 2.dp else 1.dp,
+                            color = if (isSelected) desc.accentSwatch else desc.accentSwatch.copy(alpha = 0.25f),
+                            shape = cardShape,
+                        )
+                        .clickable { onSelectPreset(desc.preset) }
+                        .padding(11.dp),
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                    ) {
+                        Text(
+                            text = desc.familyBadge,
+                            fontSize = 9.sp,
+                            fontWeight = FontWeight.Bold,
+                            fontFamily = if (desc.preset.isTerminalLook) FontFamily.Monospace else FontFamily.Default,
+                            color = desc.accentSwatch,
+                        )
+                        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Box(
+                                modifier = Modifier
+                                    .size(10.dp)
+                                    .clip(if (desc.preset.isTerminalLook) RoundedCornerShape(0.dp) else CircleShape)
+                                    .background(desc.accentSwatch),
+                            )
+                            Box(
+                                modifier = Modifier
+                                    .size(10.dp)
+                                    .clip(if (desc.preset.isTerminalLook) RoundedCornerShape(0.dp) else CircleShape)
+                                    .background(desc.secondarySwatch),
+                            )
+                        }
+                    }
+                    Spacer(Modifier.height(8.dp))
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(26.dp)
+                            .clip(if (desc.preset.isTerminalLook) RoundedCornerShape(0.dp) else RoundedCornerShape(8.dp))
+                            .background(desc.surfaceSwatch)
+                            .border(
+                                width = 1.dp,
+                                color = if (desc.preset.isPureOutlineLook || desc.preset.isTerminalLook) {
+                                    desc.accentSwatch.copy(alpha = 0.65f)
+                                } else {
+                                    Color.White.copy(alpha = 0.08f)
+                                },
+                                shape = if (desc.preset.isTerminalLook) RoundedCornerShape(0.dp) else RoundedCornerShape(8.dp),
+                            )
+                            .padding(horizontal = 7.dp),
+                        contentAlignment = Alignment.CenterStart,
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(8.dp)
+                                    .clip(if (desc.preset.isTerminalLook) RoundedCornerShape(0.dp) else CircleShape)
+                                    .background(desc.accentSwatch),
+                            )
+                            Box(
+                                modifier = Modifier
+                                    .width(46.dp)
+                                    .height(4.dp)
+                                    .background(desc.accentSwatch.copy(alpha = 0.72f)),
+                            )
+                        }
+                    }
+                    Spacer(Modifier.height(8.dp))
+                    Text(
+                        text = desc.title,
+                        style = MaterialTheme.typography.labelMedium,
+                        fontFamily = if (desc.preset.isTerminalLook) FontFamily.Monospace else FontFamily.Default,
+                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                        color = Color(0xFFF5F5F7),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Text(
+                        text = if (isSelected) "Active" else "Tap to apply",
+                        fontSize = 10.sp,
+                        fontFamily = if (desc.preset.isTerminalLook) FontFamily.Monospace else FontFamily.Default,
+                        color = if (isSelected) desc.accentSwatch else Color(0xFF9CA3AF),
+                        maxLines = 1,
+                    )
+                }
+            }
         }
     }
 }
