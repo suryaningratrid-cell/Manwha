@@ -1,0 +1,39 @@
+name: ZYX Android debug build
+
+on:
+  push:
+    branches: ['arena/ccdff558-manwha']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Create 10 GiB swap
+        run: |
+          sudo fallocate -l 10G /swapfile-zyx
+          sudo chmod 600 /swapfile-zyx
+          sudo mkswap /swapfile-zyx
+          sudo swapon /swapfile-zyx
+          free -h
+      - name: Build universal mobile debug APK
+        run: |
+          chmod +x gradlew
+          ./gradlew --no-daemon --console=plain --max-workers=2 assembleGmsMobileUniversalDebug
+      - name: Upload debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: zyx-mobile-universal-debug
+          path: app/build/outputs/apk/gms/mobile/universal/debug/*.apk
+          if-no-files-found: error
