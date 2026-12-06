@@ -69,7 +69,7 @@ fun AuraCoverEffect(
         val cx = size.width * 0.5f
         val cy = size.height * 0.5f
         val minDim = min(size.width, size.height)
-        if (minDim <= 0f) return
+        if (minDim <= 0f) return@Canvas
 
         val clampedIntensity = intensity.coerceIn(0.1f, 1.5f)
         val pulseScale = 1f + bass * 0.18f + rms * 0.08f
