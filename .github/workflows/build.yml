@@ -34,21 +34,49 @@ jobs:
           set -euo pipefail
           exec > "$RUNNER_TEMP/sdk_install.log" 2>&1
           echo "JAVA_HOME=$JAVA_HOME"
-          which java && java -version
-          echo "PATH=$PATH"
+          java -version
           SDK="$ANDROID_HOME"
           mkdir -p "$SDK/cmdline-tools"
-          CMDLINE=$(curl -fsSL https://dl.google.com/android/repository/repository2-3.xml \
-            | grep -o 'commandlinetools-linux-[0-9]*_latest.zip' | head -1 || true)
-          [ -n "$CMDLINE" ] || CMDLINE="commandlinetools-linux-17093898_latest.zip"
-          echo "Resolved cmdline-tools archive: $CMDLINE"
-          curl -fsSL -o cmdline-tools.zip "https://dl.google.com/android/repository/$CMDLINE"
-          ls -la cmdline-tools.zip
-          unzip -q cmdline-tools.zip -d "$SDK/cmdline-tools"
-          mv "$SDK/cmdline-tools/cmdline-tools" "$SDK/cmdline-tools/latest"
+
+          # cmdline-tools >= 23.0 replaced sdkmanager with the interactive "Android CLI"
+          # (Terms-of-Service prompt) which cannot run non-interactively in CI.
+          # Pin a CLASSIC sdkmanager (cmdline-tools <= 12.0) by trying known archive
+          # build numbers and selecting the first whose `sdkmanager --version` prints a
+          # plain version number (e.g. "12.0") rather than the TOS banner.
+          INSTALLED=""
+          for V in 11076708 10406996 9862592 9123335 8512546 7583922 6200805; do
+            URL="https://dl.google.com/android/repository/commandlinetools-linux-${V}_latest.zip"
+            echo "Trying $URL"
+            if curl -fsSL -o /tmp/ct.zip "$URL"; then
+              rm -rf /tmp/ct-test && mkdir -p /tmp/ct-test
+              unzip -q /tmp/ct.zip -d /tmp/ct-test
+              BIN=$(find /tmp/ct-test -name sdkmanager -type f | head -1)
+              if [ -n "$BIN" ]; then
+                VER="$("$BIN" --version 2>&1 | head -1)"
+                echo "  sdkmanager --version => $VER"
+                if printf '%s' "$VER" | grep -qE '^[0-9]'; then
+                  echo "  classic sdkmanager detected"
+                  rm -rf "$SDK/cmdline-tools/latest"
+                  mv /tmp/ct-test/cmdline-tools "$SDK/cmdline-tools/latest"
+                  INSTALLED="$V"
+                  break
+                else
+                  echo "  new Android CLI wrapper detected; skipping"
+                fi
+              fi
+            else
+              echo "  download failed"
+            fi
+          done
+          if [ -z "$INSTALLED" ]; then
+            echo "ERROR: could not obtain a classic sdkmanager"
+            exit 1
+          fi
+          echo "Using classic cmdline-tools build $INSTALLED"
+
           export PATH="$SDK/cmdline-tools/latest/bin:$PATH"
-          sdkmanager --version
-          yes | sdkmanager --sdk_root="$SDK" --licenses
+          # Accept all SDK licenses (finite input avoids SIGPIPE under pipefail).
+          printf 'y\n%.0s' $(seq 1 80) | sdkmanager --sdk_root="$SDK" --licenses || true
           sdkmanager --sdk_root="$SDK" \
             "platform-tools" \
             "platforms;android-37" \
