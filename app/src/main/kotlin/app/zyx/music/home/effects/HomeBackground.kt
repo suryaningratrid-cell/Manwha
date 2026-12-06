@@ -2,6 +2,7 @@ package app.zyx.music.home.effects
 
 import android.util.Log
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.material3.MaterialTheme
@@ -30,6 +31,21 @@ fun ScreenBackground(modifier: Modifier = Modifier, isVisible: Boolean = true) {
     val homeBackground = LocalHomeBackgroundStyle.current
 
     if (homeBackground.style == HomeBackgroundStyle.OFF || !isVisible) {
+        return
+    }
+
+    // ZYX: when "Show on Home" is enabled in ZYX Studio, the animated ambient engine replaces the
+    // static Yuma background presets on the Home tab.
+    if (app.zyx.music.zyx.rememberZyxAmbientOnHome()) {
+        val palette = app.zyx.music.zyx.rememberZyxHomePalette()
+        val settings = app.zyx.music.zyx.rememberZyxAmbientSettings()
+        app.zyx.music.zyx.background.ZyxAmbientHost(
+            settings = settings,
+            palette = palette,
+            energy = 0f,
+            paused = false,
+            modifier = modifier.fillMaxSize(),
+        )
         return
     }
 

@@ -37,6 +37,23 @@ fun rememberZyxStagePalette(state: PlayerUiState): ZyxAmbientPalette {
     }
 }
 
+/**
+ * Palette for the Home tab: follows the active theme colours (the scheme is already derived from
+ * the artwork palette when dynamic colour is on), so Home matches the rest of the app.
+ */
+@Composable
+fun rememberZyxHomePalette(): ZyxAmbientPalette {
+    val scheme = androidx.compose.material3.MaterialTheme.colorScheme
+    return remember(scheme.primary, scheme.tertiary, scheme.surface) {
+        ZyxAmbientPalette(
+            deep = scheme.surface,
+            mid = scheme.surfaceContainer,
+            accent = scheme.primary,
+            highlight = scheme.tertiary,
+        )
+    }
+}
+
 internal fun Color.lighten(k: Float): Color = Color(
     red = (red + (1f - red) * k).coerceIn(0f, 1f),
     green = (green + (1f - green) * k).coerceIn(0f, 1f),
