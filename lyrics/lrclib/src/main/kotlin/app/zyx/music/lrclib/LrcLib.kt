@@ -6,6 +6,8 @@
 
 package app.zyx.music.lrclib
 
+import app.zyx.music.core.common.math.levenshteinDistance
+
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
 import io.ktor.client.engine.cio.CIO
@@ -160,11 +162,6 @@ object LrcLib {
             }
         }
     }
-
-    private fun levenshteinDistance(
-        str1: String,
-        str2: String,
-    ): Int = app.zyx.music.core.common.math.levenshteinDistance(str1, str2)
 
     suspend fun lyrics(
         artist: String,

@@ -66,12 +66,14 @@ jobs:
           set -uo pipefail
           TASK="assemble${{ matrix.distributionName }}Mobile${{ matrix.abiName }}Release"
           echo "Running ./gradlew $TASK"
+          set +e
           ./gradlew "$TASK" --no-daemon --stacktrace --console=plain > build.log 2>&1
           CODE=$?
+          set -e
           echo "code=$CODE" >> "$GITHUB_OUTPUT"
-          if [ $CODE -ne 0 ]; then
+          if [ "$CODE" -ne 0 ]; then
             echo "Build failed with code $CODE (log attached as artifact + commit comment)"
-            grep -E "^e: |e: file|error: |FAILURE:" build.log | head -60 || true
+            grep -E "^e: |e: file|FAILURE:" build.log | head -60 || true
           fi
           exit 0
         env:

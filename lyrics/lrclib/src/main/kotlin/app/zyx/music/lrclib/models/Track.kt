@@ -6,6 +6,8 @@
 
 package app.zyx.music.lrclib.models
 
+import app.zyx.music.core.common.math.levenshteinDistance
+
 import kotlinx.serialization.Serializable
 import kotlin.math.abs
 
@@ -110,8 +112,3 @@ private fun calculateSimilarity(
 
     return maxOf(containsScore, distanceScore)
 }
-
-private fun levenshteinDistance(
-    str1: String,
-    str2: String,
-): Int = app.zyx.music.core.common.math.levenshteinDistance(str1, str2)
