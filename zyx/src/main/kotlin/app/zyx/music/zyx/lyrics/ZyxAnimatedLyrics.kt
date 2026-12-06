@@ -448,7 +448,7 @@ private fun DrawScope.drawLettersLine(
         for (li in 0 until len) {
             val lit = (positionSec >= word.startSec + (word.endSec - word.startSec) * li / len)
             val bob = if (wave) {
-                sin((positionSec * 3.4 + letterIndex * 0.42) * Math.PI) * fontPx * 0.05f
+                sin(((positionSec * 3.4 + letterIndex * 0.42) * Math.PI).toFloat()) * fontPx * 0.05f
             } else 0f
             drawWordText(
                 textMeasurer = textMeasurer,
@@ -716,12 +716,14 @@ private fun DrawScope.drawLensLine(
             rotate(min(d, 3) * -7f * if (wi < active) -1f else 1f, Offset.Zero)
             translate(-(x + widths[wi] / 2f), -anchorY)
         }) {
-            drawText(
+            drawWordText(
                 textMeasurer = textMeasurer,
                 text = word.text,
-                style = wordStyle(fontPx, style),
-                topLeft = Offset(x, centerY - fontPx * 0.55f),
+                fontPx = fontPx,
+                style = style,
                 color = if (d == 0) style.textColor else style.textColor.copy(alpha = alpha),
+                x = x,
+                baselineY = centerY - fontPx * 0.55f + fontPx * 0.85f,
             )
         }
         x += widths[wi] * (if (d == 0) 1.5f else 1f) * 0.96f + gap

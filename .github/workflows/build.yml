@@ -97,7 +97,10 @@ jobs:
           {
             echo '```'
             echo "gradlew exit: ${{ steps.build.outputs.code }}"
-            grep -nE "^e: |^w: .*error|e: file|error:|FAILURE:|Execution failed for task|Caused by:" build.log | head -80 || true
+            # Grab each compiler diagnostic together with its following detail lines
+            grep -nE -A12 "^e: file:///" build.log | head -160 || true
+            echo '--- failures ---'
+            grep -nE "FAILURE:|Execution failed for task|^e: " build.log | head -40 || true
             echo '--- tail ---'
             tail -25 build.log
             echo '```'
