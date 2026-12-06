@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build:
@@ -29,17 +29,21 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
 
       - name: Install Android SDK, NDK and CMake
+        id: install-sdk
         run: |
           set -euo pipefail
-          exec > >(tee -a "$RUNNER_TEMP/sdk_install.log") 2>&1
+          exec > "$RUNNER_TEMP/sdk_install.log" 2>&1
+          echo "JAVA_HOME=$JAVA_HOME"
+          which java && java -version
+          echo "PATH=$PATH"
           SDK="$ANDROID_HOME"
           mkdir -p "$SDK/cmdline-tools"
-          # Resolve the current command-line tools archive from Google's repository manifest.
           CMDLINE=$(curl -fsSL https://dl.google.com/android/repository/repository2-3.xml \
             | grep -o 'commandlinetools-linux-[0-9]*_latest.zip' | head -1 || true)
           [ -n "$CMDLINE" ] || CMDLINE="commandlinetools-linux-17093898_latest.zip"
           echo "Resolved cmdline-tools archive: $CMDLINE"
           curl -fsSL -o cmdline-tools.zip "https://dl.google.com/android/repository/$CMDLINE"
+          ls -la cmdline-tools.zip
           unzip -q cmdline-tools.zip -d "$SDK/cmdline-tools"
           mv "$SDK/cmdline-tools/cmdline-tools" "$SDK/cmdline-tools/latest"
           export PATH="$SDK/cmdline-tools/latest/bin:$PATH"
@@ -54,14 +58,21 @@ jobs:
             "cmake;3.22.1"
           echo "$SDK/cmdline-tools/latest/bin" >> "$GITHUB_PATH"
           echo "ANDROID_HOME=$SDK" >> "$GITHUB_ENV"
+          echo "SDK INSTALL OK"
 
-      - name: Upload SDK install log on failure
-        if: failure()
-        uses: actions/upload-artifact@v4
-        with:
-          name: sdk-install-log
-          path: ${{ runner.temp }}/sdk_install.log
-          if-no-files-found: ignore
+      - name: Report SDK install error
+        if: failure() && steps.install-sdk.conclusion == 'failure'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -e
+          LOG="${{ runner.temp }}/sdk_install.log"
+          if [ -s "$LOG" ]; then
+            jq -Rs '{body: ("### ZYX CI SDK install log\n\n```\n" + . + "\n```")}' "$LOG" > /tmp/payload.json
+            gh api -X POST "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/comments" --input /tmp/payload.json
+          else
+            echo "No SDK log captured"
+          fi
 
       - name: Grant execute permission for gradlew
         run: chmod +x gradlew
