@@ -53,6 +53,7 @@ import app.zyx.music.zyx.settings.ZyxLyricsAnimatedEnabledKey
 import app.zyx.music.zyx.settings.ZyxLyricsAnimationKey
 import app.zyx.music.zyx.settings.ZyxLyricsFontSizeKey
 import app.zyx.music.zyx.settings.ZyxLyricsTimingModeKey
+import app.zyx.music.zyx.settings.ZyxMiniPlayerEnabledKey
 import app.zyx.music.zyx.settings.ZyxThemePackKey
 import app.zyx.music.zyx.settings.ZyxNzikEnabledKey
 import app.zyx.music.zyx.settings.ZyxNzikStyleKey
@@ -93,6 +94,7 @@ fun ZyxSettingsScreen(navController: NavController) {
             VisualizerSection()
             ThemeSection()
             AuraSection()
+            MiniPlayerSection()
             WrappedSection()
             PreferenceGroup(title = "Credits") {
                 item {
@@ -325,12 +327,10 @@ private fun AuraSection() {
 }
 
 @Composable
-private fun WrappedSection() {
-    val (enabled, onEnabled) = rememberPreference(ZyxWrappedEnabledKey, true)
-    val (look, onLook) = rememberEnumPreference(ZyxWrappedStyleKey, ZyxWrappedLook.Classic)
+private fun MiniPlayerSection() {
+    val (enabled, onEnabled) = rememberPreference(ZyxMiniPlayerEnabledKey, true)
     PreferenceGroup(title = "Mini player") {
         item {
-            val (enabled, onEnabled) = rememberPreference(app.zyx.music.zyx.settings.ZyxMiniPlayerEnabledKey, true)
             SwitchPreference(
                 title = { Text("ZYX capsule mini player") },
                 description = "Glass capsule with swipe-to-skip; turn off for Yuma's original bar.",
@@ -340,7 +340,12 @@ private fun WrappedSection() {
             )
         }
     }
+}
 
+@Composable
+private fun WrappedSection() {
+    val (enabled, onEnabled) = rememberPreference(ZyxWrappedEnabledKey, true)
+    val (look, onLook) = rememberEnumPreference(ZyxWrappedStyleKey, ZyxWrappedLook.Classic)
     PreferenceGroup(title = "Wrapped") {
         item {
             SwitchPreference(
