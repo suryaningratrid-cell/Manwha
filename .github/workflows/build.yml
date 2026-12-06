@@ -31,7 +31,7 @@ jobs:
       - name: Install Android SDK, NDK and CMake
         id: install-sdk
         run: |
-          set -euo pipefail
+          set -euxo pipefail
           exec > "$RUNNER_TEMP/sdk_install.log" 2>&1
           echo "JAVA_HOME=$JAVA_HOME"
           java -version
@@ -47,13 +47,15 @@ jobs:
           for V in 11076708 10406996 9862592 9123335 8512546 7583922 6200805; do
             URL="https://dl.google.com/android/repository/commandlinetools-linux-${V}_latest.zip"
             echo "Trying $URL"
-            if curl -fsSL -o /tmp/ct.zip "$URL"; then
+            if curl -fsSL --max-time 180 -o /tmp/ct.zip "$URL"; then
+              echo "  downloaded $(wc -c < /tmp/ct.zip) bytes"
               rm -rf /tmp/ct-test && mkdir -p /tmp/ct-test
               unzip -q /tmp/ct.zip -d /tmp/ct-test
               BIN=$(find /tmp/ct-test -name sdkmanager -type f | head -1)
+              echo "  sdkmanager bin: $BIN"
               if [ -n "$BIN" ]; then
-                VER="$("$BIN" --version 2>&1 | head -1)"
-                echo "  sdkmanager --version => $VER"
+                VER="$(timeout 30 "$BIN" --version 2>&1 | head -1)"
+                echo "  sdkmanager --version => '$VER'"
                 if printf '%s' "$VER" | grep -qE '^[0-9]'; then
                   echo "  classic sdkmanager detected"
                   rm -rf "$SDK/cmdline-tools/latest"
@@ -63,9 +65,11 @@ jobs:
                 else
                   echo "  new Android CLI wrapper detected; skipping"
                 fi
+              else
+                echo "  no sdkmanager binary found in archive"
               fi
             else
-              echo "  download failed"
+              echo "  download failed (curl exit $?)"
             fi
           done
           if [ -z "$INSTALLED" ]; then
