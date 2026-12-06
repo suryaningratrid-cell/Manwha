@@ -1,0 +1,177 @@
+name: Build APKs
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - 'arena/d168d847-manwha'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: zyx-build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build (${{ matrix.distribution }}-${{ matrix.abi }})
+    if: github.actor != 'dependabot[bot]' && github.actor != 'renovate[bot]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - distribution: gms
+            distributionName: Gms
+            abi: universal
+            abiName: Universal
+          - distribution: foss
+            distributionName: Foss
+            abi: universal
+            abiName: Universal
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: true
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          java-version: '21'
+          distribution: 'temurin'
+
+      - name: Add swap space
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo swapoff -a || true
+          sudo fallocate -l 10G /mnt/swapfile || sudo dd if=/dev/zero of=/mnt/swapfile bs=1M count=10240
+          sudo chmod 600 /mnt/swapfile
+          sudo mkswap /mnt/swapfile
+          sudo swapon /mnt/swapfile
+          free -h
+
+      - name: Set Up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Grant execute permission for gradlew
+        run: chmod +x gradlew
+
+      - name: Build Release APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          TASK="assemble${{ matrix.distributionName }}Mobile${{ matrix.abiName }}Release"
+          echo "Running ./gradlew $TASK"
+          ./gradlew "$TASK" --no-daemon --stacktrace 2>&1 | tee build.log
+        env:
+          PULL_REQUEST: 'false'
+          GITHUB_EVENT_NAME: ${{ github.event_name }}
+          LASTFM_API_KEY: ${{ secrets.LASTFM_API_KEY }}
+          LASTFM_SECRET: ${{ secrets.LASTFM_SECRET }}
+          TOGETHER_BEARER_TOKEN: ${{ secrets.TOGETHER_BEARER_TOKEN }}
+          CANVAS_BEARER_TOKEN: ${{ secrets.CANVAS_BEARER_TOKEN }}
+          EXTRACTOR_BEARER: ${{ secrets.EXTRACTOR_BEARER }}
+
+      - name: Collect APK
+        if: always()
+        shell: bash
+        run: |
+          mkdir -p out
+          find app/build/outputs/apk -type f -name "*.apk" -exec cp {} out/ \; || true
+          ls -la out || true
+
+      - name: Upload APK
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: zyx-${{ matrix.distribution }}-${{ matrix.abi }}
+          path: out/*.apk
+          if-no-files-found: warn
+          retention-days: 30
+
+      - name: Upload build log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-log-${{ matrix.distribution }}-${{ matrix.abi }}
+          path: build.log
+          if-no-files-found: ignore
+          retention-days: 7
+
+  build_debug:
+    if: github.actor != 'dependabot[bot]' && github.actor != 'renovate[bot]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: true
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          java-version: '21'
+          distribution: 'temurin'
+
+      - name: Add swap space
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo swapoff -a || true
+          sudo fallocate -l 10G /mnt/swapfile || sudo dd if=/dev/zero of=/mnt/swapfile bs=1M count=10240
+          sudo chmod 600 /mnt/swapfile
+          sudo mkswap /mnt/swapfile
+          sudo swapon /mnt/swapfile
+          free -h
+
+      - name: Set Up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Grant execute permission for gradlew
+        run: chmod +x gradlew
+
+      - name: Build Debug APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          ./gradlew assembleGmsMobileUniversalDebug --no-daemon --stacktrace 2>&1 | tee build-debug.log
+        env:
+          PULL_REQUEST: 'false'
+          GITHUB_EVENT_NAME: ${{ github.event_name }}
+          LASTFM_API_KEY: ${{ secrets.LASTFM_API_KEY }}
+          LASTFM_SECRET: ${{ secrets.LASTFM_SECRET }}
+          TOGETHER_BEARER_TOKEN: ${{ secrets.TOGETHER_BEARER_TOKEN }}
+          CANVAS_BEARER_TOKEN: ${{ secrets.CANVAS_BEARER_TOKEN }}
+          EXTRACTOR_BEARER: ${{ secrets.EXTRACTOR_BEARER }}
+
+      - name: Collect debug APK
+        if: always()
+        shell: bash
+        run: |
+          mkdir -p out
+          find app/build/outputs/apk -type f -name "*debug*.apk" -exec cp {} out/ \; || true
+          ls -la out || true
+
+      - name: Upload debug APK
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: zyx-debug
+          path: out/*.apk
+          if-no-files-found: warn
+          retention-days: 30
+
+      - name: Upload debug build log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-log-debug
+          path: build-debug.log
+          if-no-files-found: ignore
+          retention-days: 7
