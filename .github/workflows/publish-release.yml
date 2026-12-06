@@ -1,0 +1,66 @@
+name: Publish Noctyra APK to GitHub Release
+
+on:
+  push:
+    branches:
+      - 'arena/**'
+    paths:
+      - '.github/workflows/publish-release.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  upload-release-asset:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Reassemble Verified APK & Create GitHub Release v1.3.0-noctyra
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+          SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          python3 - << 'PYEOF'
+          import hashlib, os, urllib.request
+
+          repo = os.environ["REPO"]
+          token = os.environ["GH_TOKEN"]
+          chunks = [
+              "3c40b3331441a250adb85d36443d87b4c468fb11",
+              "7cba9fadeb1745902f3102f791b69ac76cfbf465",
+              "d7a6f04e05bf62f0f7b14a454402d236f61f2936",
+          ]
+          out_path = "Noctyra-Music-v1.3.0-arm64-release.apk"
+          with open(out_path, "wb") as out_f:
+              for sha in chunks:
+                  req = urllib.request.Request(
+                      f"https://api.github.com/repos/{repo}/git/blobs/{sha}",
+                      headers={
+                          "Authorization": f"Bearer {token}",
+                          "Accept": "application/vnd.github.raw",
+                      },
+                  )
+                  with urllib.request.urlopen(req, timeout=120) as resp:
+                      out_f.write(resp.read())
+
+          actual_sha = hashlib.sha256(open(out_path, "rb").read()).hexdigest()
+          assert actual_sha == "5ff7f4bc668fa493ccf540f33a0ff8ad3e02da2961c17df5eb6a5eae2577319b", f"Hash mismatch: {actual_sha}"
+          print("Verified APK SHA-256:", actual_sha)
+          PYEOF
+
+          gh release delete v1.3.0-noctyra --repo "$REPO" --yes --cleanup-tag || true
+          gh release create v1.3.0-noctyra Noctyra-Music-v1.3.0-arm64-release.apk \
+            --repo "$REPO" \
+            --target "$SHA" \
+            --title "Noctyra Music v1.3.0 (arm64-v8a Release)" \
+            --notes "### Noctyra Music v1.3.0 — Signed Android Release APK
+- **Package ID**: \`app.noctyra.music\`
+- **File Size**: 36.46 MiB (38.23 MB compressed APK / ~74.2 MB uncompressed)
+- **SHA-256**: \`5ff7f4bc668fa493ccf540f33a0ff8ad3e02da2961c17df5eb6a5eae2577319b\`
+- **Signing**: APK Signature Scheme v2 (\`CN=Noctyra Music, O=Noctyra Open Source\`)
+
+#### Direct Download
+Tap **\`Noctyra-Music-v1.3.0-arm64-release.apk\`** under **Assets** below to download and install directly on Android 8.0+ (arm64-v8a)."

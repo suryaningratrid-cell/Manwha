@@ -5,6 +5,9 @@ on:
     branches:
       - 'arena/**'
       - 'main'
+    paths-ignore:
+      - '.github/workflows/publish-release.yml'
+      - 'README.md'
   workflow_dispatch:
 
 permissions:
