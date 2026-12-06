@@ -49,6 +49,16 @@ jobs:
           actual_sha = hashlib.sha256(open(out_path, "rb").read()).hexdigest()
           assert actual_sha == "5ff7f4bc668fa493ccf540f33a0ff8ad3e02da2961c17df5eb6a5eae2577319b", f"Hash mismatch: {actual_sha}"
           print("Verified APK SHA-256:", actual_sha)
+
+          with open("release_notes.md", "w", encoding="utf-8") as nf:
+              nf.write(
+                  "### Noctyra Music v1.3.0 — Signed Android Release APK\n"
+                  "- **Package ID**: `app.noctyra.music`\n"
+                  "- **File Size**: 36.46 MiB (38.23 MB compressed APK / ~74.2 MB uncompressed)\n"
+                  "- **SHA-256**: `5ff7f4bc668fa493ccf540f33a0ff8ad3e02da2961c17df5eb6a5eae2577319b`\n"
+                  "- **Signing**: APK Signature Scheme v2 (`CN=Noctyra Music, O=Noctyra Open Source`)\n\n"
+                  "Tap **`Noctyra-Music-v1.3.0-arm64-release.apk`** under **Assets** below to download and install directly on Android 8.0+ (arm64-v8a).\n"
+              )
           PYEOF
 
           gh release delete v1.3.0-noctyra --repo "$REPO" --yes --cleanup-tag || true
@@ -56,11 +66,4 @@ jobs:
             --repo "$REPO" \
             --target "$SHA" \
             --title "Noctyra Music v1.3.0 (arm64-v8a Release)" \
-            --notes "### Noctyra Music v1.3.0 — Signed Android Release APK
-- **Package ID**: \`app.noctyra.music\`
-- **File Size**: 36.46 MiB (38.23 MB compressed APK / ~74.2 MB uncompressed)
-- **SHA-256**: \`5ff7f4bc668fa493ccf540f33a0ff8ad3e02da2961c17df5eb6a5eae2577319b\`
-- **Signing**: APK Signature Scheme v2 (\`CN=Noctyra Music, O=Noctyra Open Source\`)
-
-#### Direct Download
-Tap **\`Noctyra-Music-v1.3.0-arm64-release.apk\`** under **Assets** below to download and install directly on Android 8.0+ (arm64-v8a)."
+            --notes-file release_notes.md
