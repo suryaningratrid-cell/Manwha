@@ -19,6 +19,7 @@ import app.zyx.music.zyx.miniplayer.ZyxMiniPlayer
 import app.zyx.music.zyx.miniplayer.ZyxMiniPlayerState
 import coil3.compose.AsyncImage
 import coil3.request.ImageRequest
+import coil3.request.allowHardware
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.ui.layout.ContentScale
 import kotlinx.coroutines.flow.StateFlow
@@ -62,8 +63,17 @@ fun ZyxMiniPlayerHost(
                 null
             } else {
                 {
+                    val request = remember(art) {
+                        ImageRequest.Builder(context)
+                            .data(art)
+                            .size(96)
+                            .allowHardware(true)
+                            .memoryCacheKey("mini:$art")
+                            .diskCacheKey("mini:$art")
+                            .build()
+                    }
                     AsyncImage(
-                        model = ImageRequest.Builder(context).data(art).crossfade(true).build(),
+                        model = request,
                         contentDescription = null,
                         contentScale = ContentScale.Crop,
                         modifier = Modifier.fillMaxSize(),
