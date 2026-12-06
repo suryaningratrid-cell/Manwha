@@ -1,0 +1,75 @@
+name: ZYX Build APK
+
+on:
+  push:
+    branches: [arena/c75391de-manwha]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build ZYX APK (universal)
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    env:
+      ANDROID_HOME: ${{ github.workspace }}/android-sdk
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v5
+        with:
+          java-version: "21"
+          distribution: "temurin"
+
+      - name: Install Android SDK, NDK and CMake
+        run: |
+          set -euo pipefail
+          SDK="$ANDROID_HOME"
+          mkdir -p "$SDK/cmdline-tools"
+          curl -fsSL -o cmdline-tools.zip https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip
+          unzip -q cmdline-tools.zip -d "$SDK/cmdline-tools"
+          mv "$SDK/cmdline-tools/cmdline-tools" "$SDK/cmdline-tools/latest"
+          yes | "$SDK/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$SDK" --licenses
+          "$SDK/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$SDK" \
+            "platform-tools" \
+            "platforms;android-37" \
+            "build-tools;37.0.0" \
+            "build-tools;35.0.0" \
+            "ndk;27.0.12077973" \
+            "cmake;3.22.1"
+          echo "$SDK/cmdline-tools/latest/bin" >> "$GITHUB_PATH"
+
+      - name: Grant execute permission for gradlew
+        run: chmod +x gradlew
+
+      - name: Build Debug APK (universal, installable)
+        run: |
+          set -euo pipefail
+          ./gradlew assembleGmsMobileUniversalDebug --no-daemon \
+            -Dorg.gradle.jvmargs=-Xmx3072m -Dkotlin.daemon.jvmargs=-Xmx2048m
+
+      - name: Upload Debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: zyx-debug-universal
+          path: app/build/outputs/apk/**/debug/*.apk
+          if-no-files-found: warn
+
+      - name: Build Release APK (universal, unsigned)
+        continue-on-error: true
+        run: |
+          set -euo pipefail
+          ./gradlew assembleGmsMobileUniversalRelease --no-daemon \
+            -Dorg.gradle.jvmargs=-Xmx3072m -Dkotlin.daemon.jvmargs=-Xmx2048m
+
+      - name: Upload Release APK (unsigned)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: zyx-release-universal-unsigned
+          path: app/build/outputs/apk/**/release/*-unsigned.apk
+          if-no-files-found: ignore

@@ -1,0 +1,41 @@
+ZYX Music Player
+Copyright (C) 2026 ZYX contributors
+This program is free software: you can redistribute it and/or modify it under the terms of the
+GNU General Public License version 3 as published by the Free Software Foundation.
+
+ZYX is a fork of Yuma Player and integrates code, concepts, and design from the following
+open-source projects. All are distributed under copyleft licenses (GPL-3.0 or compatible).
+ZYX is offered under GPL-3.0; each upstream project retains its own copyright and license.
+
+Upstream projects and their roles in ZYX:
+
+- Yuma Player (MuwMx/YumaPlayer) - base application, playback engine, Media3/ExoPlayer pipeline,
+  design system (YDS), crossfade (DualPlayerEngine), synced lyrics, playback history.
+  License: GPL-3.0. https://github.com/MuwMx/YumaPlayer
+
+- N-Zik (N-Zik-Group/N-Zik) - audio visualizer concept (Compose Multiplatform).
+  License: GPL-3.0. https://github.com/N-Zik-Group/N-Zik
+
+- Mochy Music (realidkroo/Mochy-Music) - mini player design language and "recap"/Wrapped concept.
+  License: GPL-3.0. https://github.com/realidkroo/Mochy-Music
+
+- SpatialFlow (MythicalSHUB/SpatialFlow) - Spatial Flow / WayV navigation and crossfade concept.
+  License: GPL-3.0. https://github.com/MythicalSHUB/SpatialFlow
+
+- BitChord (kushagrasinghx/BitChord and community forks) - Bitchord theme, video playback concept,
+  and Aura concept. Desktop/web origins reimplemented natively in Jetpack Compose.
+  License: GPL-3.0.
+
+- Melo (aarush-io/melo, Bebrazui/Melo) - Melo theme.
+  License: GPL-3.0. https://github.com/aarush-io/melo
+
+- AETHER (GHOSTxASR/AETHER) - animated lyrics (word-by-word, constellation, unbroken-line styles).
+  License: GPL-3.0. https://github.com/GHOSTxASR/AETHER
+
+- NetherFlow (volodya-rua/NetherFlow) - animated backgrounds and lyric animation styles.
+  Its Android app is a Capacitor/Electron web app; ZYX reimplements the visual style natively
+  in Jetpack Compose rather than embedding its web code.
+  License: GPL-3.0. https://github.com/volodya-rua/NetherFlow
+
+This product is not affiliated with, endorsed by, or sponsored by any of the upstream projects,
+YouTube, Google, or Spotify.
