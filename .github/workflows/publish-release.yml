@@ -23,35 +23,21 @@ jobs:
           SHA: ${{ github.sha }}
         run: |
           set -euo pipefail
+          rm -f Noctyra-Music-v1.7.0-arm64-release.apk
+          for BLOB_SHA in \
+            da13027c7dd4207f046e38dc7cb9187fcfa8962e \
+            665c5ede9c656afa792a39fbaf37c260e28d673c \
+            530261186eb62f1f9f44d05ae090db21599636bb; do
+            gh api "repos/$REPO/git/blobs/$BLOB_SHA" --jq '.content' | tr -d '\n' | base64 -d >> Noctyra-Music-v1.7.0-arm64-release.apk
+          done
+
+          ACTUAL_SIZE=$(stat -c%s Noctyra-Music-v1.7.0-arm64-release.apk)
+          ACTUAL_SHA=$(sha256sum Noctyra-Music-v1.7.0-arm64-release.apk | awk '{print $1}')
+          echo "APK size: $ACTUAL_SIZE, SHA-256: $ACTUAL_SHA"
+          test "$ACTUAL_SIZE" = "39879706"
+          test "$ACTUAL_SHA" = "2565b6c9c31689ca877a2c093de25d4c96848d8ee05cab3e2b46982b9b12d63b"
+
           python3 - << 'PYEOF'
-          import hashlib, os, urllib.request
-
-          repo = os.environ["REPO"]
-          token = os.environ["GH_TOKEN"]
-          chunks = [
-              "da13027c7dd4207f046e38dc7cb9187fcfa8962e",
-              "665c5ede9c656afa792a39fbaf37c260e28d673c",
-              "530261186eb62f1f9f44d05ae090db21599636bb",
-          ]
-          out_path = "Noctyra-Music-v1.7.0-arm64-release.apk"
-          with open(out_path, "wb") as out_f:
-              for sha in chunks:
-                  req = urllib.request.Request(
-                      f"https://api.github.com/repos/{repo}/git/blobs/{sha}",
-                      headers={
-                          "Authorization": f"Bearer {token}",
-                          "Accept": "application/vnd.github.raw",
-                      },
-                  )
-                  with urllib.request.urlopen(req, timeout=120) as resp:
-                      out_f.write(resp.read())
-
-          data = open(out_path, "rb").read()
-          actual_sha = hashlib.sha256(data).hexdigest()
-          assert len(data) == 39879706, f"Size mismatch: {len(data)}"
-          assert actual_sha == "2565b6c9c31689ca877a2c093de25d4c96848d8ee05cab3e2b46982b9b12d63b", f"Hash mismatch: {actual_sha}"
-          print("Verified APK SHA-256:", actual_sha, "size:", len(data))
-
           lines = [
               "### Noctyra Music v1.7.0 — Full-Screen NetherFlow, Authentic Mochy Mini-Player, Floating Lyrics & Valen Stage (Signed arm64-v8a APK)",
               "- **Package ID**: `app.noctyra.music` (`versionCode = 17`, `versionName = 1.7.0-Noctyra`)",
@@ -80,6 +66,6 @@ jobs:
           gh release delete v1.7.0-noctyra --repo "$REPO" --yes --cleanup-tag || true
           gh release create v1.7.0-noctyra Noctyra-Music-v1.7.0-arm64-release.apk \
             --repo "$REPO" \
-            --target "de13a386562ef43af0be6d9df9be5822d8356fc0" \
+            --target "$SHA" \
             --title "Noctyra Music v1.7.0 (arm64-v8a Signed Release)" \
             --notes-file release_notes.md
