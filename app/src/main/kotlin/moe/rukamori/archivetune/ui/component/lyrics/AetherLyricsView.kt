@@ -336,13 +336,7 @@ internal fun AetherLyricsView(
         defaultValue = AetherSubMode.CONSTELLATIONS,
     )
     val playerConnection = moe.rukamori.archivetune.ui.main.LocalPlayerConnection.current
-    val isPlayingFlow = playerConnection?.isPlaying
-    val isPlaying = if (isPlayingFlow != null) {
-        val state by androidx.compose.runtime.collectAsState(isPlayingFlow)
-        state
-    } else {
-        true
-    }
+    val isPlaying = playerConnection?.isPlaying?.collectAsState()?.value ?: true
 
     Box(modifier = modifier.fillMaxSize()) {
         when (subMode) {
