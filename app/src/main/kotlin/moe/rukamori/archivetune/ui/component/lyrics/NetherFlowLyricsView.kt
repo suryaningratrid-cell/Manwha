@@ -154,7 +154,15 @@ internal fun NetherFlowLyricsView(
     modifier: Modifier = Modifier,
 ) {
     val lines = document.lines
-    val posMs = positionMsProvider()
+    val currentPosProvider by androidx.compose.runtime.rememberUpdatedState(positionMsProvider)
+    var posMs by remember { androidx.compose.runtime.mutableLongStateOf(positionMsProvider()) }
+    LaunchedEffect(lines) {
+        while (kotlinx.coroutines.currentCoroutineContext()[kotlinx.coroutines.Job]?.isActive != false) {
+            androidx.compose.runtime.withFrameNanos {
+                posMs = currentPosProvider()
+            }
+        }
+    }
     val (storedSubEffect, onSubEffectChange) = rememberEnumPreference(
         NetherFlowSubEffectKey,
         defaultValue = NetherFlowSubEffect.WALL,

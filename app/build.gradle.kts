@@ -53,8 +53,8 @@ android {
         applicationId = "app.noctyra.music"
         minSdk = 26
         targetSdk = 37
-        versionCode = 17
-        versionName = "1.7.0-Noctyra"
+        versionCode = 18
+        versionName = "1.8.0-Noctyra"
 
         manifestPlaceholders["appName"] = "@string/app_name"
 

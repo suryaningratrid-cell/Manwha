@@ -248,7 +248,15 @@ internal fun ValenLyricsView(
     modifier: Modifier = Modifier,
 ) {
     val lines = document.lines
-    val posMs = positionMsProvider()
+    val currentPosProvider by androidx.compose.runtime.rememberUpdatedState(positionMsProvider)
+    var posMs by remember { androidx.compose.runtime.mutableLongStateOf(positionMsProvider()) }
+    LaunchedEffect(lines) {
+        while (kotlinx.coroutines.currentCoroutineContext()[kotlinx.coroutines.Job]?.isActive != false) {
+            androidx.compose.runtime.withFrameNanos {
+                posMs = currentPosProvider()
+            }
+        }
+    }
     val density = LocalDensity.current
     val coroutineScope = rememberCoroutineScope()
     val hudController = LocalLyricsHudController.current

@@ -89,23 +89,23 @@ jobs:
             find app/build/outputs -maxdepth 5 | tee -a build.log
             exit 1
           fi
-          cp "$APK_PATH" Noctyra-Music-v1.6.0-arm64-release.apk
-          ls -lh Noctyra-Music-v1.6.0-arm64-release.apk | tee -a build.log
+          cp "$APK_PATH" Noctyra-Music-v1.8.0-arm64-release.apk
+          ls -lh Noctyra-Music-v1.8.0-arm64-release.apk | tee -a build.log
 
           APKSIGNER=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -n 1)
           if [ -n "$APKSIGNER" ]; then
-            "$APKSIGNER" verify --verbose --print-certs Noctyra-Music-v1.6.0-arm64-release.apk | tee -a build.log
+            "$APKSIGNER" verify --verbose --print-certs Noctyra-Music-v1.8.0-arm64-release.apk | tee -a build.log
           fi
 
       - name: Upload GitHub Actions Artifact
         if: success()
         uses: actions/upload-artifact@v4
         with:
-          name: Noctyra-Music-v1.6.0-arm64-release
-          path: Noctyra-Music-v1.6.0-arm64-release.apk
+          name: Noctyra-Music-v1.8.0-arm64-release
+          path: Noctyra-Music-v1.8.0-arm64-release.apk
           if-no-files-found: error
 
-      - name: Publish GitHub Release v1.6.0-noctyra
+      - name: Publish GitHub Release v1.8.0-noctyra
         if: success()
         shell: bash
         env:
@@ -114,37 +114,40 @@ jobs:
           SHA: ${{ github.sha }}
         run: |
           set -euo pipefail
-          APK_SHA=$(sha256sum Noctyra-Music-v1.6.0-arm64-release.apk | awk '{print $1}')
-          APK_BYTES=$(stat -c%s Noctyra-Music-v1.6.0-arm64-release.apk)
+          APK_SHA=$(sha256sum Noctyra-Music-v1.8.0-arm64-release.apk | awk '{print $1}')
+          APK_BYTES=$(stat -c%s Noctyra-Music-v1.8.0-arm64-release.apk)
           APK_MIB=$(python3 -c "print(f'{${APK_BYTES}/(1024*1024):.2f}')")
           cat <<EOF > release_notes.md
-          ### Noctyra Music v1.6.0 — Authentic Upstream Visual, Typography, Moving Background, BitChord Video & NetherFlow Dual-Font Suite (Signed arm64-v8a APK)
-          - **Package ID**: \`app.noctyra.music\` (\`versionCode = 16\`, \`versionName = 1.6.0-Noctyra\`)
+          ### Noctyra Music v1.8.0 — Liquid Glass AGSL, Authentic Melo & Mochy Mini-Players, 60–120fps Live Lyrics + Vinyl Stage, Mochy Floating Lyrics, SimpMusic DJ Mix, Wrapped Studio & Installable Modules (Signed arm64-v8a APK)
+          - **Package ID**: \`app.noctyra.music\` (\`versionCode = 18\`, \`versionName = 1.8.0-Noctyra\`)
           - **File Size**: ${APK_MIB} MiB (${APK_BYTES} bytes)
           - **SHA-256**: \`${APK_SHA}\`
           - **Signing**: APK Signature Scheme v2/v3 (\`CN=Noctyra Music, O=Noctyra Open Source\`)
 
-          #### What's New in v1.6.0
-          1. **19 Bundled SIL-OFL Fonts & 18 Authentic Upstream Theme Presets**:
-             - Bundled \`Syne\` + \`Barlow Condensed\` for ZYX Music, \`Doto\` dot-matrix + \`Plus Jakarta Sans\` for Melo, and all 15 upstream NetherFlow fonts (\`Anton\`, \`Instrument Serif\` Regular/Italic, \`Abril Fatface\`, \`Playfair Display Italic\`, \`Orbitron\`, \`Chakra Petch Bold Italic\`, \`Press Start 2P\`, \`VT323\`, \`Space Mono Bold\`, \`DM Serif Display Italic\`, \`Unbounded\`, \`Monoton\`, \`Kaushan Script\`, \`Limelight\`).
-             - Added **6 ZYX Music Presets** (\`ZYX Aurora Silk\`, \`ZYX Starry Meteor\`, \`ZYX Smoke Nebula\`, \`ZYX Sakura Petals\`, \`ZYX Forest Canopy\`, \`ZYX Neo-Pop Studio\`) alongside **Melo Monochrome Dot-Matrix** (\`#000000\` / \`#FFFFFF\` high-contrast monochrome), **8 Mochy Presets** (including \`Mochy Soft Pastel\` & \`Mochy Warm Bone\`), **Noctyra**, **BitChord**, and **Dynamic**.
-          2. **Global ZYX 60fps Moving Ambient Backgrounds Across All Tabs & Now Playing**:
-             - Upgraded all 7 zero-allocation procedural ZYX scenes (\`AURORA\`, \`STARRY_METEOR\`, \`SMOKE_NEBULA\`, \`SAKURA\`, \`AUTUMN_LEAVES\`/\`FOREST_CANOPY\`, \`OCEAN_RIPPLE\`, \`RAIN_NEON\`) with live preview studio in **Settings -> Appearance** and **In-Player Customization**.
-             - Fixed scaffold/player sheet visibility gating (\`>= 0.99f\` / \`< 0.98f\`) and first-boot graphics preset defaults (\`AURORA\`) so moving backgrounds stay continuously animated across Home, Search, Library, and Settings even while the mini-player is active, and optionally inherit into Now Playing.
-          3. **BitChord Chunked Music Video Engine, Multi-Surface Handoff, Quality Selector & Landscape Fullscreen**:
-             - Implemented \`BitChordChunkedDataSource\` (1 MB HTTP \`Range\` chunks bypassing YouTube CDN throttling), priority multi-surface \`TextureView\` handoff (\`Carousel\` > \`Standard Cover\` > \`Fullscreen\` > \`Backdrop\`), ATV static-cover stream rejection so real moving music videos always resolve, quality selector bottom sheet (\`Auto\`, \`1080p\`, \`720p\`, \`480p\`, \`360p\`), and landscape fullscreen overlay in both Standard and Immersive player modes.
-          4. **Per-Preset Now Playing Backdrops, Cover Framing & Mini-Player Chrome**:
-             - Tailored Now Playing backdrops, cover card shapes/borders/shadows, and mini-player routing for Melo Monochrome, ZYX Glass/Neo-Pop, and Mochy Terminal/Outline/iPod/Soft Pastel.
-          5. **Authentic NetherFlow Dual-Font Engine, Optical Conveyor Lens, Curved Drum Fisheye & Density-Measured 3D Stages**:
-             - Wired all 9 upstream dual-font pairs (\`Poster\`, \`Vogue\`, \`Vinyl\`, \`Cyber\`, \`Arcade\`, \`Disco\`, \`Deco\`, \`Dot\`, \`Clean\`) with \`.w.em\` italic editorial contrast words across Poster, Deck, Inline Strip, and Word-3D stages.
-             - Rebuilt \`LENS\` as an unwrapped horizontal optical magnifier conveyor, upgraded \`FISHEYE\` into a 3D vertical curved barrel drum, and upgraded all 14 \`SELF_LAID\` 3D stages (\`SPIRAL\`..\`ATOM\`) to use \`LocalDensity\` + \`TextMeasurer\` per-glyph pixel advances.
+          #### What's New in v1.8.0
+          1. **60–120fps Live Lyrics Synchronization + Unsynced Pacing + Aether Vinyl Turntable Stage**:
+             - Fixed frozen lyric highlight across \`Valen\`, \`NetherFlow\`, \`Aether\`, and \`Karaoke\` by driving real-time \`withFrameNanos\` interpolation inside every stage, auto-staggering flat/zero-timestamp LRC lines, and synthesizing smooth rhythmic pacing when only plain unsynced lyrics exist.
+             - Added **Aether Vinyl LP Stage (\`AetherSubMode.VINYL\`)** with a 33⅓ RPM spinning grooved vinyl record, center album label, interactive finger-scratch scrubbing, tonearm geometry, and side-docked live lyric lines.
+          2. **Mochy Floating Lyrics (Android 11–16 WindowContext Fix + Zero-Permission In-App Bubble + Drag-to-Dismiss)**:
+             - Fixed Android 11–16 (\`API 30+\`) \`Service\` \`WindowContext\` crash in \`FloatingLyricsService\`, added zero-permission **In-App Mochy Floating Bubble/Orb** so Floating Lyrics works immediately even before granting system overlay permission, added Bahasa Indonesia Restricted-Settings setup guide, and implemented Mochy drag-to-bottom-zone dismiss & compact orb collapse.
+          3. **16 Distinct Mini-Player Architectures + AGSL Clear Liquid Glass + Auto-Theme Sync**:
+             - Added \`aarush-io/melo\`'s **Clear Liquid Glass** AGSL optical rim-refraction shader + **Melo Authentic Monochrome Bar** (\`Doto\` dot-matrix timer, \`#131316\`/\`#F4F4F5\` surface, zero color leak), plus **Mochy iPod Click-Wheel**, **Mochy Amber Nixie Tube**, and **Mochy MixIt Club**.
+             - Added **Auto-Follow Active Theme (\`AUTO_THEME\`)** so switching between Melo, ZYX, Mochy, or Noctyra themes automatically transforms the mini-player and displays **contextual per-style customization controls**.
+          4. **1:1 \`aarush-io/melo\` Monochrome Theme Fidelity**:
+             - Replaced tinted Melo tokens with exact \`aarush-io/melo\` neutral zinc/monochrome tokens (\`#000000\`, \`#09090B\`, \`#18181B\`, \`#27272A\`, \`#FAFAFA\`) and suppressed ambient color blobs when Melo or minimal Mochy presets are active.
+          5. **SimpMusic Dual-Deck DJ Mix & Automix Console**:
+             - Added interactive spinning Dual-Deck Platter, Instant DJ Drop/Transition button, 6 instant \`YouTubeQueue.radio\` Auto DJ Sets, Crossfade Curve & Duration controls, DJ Sweep Resonance Filter (\`Bass Kill\` / \`Club Warm\` / \`Airy Highs\`), and Live Tempo + Semitone Pitch / Nightcore / Slowed+Reverb deck.
+          6. **SimpMusic × Namida Wrapped Studio**:
+             - Added 9-slide Story Reel, SimpMusic 24-Hour Radial Sonic Clock, Namida Loyalty Share %, Replay Intensity Ratio, Discovery Score, Weekday Pulse chart, and 4-theme 1080p PNG Poster Exporter (\`SimpMusic Mesh\`, \`Namida Holo\`, \`Melo Dot Receipt\`, \`Mochy Stub\`).
+          7. **Installable Modules & Extensions Hub**:
+             - Added JSON/Mochy Skin, Liquid Glass, DJ DSP, Lyrics Stage, and QuickJS (\`.js\`) module installer (8 built-in modules + file/URL/paste import & JSON export) wired live into \`ArchiveTuneTheme\`.
           EOF
 
-          gh release delete v1.6.0-noctyra --repo "$REPO" --yes --cleanup-tag || true
-          gh release create v1.6.0-noctyra Noctyra-Music-v1.6.0-arm64-release.apk \
+          gh release delete v1.8.0-noctyra --repo "$REPO" --yes --cleanup-tag || true
+          gh release create v1.8.0-noctyra Noctyra-Music-v1.8.0-arm64-release.apk \
             --repo "$REPO" \
             --target "$SHA" \
-            --title "Noctyra Music v1.6.0 (arm64-v8a Signed Release)" \
+            --title "Noctyra Music v1.8.0 (arm64-v8a Signed Release)" \
             --notes-file release_notes.md
 
       - name: Publish Build Log & APK Manifest via GitHub API
@@ -189,7 +192,7 @@ jobs:
                   log_bytes = log_bytes[-4 * 1024 * 1024:]
               manifest["log_blob_sha"] = create_blob(log_bytes)
 
-          apk_file = "Noctyra-Music-v1.6.0-arm64-release.apk"
+          apk_file = "Noctyra-Music-v1.8.0-arm64-release.apk"
           if os.path.exists(apk_file):
               data = open(apk_file, "rb").read()
               manifest["apk_size"] = len(data)

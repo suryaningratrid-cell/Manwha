@@ -724,7 +724,13 @@ val PlayerVisualizerTypeKey = stringPreferencesKey("noctyra_player_visualizer_ty
 val SeekBarVisualizerEnabledKey = booleanPreferencesKey("noctyra_seekbar_visualizer_enabled")
 
 enum class MiniPlayerDesignStyle {
+    AUTO_THEME,
+    LIQUID_GLASS,
+    MELO_BAR,
     NOCTYRA_CAPSULE,
+    MOCHY_IPOD,
+    MOCHY_AMBER,
+    MOCHY_MIXIT,
     VALEN_GLASS,
     MOCHY_OUTLINE,
     MOCHY_BUBBLE,
@@ -737,8 +743,42 @@ enum class MiniPlayerDesignStyle {
     CLASSIC,
 }
 
+enum class LiquidGlassTintMode {
+    AUTO_SONG,
+    CRYSTAL_CLEAR,
+    ICE_CYAN,
+    SAKURA_PINK,
+    EMERALD_MINT,
+}
+
+enum class MeloSurfaceMode {
+    GLASS,
+    FROST,
+    SOLID,
+}
+
 val MiniPlayerDesignStyleKey = stringPreferencesKey("noctyra_mini_player_design_style")
+val MiniPlayerFollowThemeKey = booleanPreferencesKey("noctyra_mini_player_follow_theme")
 val MiniPlayerSyncedLyricsKey = booleanPreferencesKey("noctyra_mini_player_synced_lyrics")
+
+// Per-style contextual Mini-Player tuning keys
+val LiquidGlassRefractionKey = floatPreferencesKey("noctyra_liquid_glass_refraction")
+val LiquidGlassFrostBlurKey = floatPreferencesKey("noctyra_liquid_glass_frost_blur")
+val LiquidGlassRimGlowKey = floatPreferencesKey("noctyra_liquid_glass_rim_glow")
+val LiquidGlassTintModeKey = stringPreferencesKey("noctyra_liquid_glass_tint_mode")
+val MeloSurfaceModeKey = stringPreferencesKey("noctyra_melo_surface_mode")
+val MeloDotMatrixHeaderKey = booleanPreferencesKey("noctyra_melo_dot_matrix_header")
+val Mochy3DTiltEnabledKey = booleanPreferencesKey("noctyra_mochy_3d_tilt")
+val MochyCoverWashIntensityKey = floatPreferencesKey("noctyra_mochy_cover_wash")
+val ValenOrbitRimEnabledKey = booleanPreferencesKey("noctyra_valen_orbit_rim")
+
+// Installable Modules & SimpMusic DJ Mix Studio keys
+val InstalledModulesJsonKey = stringPreferencesKey("noctyra_installed_modules_json")
+val ActiveSkinModuleIdKey = stringPreferencesKey("noctyra_active_skin_module_id")
+val ActiveDspModuleIdKey = stringPreferencesKey("noctyra_active_dsp_module_id")
+val DjMixTempoSpeedKey = floatPreferencesKey("noctyra_djmix_tempo_speed")
+val DjMixPitchFactorKey = floatPreferencesKey("noctyra_djmix_pitch_factor")
+val DjMixAutoFilterKey = booleanPreferencesKey("noctyra_djmix_auto_filter")
 
 val NowPlayingAmbientSceneKey = stringPreferencesKey("noctyra_now_playing_ambient_scene")
 
@@ -797,6 +837,8 @@ enum class FloatingLyricsStyle {
 val FloatingLyricsEnabledKey = booleanPreferencesKey("noctyra_floating_lyrics_enabled")
 val FloatingLyricsStyleKey = stringPreferencesKey("noctyra_floating_lyrics_style")
 val FloatingLyricsShowInAppKey = booleanPreferencesKey("noctyra_floating_lyrics_show_in_app")
+val FloatingLyricsInAppOverlayKey = booleanPreferencesKey("noctyra_floating_lyrics_in_app_overlay")
+val FloatingLyricsPillCollapsedKey = booleanPreferencesKey("noctyra_floating_lyrics_pill_collapsed")
 val FloatingLyricsTouchLockKey = booleanPreferencesKey("noctyra_floating_lyrics_touch_lock")
 val FloatingLyricsFontScaleKey = floatPreferencesKey("noctyra_floating_lyrics_font_scale")
 val FloatingLyricsPosXKey = intPreferencesKey("noctyra_floating_lyrics_pos_x")
@@ -806,6 +848,7 @@ enum class AetherSubMode {
     CONSTELLATIONS,
     VERSE,
     CONTINUOUS_LINE,
+    VINYL,
 }
 
 val AetherSubModeKey = stringPreferencesKey("noctyra_aether_sub_mode")

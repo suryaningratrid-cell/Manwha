@@ -41,6 +41,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 import moe.rukamori.archivetune.MainActivity
 import moe.rukamori.archivetune.constants.FloatingLyricsEnabledKey
 import moe.rukamori.archivetune.constants.FloatingLyricsFontScaleKey
+import moe.rukamori.archivetune.constants.FloatingLyricsPillCollapsedKey
 import moe.rukamori.archivetune.constants.FloatingLyricsPosXKey
 import moe.rukamori.archivetune.constants.FloatingLyricsPosYKey
 import moe.rukamori.archivetune.constants.FloatingLyricsShowInAppKey
@@ -58,6 +59,10 @@ import moe.rukamori.archivetune.utils.dataStore
 
 data class FloatingLyricsSnapshot(
     val enabled: Boolean = false,
+    val userEnabled: Boolean = false,
+    val systemOverlayPermitted: Boolean = false,
+    val showSetupPrompt: Boolean = false,
+    val collapsedToOrb: Boolean = false,
     val hasTrack: Boolean = false,
     val songId: String = "",
     val title: String = "",
@@ -129,24 +134,68 @@ object FloatingLyricsController {
         }
     }
 
-    fun setFloatingLyricsEnabled(context: Context, enable: Boolean) {
-        if (enable && !canDrawOverlays(context)) {
-            requestOverlayPermission(context)
-            return
-        }
-        pendingEnableAfterPermission = false
+    fun openAppDetailsSettings(context: Context) {
+        val intent = Intent(
+            Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+            Uri.parse("package:${context.packageName}"),
+        ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        runCatching { context.startActivity(intent) }
+    }
+
+    fun dismissSetupPrompt() {
+        _snapshot.update { it.copy(showSetupPrompt = false) }
+    }
+
+    fun openSetupPrompt() {
+        _snapshot.update { it.copy(showSetupPrompt = true) }
+    }
+
+    fun toggleCollapsedOrb(context: Context) {
+        val next = !_snapshot.value.collapsedToOrb
+        _snapshot.update { it.copy(collapsedToOrb = next) }
         val appContext = context.applicationContext
+        fallbackScope.launch {
+            appContext.dataStore.edit { prefs ->
+                prefs[FloatingLyricsPillCollapsedKey] = next
+            }
+        }
+    }
+
+    fun setFloatingLyricsEnabled(context: Context, enable: Boolean) {
+        val permitted = canDrawOverlays(context)
+        val appContext = context.applicationContext
+        if (enable && !permitted) {
+            pendingEnableAfterPermission = true
+            _snapshot.update {
+                it.copy(
+                    userEnabled = true,
+                    systemOverlayPermitted = false,
+                    enabled = false,
+                    showSetupPrompt = true,
+                )
+            }
+        } else {
+            pendingEnableAfterPermission = false
+            _snapshot.update {
+                it.copy(
+                    userEnabled = enable,
+                    systemOverlayPermitted = permitted,
+                    enabled = enable && permitted,
+                    showSetupPrompt = false,
+                )
+            }
+        }
         fallbackScope.launch {
             appContext.dataStore.edit { prefs ->
                 prefs[FloatingLyricsEnabledKey] = enable
             }
-            syncOverlayService(appContext, enable)
+            syncOverlayService(appContext, enable && permitted)
         }
     }
 
     fun toggleFloatingLyrics(context: Context) {
-        val currentlyEnabled = _snapshot.value.enabled
-        setFloatingLyricsEnabled(context, !currentlyEnabled)
+        val currentlyUserEnabled = _snapshot.value.userEnabled || _snapshot.value.enabled
+        setFloatingLyricsEnabled(context, !currentlyUserEnabled)
     }
 
     fun setTouchLocked(context: Context, locked: Boolean) {
@@ -170,19 +219,33 @@ object FloatingLyricsController {
     }
 
     fun onAppForegroundChanged(context: Context, inForeground: Boolean) {
-        _snapshot.update { it.copy(appInForeground = inForeground) }
-        if (_snapshot.value.enabled && canDrawOverlays(context)) {
+        val permitted = canDrawOverlays(context)
+        _snapshot.update {
+            it.copy(
+                appInForeground = inForeground,
+                systemOverlayPermitted = permitted,
+                enabled = it.userEnabled && permitted,
+            )
+        }
+        if (_snapshot.value.userEnabled && permitted) {
             syncOverlayService(context.applicationContext, true)
         }
     }
 
     fun onActivityResumed(context: Context) {
-        if (pendingEnableAfterPermission && canDrawOverlays(context)) {
+        val permitted = canDrawOverlays(context)
+        _snapshot.update {
+            it.copy(
+                systemOverlayPermitted = permitted,
+                enabled = it.userEnabled && permitted,
+                showSetupPrompt = if (permitted) false else it.showSetupPrompt,
+            )
+        }
+        if ((pendingEnableAfterPermission || _snapshot.value.userEnabled) && permitted) {
             pendingEnableAfterPermission = false
-            setFloatingLyricsEnabled(context, true)
-        } else if (_snapshot.value.enabled && !canDrawOverlays(context)) {
-            // Permission was revoked externally in system settings
-            setFloatingLyricsEnabled(context, false)
+            syncOverlayService(context.applicationContext, true)
+        } else if (!permitted) {
+            syncOverlayService(context.applicationContext, false)
         }
     }
 
@@ -313,6 +376,7 @@ object FloatingLyricsController {
                                 FloatingLyricsStyle.entries.find { it.name == name }
                             } ?: FloatingLyricsStyle.MOCHY_BUBBLE,
                             showInApp = prefs[FloatingLyricsShowInAppKey] ?: true,
+                            collapsedToOrb = prefs[FloatingLyricsPillCollapsedKey] ?: false,
                             touchLocked = prefs[FloatingLyricsTouchLockKey] ?: false,
                             fontScale = (prefs[FloatingLyricsFontScaleKey] ?: 1f).coerceIn(0.75f, 1.45f),
                             vibrantColor = prefs[LastVibrantColorKey] ?: 0,
@@ -327,6 +391,9 @@ object FloatingLyricsController {
                         _snapshot.update { prev ->
                             prev.copy(
                                 enabled = effectiveEnabled,
+                                userEnabled = bundle.enabled,
+                                systemOverlayPermitted = permitted,
+                                collapsedToOrb = bundle.collapsedToOrb,
                                 style = bundle.style,
                                 showInApp = bundle.showInApp,
                                 touchLocked = bundle.touchLocked,
@@ -427,6 +494,7 @@ private data class FloatingPrefsBundle(
     val enabled: Boolean,
     val style: FloatingLyricsStyle,
     val showInApp: Boolean,
+    val collapsedToOrb: Boolean,
     val touchLocked: Boolean,
     val fontScale: Float,
     val vibrantColor: Int,

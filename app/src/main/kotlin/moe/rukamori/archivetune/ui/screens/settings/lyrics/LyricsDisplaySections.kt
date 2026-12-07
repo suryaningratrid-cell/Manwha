@@ -347,6 +347,7 @@ internal fun LyricsDisplaySection(
                         AetherSubMode.CONSTELLATIONS -> "✦ Sky Constellations (Star Chart)"
                         AetherSubMode.VERSE -> "¶ Book Serif Verse (AM-Lyrics)"
                         AetherSubMode.CONTINUOUS_LINE -> "✒ Continuous Ink Line (Handwritten)"
+                        AetherSubMode.VINYL -> "◎ Vinyl Turntable Stage (33⅓ RPM)"
                     }
                 },
             )

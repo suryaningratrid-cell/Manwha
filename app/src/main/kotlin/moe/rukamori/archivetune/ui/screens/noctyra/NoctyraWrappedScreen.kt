@@ -290,21 +290,27 @@ fun NoctyraWrappedScreen(
     navController: NavController,
     viewModel: StatsViewModel = hiltViewModel(),
 ) {
-    var prismMode by rememberSaveable { mutableStateOf(false) }
+    var wrappedMode by rememberSaveable { mutableIntStateOf(0) } // 0 = Simp × Namida (default), 1 = NomaTune, 2 = Prism
     val currentEntry = navController.currentBackStackEntry
     val recapImmersiveFlow = remember(currentEntry) {
         currentEntry?.savedStateHandle?.getStateFlow("recap_immersive", false)
     }
     val recapImmersive = recapImmersiveFlow?.collectAsStateWithLifecycle()?.value ?: false
     var prismStoryOpen by rememberSaveable { mutableStateOf(false) }
+    var simpStoryOpen by rememberSaveable { mutableStateOf(false) }
 
     Box(modifier = Modifier.fillMaxSize()) {
-        if (!prismMode) {
-            moe.rukamori.archivetune.nomarecap.NomaYearInMusicScreen(
+        when (wrappedMode) {
+            0 -> SimpNamidaWrappedContent(
+                navController = navController,
+                viewModel = viewModel,
+                storyOpen = simpStoryOpen,
+                onStoryOpenChange = { simpStoryOpen = it },
+            )
+            1 -> moe.rukamori.archivetune.nomarecap.NomaYearInMusicScreen(
                 navController = navController,
             )
-        } else {
-            PrismWrappedContent(
+            else -> PrismWrappedContent(
                 navController = navController,
                 viewModel = viewModel,
                 storyOpen = prismStoryOpen,
@@ -312,7 +318,7 @@ fun NoctyraWrappedScreen(
             )
         }
 
-        if (!recapImmersive && !prismStoryOpen) {
+        if (!recapImmersive && !prismStoryOpen && !simpStoryOpen) {
             val bottomInset = LocalPlayerAwareWindowInsets.current.asPaddingValues().calculateBottomPadding()
             Surface(
                 shape = CircleShape,
@@ -327,15 +333,16 @@ fun NoctyraWrappedScreen(
                 Row(
                     modifier = Modifier.padding(horizontal = 5.dp, vertical = 4.dp),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    horizontalArrangement = Arrangement.spacedBy(3.dp),
                 ) {
                     listOf(
-                        false to "NomaTune Wrapped",
-                        true to "Prism Replay",
-                    ).forEach { (isPrism, label) ->
-                        val selected = prismMode == isPrism
+                        0 to "Simp × Namida",
+                        1 to "NomaTune",
+                        2 to "Prism",
+                    ).forEach { (modeIdx, label) ->
+                        val selected = wrappedMode == modeIdx
                         Surface(
-                            onClick = { prismMode = isPrism },
+                            onClick = { wrappedMode = modeIdx },
                             shape = CircleShape,
                             color = if (selected) MaterialTheme.colorScheme.primary else Color.Transparent,
                         ) {
@@ -348,7 +355,7 @@ fun NoctyraWrappedScreen(
                                 } else {
                                     MaterialTheme.colorScheme.onSurfaceVariant
                                 },
-                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 7.dp),
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
                             )
                         }
                     }

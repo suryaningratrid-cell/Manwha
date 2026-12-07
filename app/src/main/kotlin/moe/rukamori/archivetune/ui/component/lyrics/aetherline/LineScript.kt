@@ -31,6 +31,9 @@ internal class LineScript(
             val rawLines = document.lines
             if (rawLines.isEmpty()) return LineScript(emptyList(), null, timed = true)
             val phrases = ArrayList<LinePhrase>(rawLines.size)
+            val allZeroOrFlat = rawLines.count { it.timeMs > 0L } <= 1 && rawLines.size > 1
+            var syntheticCursorMs = 600L
+
             for (i in rawLines.indices) {
                 val line = rawLines[i]
                 if (line.isInstrumental) continue
@@ -38,17 +41,31 @@ internal class LineScript(
                 val splitWords = LinePhraseSetter.words(trimmed)
                 if (splitWords.isEmpty()) continue
 
-                val nextStart = rawLines.getOrNull(i + 1)?.timeMs?.takeIf { it > line.timeMs }
-                val rawEnd = line.endTimeMs.takeIf { it > line.timeMs }
+                val prevEndMs = phrases.lastOrNull()?.endMs ?: 0L
+                val effectiveStartMs = when {
+                    allZeroOrFlat -> syntheticCursorMs
+                    line.timeMs <= prevEndMs && phrases.isNotEmpty() -> prevEndMs + MIN_CONNECTOR_MS
+                    else -> line.timeMs
+                }
+                if (allZeroOrFlat) {
+                    syntheticCursorMs = effectiveStartMs + 4_200L
+                }
+
+                val nextStart = if (allZeroOrFlat) {
+                    syntheticCursorMs
+                } else {
+                    rawLines.getOrNull(i + 1)?.timeMs?.takeIf { it > effectiveStartMs }
+                }
+                val rawEnd = line.endTimeMs.takeIf { it > effectiveStartMs }
                     ?: nextStart
-                    ?: (line.timeMs + 4_200L)
+                    ?: (effectiveStartMs + 4_200L)
                 val endBound = if (nextStart != null) minOf(rawEnd, nextStart) else rawEnd
-                val safeEnd = maxOf(endBound, line.timeMs + 320L)
+                val safeEnd = maxOf(endBound, effectiveStartMs + 360L)
 
                 val providerWords = line.words.filter { it.text.isNotBlank() }
-                val hasExactWordTiming = providerWords.size == splitWords.size
+                val hasExactWordTiming = !allZeroOrFlat && providerWords.size == splitWords.size
                 val wordStarts = if (hasExactWordTiming) {
-                    var prev = line.timeMs
+                    var prev = effectiveStartMs
                     LongArray(splitWords.size) { idx ->
                         val wStart = providerWords[idx].startMs.coerceIn(prev, safeEnd)
                         prev = wStart
@@ -57,10 +74,10 @@ internal class LineScript(
                 } else {
                     val weights = IntArray(splitWords.size) { idx -> syllables(splitWords[idx]) }
                     val totalWeight = weights.sum().coerceAtLeast(1)
-                    val span = (safeEnd - line.timeMs).coerceAtLeast(splitWords.size.toLong())
+                    val span = (safeEnd - effectiveStartMs).coerceAtLeast(splitWords.size.toLong())
                     var acc = 0
                     LongArray(splitWords.size) { idx ->
-                        val t = line.timeMs + (span * acc) / totalWeight
+                        val t = effectiveStartMs + (span * acc) / totalWeight
                         acc += weights[idx]
                         t
                     }
@@ -69,7 +86,7 @@ internal class LineScript(
                 phrases += LinePhrase(
                     line = i,
                     text = trimmed,
-                    startMs = line.timeMs,
+                    startMs = effectiveStartMs,
                     wordStarts = wordStarts,
                     endMs = maxOf(safeEnd, wordStarts.last()),
                     estimated = !hasExactWordTiming,

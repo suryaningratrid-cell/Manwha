@@ -123,31 +123,138 @@ private fun NoctyraVisualsSection() {
         }
 
         item {
+            val activeThemePreset = moe.rukamori.archivetune.ui.theme.LocalAppThemePreset.current
             val (miniStyle, onMiniStyleChange) = rememberEnumPreference(
                 MiniPlayerDesignStyleKey,
-                defaultValue = MiniPlayerDesignStyle.NOCTYRA_CAPSULE,
+                defaultValue = MiniPlayerDesignStyle.AUTO_THEME,
             )
-            EnumListPreference(
+            val (followTheme, onFollowThemeChange) = rememberPreference(
+                moe.rukamori.archivetune.constants.MiniPlayerFollowThemeKey,
+                defaultValue = true,
+            )
+            val selectableStyles = remember {
+                MiniPlayerDesignStyle.entries.filterNot { it == MiniPlayerDesignStyle.COMPACT_GLASS }
+            }
+            ListPreference(
                 title = { Text(stringResource(R.string.mini_player_design_title)) },
                 icon = { Icon(painterResource(R.drawable.nav_bar), null, modifier = Modifier.size(24.dp)) },
-                selectedValue = miniStyle,
-                onValueSelected = onMiniStyleChange,
+                selectedValue = if (followTheme) MiniPlayerDesignStyle.AUTO_THEME else miniStyle,
+                values = selectableStyles,
+                onValueSelected = { picked ->
+                    if (picked == MiniPlayerDesignStyle.AUTO_THEME) {
+                        onFollowThemeChange(true)
+                        onMiniStyleChange(MiniPlayerDesignStyle.AUTO_THEME)
+                    } else {
+                        onFollowThemeChange(false)
+                        onMiniStyleChange(picked)
+                    }
+                },
                 valueText = { s ->
                     when (s) {
-                        MiniPlayerDesignStyle.NOCTYRA_CAPSULE -> "Mochy Frosted Pill"
+                        MiniPlayerDesignStyle.AUTO_THEME -> "Auto · Ikuti Tema Aktif (${activeThemePreset.name})"
+                        MiniPlayerDesignStyle.LIQUID_GLASS -> "Liquid Glass (AGSL Optical Lens)"
+                        MiniPlayerDesignStyle.MELO_BAR -> "Melo Glass & Dot-Matrix (aarush-io/melo)"
+                        MiniPlayerDesignStyle.NOCTYRA_CAPSULE -> "Mochy Frosted / Pastel Pill"
+                        MiniPlayerDesignStyle.MOCHY_IPOD -> "Mochy iPod Classic ClickWheel LCD"
+                        MiniPlayerDesignStyle.MOCHY_AMBER -> "Mochy Amber Nixie & Dual VU Deck"
+                        MiniPlayerDesignStyle.MOCHY_MIXIT -> "Mochy MixIt Club DJ Platter"
                         MiniPlayerDesignStyle.VALEN_GLASS -> stringResource(R.string.mini_player_style_valen_glass)
-                        MiniPlayerDesignStyle.MOCHY_OUTLINE -> "Mochy Pure Ink Outline"
+                        MiniPlayerDesignStyle.MOCHY_OUTLINE -> "Mochy Pure Ink Wireframe"
                         MiniPlayerDesignStyle.MOCHY_BUBBLE -> "Mochy PillLook Accent Bubble"
                         MiniPlayerDesignStyle.MOCHY_TERMINAL -> "Mochy TTY0 Phosphor Terminal"
                         MiniPlayerDesignStyle.AETHER_LIQUID -> "Aether Liquid Vinyl Capsule"
                         MiniPlayerDesignStyle.NZIK_DOCK -> "N-Zik Expressive 4-Button Dock"
                         MiniPlayerDesignStyle.AURIS_SLIM -> "Auris / BitChord Progress Ring"
                         MiniPlayerDesignStyle.NOMATUNE_PALETTE -> "NomaTune Tonal Palette Card"
-                        MiniPlayerDesignStyle.COMPACT_GLASS -> "Prism Translucent Glass"
+                        MiniPlayerDesignStyle.COMPACT_GLASS -> "Liquid Glass"
                         MiniPlayerDesignStyle.CLASSIC -> "SimpMusic Classic Edge Bar"
                     }
                 },
             )
+        }
+
+        item {
+            val activeThemePreset = moe.rukamori.archivetune.ui.theme.LocalAppThemePreset.current
+            val (miniStyle) = rememberEnumPreference(MiniPlayerDesignStyleKey, defaultValue = MiniPlayerDesignStyle.AUTO_THEME)
+            val (followTheme) = rememberPreference(moe.rukamori.archivetune.constants.MiniPlayerFollowThemeKey, defaultValue = true)
+            val effectiveMini = moe.rukamori.archivetune.ui.player.player_0.resolveEffectiveMiniPlayerStyle(miniStyle, activeThemePreset, followTheme)
+
+            when (effectiveMini) {
+                MiniPlayerDesignStyle.LIQUID_GLASS -> {
+                    val (refraction, onRefraction) = rememberPreference(moe.rukamori.archivetune.constants.LiquidGlassRefractionKey, 0.72f)
+                    val (rimGlow, onRimGlow) = rememberPreference(moe.rukamori.archivetune.constants.LiquidGlassRimGlowKey, 0.80f)
+                    val (tintMode, onTintMode) = rememberEnumPreference(
+                        moe.rukamori.archivetune.constants.LiquidGlassTintModeKey,
+                        moe.rukamori.archivetune.constants.LiquidGlassTintMode.AUTO_SONG,
+                    )
+                    Column {
+                        EnumListPreference(
+                            title = { Text("Liquid Glass Optical Tint") },
+                            icon = { Icon(painterResource(R.drawable.ic_palette), null, modifier = Modifier.size(24.dp)) },
+                            selectedValue = tintMode,
+                            onValueSelected = onTintMode,
+                            valueText = { m ->
+                                when (m) {
+                                    moe.rukamori.archivetune.constants.LiquidGlassTintMode.AUTO_SONG -> "Auto Cover Tint"
+                                    moe.rukamori.archivetune.constants.LiquidGlassTintMode.CRYSTAL_CLEAR -> "Crystal Clear"
+                                    moe.rukamori.archivetune.constants.LiquidGlassTintMode.ICE_CYAN -> "Ice Cyan"
+                                    moe.rukamori.archivetune.constants.LiquidGlassTintMode.SAKURA_PINK -> "Sakura Pink"
+                                    moe.rukamori.archivetune.constants.LiquidGlassTintMode.EMERALD_MINT -> "Emerald Mint"
+                                }
+                            },
+                        )
+                        SwitchPreference(
+                            title = { Text("High Optical Bevel Refraction") },
+                            description = "Strong AGSL curved lens bend & caustic light arc",
+                            icon = { Icon(painterResource(R.drawable.ic_palette), null, modifier = Modifier.size(24.dp)) },
+                            checked = refraction >= 0.65f,
+                            onCheckedChange = { hi ->
+                                onRefraction(if (hi) 0.85f else 0.35f)
+                                onRimGlow(if (hi) 0.90f else 0.50f)
+                            },
+                        )
+                    }
+                }
+                MiniPlayerDesignStyle.MELO_BAR -> {
+                    val (surfMode, onSurfMode) = rememberEnumPreference(
+                        moe.rukamori.archivetune.constants.MeloSurfaceModeKey,
+                        moe.rukamori.archivetune.constants.MeloSurfaceMode.GLASS,
+                    )
+                    val (dotMatrix, onDotMatrix) = rememberPreference(moe.rukamori.archivetune.constants.MeloDotMatrixHeaderKey, true)
+                    Column {
+                        EnumListPreference(
+                            title = { Text("Melo Surface Style") },
+                            icon = { Icon(painterResource(R.drawable.ic_palette), null, modifier = Modifier.size(24.dp)) },
+                            selectedValue = surfMode,
+                            onValueSelected = onSurfMode,
+                            valueText = { m ->
+                                when (m) {
+                                    moe.rukamori.archivetune.constants.MeloSurfaceMode.GLASS -> "Clear Glass (Melo Default)"
+                                    moe.rukamori.archivetune.constants.MeloSurfaceMode.FROST -> "Dense Frost (#1C1C1E)"
+                                    moe.rukamori.archivetune.constants.MeloSurfaceMode.SOLID -> "Opaque Solid"
+                                }
+                            },
+                        )
+                        SwitchPreference(
+                            title = { Text("Melo Doto Dot-Matrix Title") },
+                            description = "Render mini-player title in Nothing-OS / Melo Doto font",
+                            icon = { Icon(painterResource(R.drawable.lyrics), null, modifier = Modifier.size(24.dp)) },
+                            checked = dotMatrix,
+                            onCheckedChange = onDotMatrix,
+                        )
+                    }
+                }
+                else -> {
+                    val (tilt3d, onTilt3d) = rememberPreference(moe.rukamori.archivetune.constants.Mochy3DTiltEnabledKey, true)
+                    SwitchPreference(
+                        title = { Text("Mochy 3D Perspective Press Tilt") },
+                        description = "Interactive 3D touch tilt & press bounce on mini-player",
+                        icon = { Icon(painterResource(R.drawable.nav_bar), null, modifier = Modifier.size(24.dp)) },
+                        checked = tilt3d,
+                        onCheckedChange = onTilt3d,
+                    )
+                }
+            }
         }
 
         item {

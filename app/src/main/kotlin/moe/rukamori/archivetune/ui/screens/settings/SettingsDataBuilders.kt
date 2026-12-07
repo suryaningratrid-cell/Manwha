@@ -54,12 +54,36 @@ fun buildSettingsGroups(
             ),
         )
 
-        // Noctyra Studio Hub (Aura Flow ∞, SpatialFlow, Noctyra Wrapped)
+        // Noctyra Studio Hub (DJ Mix, Modules, Wrapped, Aura Flow, SpatialFlow)
         add(
             SettingsGroup(
                 title = "Noctyra Studio",
                 items =
                     listOf(
+                        SettingsItem(
+                            key = "dj_mix",
+                            icon = painterResource(R.drawable.graphic_eq),
+                            title = "SimpMusic DJ Mix & Automix",
+                            subtitle = "Dual-Deck Turntable, DJ Filter Sweep, Tempo/Pitch & Auto DJ Sets",
+                            accentColor = MaterialTheme.colorScheme.primary,
+                            onClick = { navController.navigate("dj_mix") },
+                        ),
+                        SettingsItem(
+                            key = "noctyra_modules",
+                            icon = painterResource(R.drawable.ic_palette),
+                            title = "Modules & Extensions",
+                            subtitle = "Pasang modul Skin JSON, Liquid Glass, DJ DSP & skrip QuickJS (.js)",
+                            accentColor = MaterialTheme.colorScheme.secondary,
+                            onClick = { navController.navigate("noctyra_modules") },
+                        ),
+                        SettingsItem(
+                            key = "noctyra_wrapped",
+                            icon = painterResource(R.drawable.stats),
+                            title = "Wrapped · SimpMusic × Namida",
+                            subtitle = "Story Reel 9-Slide, 24h Clock, Sonic DNA & 4 Poster PNG",
+                            accentColor = MaterialTheme.colorScheme.tertiary,
+                            onClick = { navController.navigate("noctyra_wrapped") },
+                        ),
                         SettingsItem(
                             key = "aura_flow",
                             icon = painterResource(R.drawable.radio),
@@ -75,14 +99,6 @@ fun buildSettingsGroups(
                             subtitle = stringResource(R.string.spatial_flow_subtitle),
                             accentColor = MaterialTheme.colorScheme.secondary,
                             onClick = { navController.navigate("spatial_flow") },
-                        ),
-                        SettingsItem(
-                            key = "noctyra_wrapped",
-                            icon = painterResource(R.drawable.stats),
-                            title = stringResource(R.string.noctyra_wrapped_title),
-                            subtitle = stringResource(R.string.noctyra_wrapped_subtitle),
-                            accentColor = MaterialTheme.colorScheme.tertiary,
-                            onClick = { navController.navigate("noctyra_wrapped") },
                         ),
                     ),
             ),

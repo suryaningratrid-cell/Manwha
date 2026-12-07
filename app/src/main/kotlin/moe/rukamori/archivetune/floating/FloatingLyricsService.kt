@@ -93,9 +93,28 @@ class FloatingLyricsService : Service() {
         return dm.widthPixels.coerceAtLeast(320) to dm.heightPixels.coerceAtLeast(480)
     }
 
+    private fun createOverlayWindowContext(): Context {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            val dm = getSystemService(android.hardware.display.DisplayManager::class.java)
+            val display = dm?.getDisplay(android.view.Display.DEFAULT_DISPLAY)
+            if (display != null) {
+                return runCatching {
+                    createDisplayContext(display).createWindowContext(
+                        WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
+                        null,
+                    )
+                }.getOrDefault(this)
+            }
+        }
+        return this
+    }
+
     private fun setupOverlayWindow() {
         if (attached) return
-        val wm = getSystemService(WindowManager::class.java) ?: return
+        val uiContext = createOverlayWindowContext()
+        val wm = uiContext.getSystemService(WindowManager::class.java)
+            ?: getSystemService(WindowManager::class.java)
+            ?: return
         windowManager = wm
 
         val (screenW, screenH) = screenDimensionsPx()
@@ -129,6 +148,9 @@ class FloatingLyricsService : Service() {
             x = initialX
             y = initialY
             title = "Noctyra Floating Lyrics"
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                fitInsetsTypes = 0
+            }
             disableMoveAnimation()
         }
         layoutParams = params
@@ -138,7 +160,7 @@ class FloatingLyricsService : Service() {
         overlayOwner = owner
 
         val dragContainer = DraggableOverlayFrame(
-            context = this,
+            context = uiContext,
             onDragStarted = { isDraggingState = true },
             onDraggedBy = { dx, dy ->
                 val lp = layoutParams ?: return@DraggableOverlayFrame
@@ -155,6 +177,11 @@ class FloatingLyricsService : Service() {
                 val (sw, sh) = screenDimensionsPx()
                 val viewW = rootFrame?.width?.takeIf { it > 0 } ?: 240
                 val viewH = rootFrame?.height?.takeIf { it > 0 } ?: 80
+                // Mochy PillDropTargets: drag down into bottom 11% dismisses the overlay cleanly
+                if (lp.y + viewH >= (sh * 0.89f).roundToInt()) {
+                    FloatingLyricsController.setFloatingLyricsEnabled(this@FloatingLyricsService, false)
+                    return@DraggableOverlayFrame
+                }
                 val style = FloatingLyricsController.snapshot.value.style
                 if (style == FloatingLyricsStyle.MOCHY_BUBBLE) {
                     val centerX = lp.x + viewW / 2
@@ -179,7 +206,7 @@ class FloatingLyricsService : Service() {
         dragContainer.setViewTreeViewModelStoreOwner(owner)
         dragContainer.setViewTreeSavedStateRegistryOwner(owner)
 
-        val compose = ComposeView(this).apply {
+        val compose = ComposeView(uiContext).apply {
             setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnDetachedFromWindow)
             setContent {
                 FloatingLyricsOverlayContent(

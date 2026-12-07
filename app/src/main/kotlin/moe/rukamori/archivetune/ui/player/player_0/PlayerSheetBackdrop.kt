@@ -23,6 +23,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Outline
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
@@ -50,16 +51,38 @@ import moe.rukamori.archivetune.utils.rememberPreference
 internal fun resolveEffectiveMiniPlayerStyle(
     designStyle: MiniPlayerDesignStyle,
     themePreset: AppThemePreset,
-): MiniPlayerDesignStyle =
-    if (designStyle == MiniPlayerDesignStyle.NOCTYRA_CAPSULE) {
-        when {
-            themePreset.isTerminalLook -> MiniPlayerDesignStyle.MOCHY_TERMINAL
-            themePreset.isPureOutlineLook -> MiniPlayerDesignStyle.MOCHY_OUTLINE
-            else -> designStyle
+    followTheme: Boolean = false,
+): MiniPlayerDesignStyle {
+    if (followTheme || designStyle == MiniPlayerDesignStyle.AUTO_THEME) {
+        return when (themePreset) {
+            AppThemePreset.MELO -> MiniPlayerDesignStyle.MELO_BAR
+            AppThemePreset.MOCHY_IPOD -> MiniPlayerDesignStyle.MOCHY_IPOD
+            AppThemePreset.MOCHY_AMBER -> MiniPlayerDesignStyle.MOCHY_AMBER
+            AppThemePreset.MOCHY_MIXIT -> MiniPlayerDesignStyle.MOCHY_MIXIT
+            AppThemePreset.MOCHY_TERMINAL -> MiniPlayerDesignStyle.MOCHY_TERMINAL
+            AppThemePreset.MOCHY_OUTLINE -> MiniPlayerDesignStyle.MOCHY_OUTLINE
+            AppThemePreset.MOCHY,
+            AppThemePreset.MOCHY_BLUSH,
+            AppThemePreset.MOCHY_PAPER,
+            -> MiniPlayerDesignStyle.NOCTYRA_CAPSULE
+            AppThemePreset.ZYX_AURORA,
+            AppThemePreset.ZYX_METEOR,
+            AppThemePreset.ZYX_SMOKE,
+            AppThemePreset.ZYX_SAKURA,
+            AppThemePreset.ZYX_FOREST,
+            -> MiniPlayerDesignStyle.LIQUID_GLASS
+            AppThemePreset.ZYX_POP -> MiniPlayerDesignStyle.MOCHY_BUBBLE
+            AppThemePreset.BITCHORD -> MiniPlayerDesignStyle.AURIS_SLIM
+            AppThemePreset.NOCTYRA,
+            AppThemePreset.DYNAMIC,
+            -> MiniPlayerDesignStyle.NOCTYRA_CAPSULE
         }
-    } else {
-        designStyle
     }
+    return when (designStyle) {
+        MiniPlayerDesignStyle.COMPACT_GLASS -> MiniPlayerDesignStyle.LIQUID_GLASS
+        else -> designStyle
+    }
+}
 
 internal fun resolveMiniPlayerCornerDp(
     effectiveStyle: MiniPlayerDesignStyle,
@@ -67,19 +90,24 @@ internal fun resolveMiniPlayerCornerDp(
 ): androidx.compose.ui.unit.Dp =
     when {
         effectiveStyle == MiniPlayerDesignStyle.MOCHY_TERMINAL -> 0.dp
+        effectiveStyle == MiniPlayerDesignStyle.MOCHY_AMBER -> 6.dp
         effectiveStyle == MiniPlayerDesignStyle.MOCHY_OUTLINE -> 10.dp
+        effectiveStyle == MiniPlayerDesignStyle.MELO_BAR -> 16.dp
+        effectiveStyle == MiniPlayerDesignStyle.MOCHY_IPOD -> 16.dp
         effectiveStyle == MiniPlayerDesignStyle.CLASSIC -> 12.dp
         effectiveStyle == MiniPlayerDesignStyle.AURIS_SLIM -> 16.dp
+        effectiveStyle == MiniPlayerDesignStyle.LIQUID_GLASS -> 32.dp
+        effectiveStyle == MiniPlayerDesignStyle.MOCHY_MIXIT -> 28.dp
         effectiveStyle == MiniPlayerDesignStyle.NOCTYRA_CAPSULE && themePreset.isZyxPopLook -> 14.dp
-        effectiveStyle == MiniPlayerDesignStyle.NOCTYRA_CAPSULE && themePreset.isMeloLook -> 12.dp
-        effectiveStyle == MiniPlayerDesignStyle.NOCTYRA_CAPSULE -> 20.dp
-        effectiveStyle == MiniPlayerDesignStyle.VALEN_GLASS -> 22.dp
-        effectiveStyle == MiniPlayerDesignStyle.COMPACT_GLASS -> 22.dp
+        effectiveStyle == MiniPlayerDesignStyle.NOCTYRA_CAPSULE && themePreset.isMeloLook -> 14.dp
+        effectiveStyle == MiniPlayerDesignStyle.NOCTYRA_CAPSULE -> 22.dp
+        effectiveStyle == MiniPlayerDesignStyle.VALEN_GLASS -> 24.dp
+        effectiveStyle == MiniPlayerDesignStyle.COMPACT_GLASS -> 28.dp
         effectiveStyle == MiniPlayerDesignStyle.MOCHY_BUBBLE ||
             effectiveStyle == MiniPlayerDesignStyle.AETHER_LIQUID -> 34.dp
         effectiveStyle == MiniPlayerDesignStyle.NZIK_DOCK ||
             effectiveStyle == MiniPlayerDesignStyle.NOMATUNE_PALETTE -> 26.dp
-        else -> 20.dp
+        else -> 22.dp
     }
 
 @Composable
@@ -88,35 +116,91 @@ internal fun rememberMiniHazeStyle(
     blurRadius: Float,
     gradientColor: Int = 0,
 ): HazeBlurStyle {
-    // Mochy FrostedChromeGlass: #131313 at 78% mixed with darkened cover wash
-    val mochyChrome = Color(0xFF131313)
-    val tintColor = remember(pureBlack, gradientColor) {
-        if (pureBlack) {
-            Color.Black
-        } else if (gradientColor != 0) {
-            val hsl = FloatArray(3)
-            androidx.core.graphics.ColorUtils.colorToHSL(gradientColor, hsl)
-            hsl[1] = (hsl[1] * 0.9f).coerceAtMost(0.62f)
-            hsl[2] = (hsl[2] * 0.5f).coerceIn(0.09f, 0.26f)
-            val darkenedCover = Color(androidx.core.graphics.ColorUtils.HSLToColor(hsl))
-            androidx.compose.ui.graphics.lerp(mochyChrome, darkenedCover, 0.34f)
-        } else {
-            mochyChrome
+    val themePreset = LocalAppThemePreset.current
+    val (designStyle) = rememberEnumPreference(
+        MiniPlayerDesignStyleKey,
+        defaultValue = MiniPlayerDesignStyle.AUTO_THEME,
+    )
+    val (followTheme) = rememberPreference(
+        moe.rukamori.archivetune.constants.MiniPlayerFollowThemeKey,
+        defaultValue = true,
+    )
+    val (liquidBlurDp) = rememberPreference(
+        moe.rukamori.archivetune.constants.LiquidGlassFrostBlurKey,
+        defaultValue = 6f,
+    )
+    val effectiveStyle = resolveEffectiveMiniPlayerStyle(designStyle, themePreset, followTheme)
+    val isLightSurface = MaterialTheme.colorScheme.surface.luminance() > 0.55f
+
+    val effectiveBlurDp = when (effectiveStyle) {
+        MiniPlayerDesignStyle.LIQUID_GLASS -> liquidBlurDp.coerceIn(0f, 24f)
+        MiniPlayerDesignStyle.MELO_BAR -> 18f
+        else -> blurRadius
+    }
+
+    val (tintColor, fixedTintAlpha, fallbackBg, noise) = remember(
+        pureBlack,
+        gradientColor,
+        effectiveStyle,
+        themePreset,
+        isLightSurface,
+    ) {
+        when {
+            pureBlack || effectiveStyle == MiniPlayerDesignStyle.MOCHY_TERMINAL || effectiveStyle == MiniPlayerDesignStyle.MOCHY_OUTLINE ->
+                QuadHazeSpec(Color.Black, 0.94f, Color.Black, 0f)
+            effectiveStyle == MiniPlayerDesignStyle.LIQUID_GLASS -> {
+                val base = if (isLightSurface) Color.White else Color(0xFF0E121B)
+                QuadHazeSpec(base, 0.14f, base.copy(alpha = 0.24f), 0.01f)
+            }
+            effectiveStyle == MiniPlayerDesignStyle.MOCHY_IPOD ->
+                QuadHazeSpec(Color(0xFFD9DEE5), 0.94f, Color(0xFFD9DEE5), 0.02f)
+            effectiveStyle == MiniPlayerDesignStyle.MOCHY_AMBER ->
+                QuadHazeSpec(Color(0xFF120B04), 0.95f, Color(0xFF120B04), 0.02f)
+            effectiveStyle == MiniPlayerDesignStyle.MOCHY_MIXIT ->
+                QuadHazeSpec(Color(0xFF110A1E), 0.88f, Color(0xFF110A1E), 0.02f)
+            effectiveStyle == MiniPlayerDesignStyle.MELO_BAR -> {
+                val meloBg = if (isLightSurface) Color(0xFFF2F2F7) else Color(0xFF161618)
+                QuadHazeSpec(meloBg, 0.72f, meloBg, 0.015f)
+            }
+            themePreset == AppThemePreset.MOCHY_BLUSH ->
+                QuadHazeSpec(Color(0xFFFDF0F5), 0.90f, Color(0xFFFDF0F5), 0.02f)
+            themePreset == AppThemePreset.MOCHY_PAPER ->
+                QuadHazeSpec(Color(0xFFF5F1E8), 0.92f, Color(0xFFF5F1E8), 0.02f)
+            else -> {
+                val mochyChrome = if (isLightSurface) Color(0xFFF2F2F6) else Color(0xFF131313)
+                val tinted = if (gradientColor != 0 && !isLightSurface) {
+                    val hsl = FloatArray(3)
+                    androidx.core.graphics.ColorUtils.colorToHSL(gradientColor, hsl)
+                    hsl[1] = (hsl[1] * 0.9f).coerceAtMost(0.62f)
+                    hsl[2] = (hsl[2] * 0.5f).coerceIn(0.09f, 0.26f)
+                    val darkenedCover = Color(androidx.core.graphics.ColorUtils.HSLToColor(hsl))
+                    androidx.compose.ui.graphics.lerp(mochyChrome, darkenedCover, 0.34f)
+                } else {
+                    mochyChrome
+                }
+                QuadHazeSpec(tinted, 0.78f, mochyChrome, 0.035f)
+            }
         }
     }
-    val fixedTintAlpha = if (pureBlack) 0.92f else 0.78f
 
-    return remember(tintColor, blurRadius, pureBlack) {
+    return remember(tintColor, fixedTintAlpha, fallbackBg, effectiveBlurDp, noise) {
         val tintEffect = HazeColorEffect.tint(tintColor.copy(alpha = fixedTintAlpha))
         HazeBlurStyle {
-            backgroundColor(if (pureBlack) Color.Black else mochyChrome)
+            backgroundColor(fallbackBg)
             colorEffects(listOf(tintEffect))
             fallbackColorEffect(tintEffect)
-            blurRadius(blurRadius.dp)
-            noiseFactor(0.035f)
+            blurRadius(effectiveBlurDp.dp)
+            noiseFactor(noise)
         }
     }
 }
+
+private data class QuadHazeSpec(
+    val tintColor: Color,
+    val tintAlpha: Float,
+    val fallbackBg: Color,
+    val noise: Float,
+)
 
 @Composable
 internal fun rememberBackgroundGradient(gradientColor: Int): Brush {
@@ -181,10 +265,14 @@ internal fun Modifier.playerSheetGlassBorder(
 ): Modifier = this.composed {
     val (designStyle) = rememberEnumPreference(
         MiniPlayerDesignStyleKey,
-        defaultValue = MiniPlayerDesignStyle.NOCTYRA_CAPSULE,
+        defaultValue = MiniPlayerDesignStyle.AUTO_THEME,
+    )
+    val (followTheme) = rememberPreference(
+        moe.rukamori.archivetune.constants.MiniPlayerFollowThemeKey,
+        defaultValue = true,
     )
     val themePreset = LocalAppThemePreset.current
-    val effectiveStyle = resolveEffectiveMiniPlayerStyle(designStyle, themePreset)
+    val effectiveStyle = resolveEffectiveMiniPlayerStyle(designStyle, themePreset, followTheme)
     val collapsedCornerDp = resolveMiniPlayerCornerDp(effectiveStyle, themePreset)
 
     this.drawWithCache {
@@ -232,10 +320,14 @@ internal fun rememberPlayerSheetPillShape(
 ): Shape {
     val (designStyle) = rememberEnumPreference(
         MiniPlayerDesignStyleKey,
-        defaultValue = MiniPlayerDesignStyle.NOCTYRA_CAPSULE,
+        defaultValue = MiniPlayerDesignStyle.AUTO_THEME,
+    )
+    val (followTheme) = rememberPreference(
+        moe.rukamori.archivetune.constants.MiniPlayerFollowThemeKey,
+        defaultValue = true,
     )
     val themePreset = LocalAppThemePreset.current
-    val effectiveStyle = resolveEffectiveMiniPlayerStyle(designStyle, themePreset)
+    val effectiveStyle = resolveEffectiveMiniPlayerStyle(designStyle, themePreset, followTheme)
     val collapsedCornerDp = resolveMiniPlayerCornerDp(effectiveStyle, themePreset)
     return remember(density, isDocked, collapsedCornerDp) {
         object : Shape {

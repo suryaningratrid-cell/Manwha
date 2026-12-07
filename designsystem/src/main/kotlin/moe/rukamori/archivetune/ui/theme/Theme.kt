@@ -65,6 +65,23 @@ data class ThemeSeedPalette(
     val neutral: Color,
 )
 
+data class NoctyraSkinModuleSpec(
+    val id: String,
+    val name: String,
+    val background: Color? = null,
+    val surface: Color? = null,
+    val primary: Color? = null,
+    val secondary: Color? = null,
+    val textPrimary: Color? = null,
+    val border: Color? = null,
+    val cornerRadiusDp: Float? = null,
+    val forceDark: Boolean? = null,
+    val useDotMatrix: Boolean = false,
+    val useMonospace: Boolean = false,
+)
+
+val LocalNoctyraSkinModule = staticCompositionLocalOf<NoctyraSkinModuleSpec?> { null }
+
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun ArchiveTuneTheme(
@@ -73,14 +90,15 @@ fun ArchiveTuneTheme(
     themeColor: Color = DefaultThemeColor,
     seedPalette: ThemeSeedPalette? = null,
     themePreset: AppThemePreset = AppThemePreset.NOCTYRA,
+    skinModule: NoctyraSkinModuleSpec? = null,
     disableAnimations: Boolean = false,
     fontPreference: AppFontPreference = AppFontPreference.DEFAULT,
     customFontUri: String = "",
     content: @Composable () -> Unit,
 ) {
     val context = LocalContext.current
-    val effectiveDarkTheme = remember(themePreset, darkTheme) {
-        themePreset.resolveEffectiveDarkTheme(darkTheme)
+    val effectiveDarkTheme = remember(themePreset, darkTheme, skinModule) {
+        skinModule?.forceDark ?: themePreset.resolveEffectiveDarkTheme(darkTheme)
     }
     val presetColorScheme = remember(themePreset, effectiveDarkTheme) {
         resolvePresetColorScheme(themePreset, effectiveDarkTheme)
@@ -104,10 +122,12 @@ fun ArchiveTuneTheme(
         }.value
 
     val resolvedFontFamily =
-        remember(fontPreference, customFontFamily, themePreset) {
+        remember(fontPreference, customFontFamily, themePreset, skinModule) {
             when {
                 fontPreference == AppFontPreference.CUSTOM -> customFontFamily ?: AppFontFamily
                 fontPreference == AppFontPreference.SYSTEM -> FontFamily.Default
+                skinModule?.useMonospace == true -> MochyTerminalFontFamily
+                skinModule?.useDotMatrix == true -> MeloSansFontFamily
                 themePreset.isTerminalLook -> MochyTerminalFontFamily
                 themePreset.isMeloLook -> MeloSansFontFamily
                 themePreset.isZyxFamily -> MeloSansFontFamily
@@ -116,9 +136,9 @@ fun ArchiveTuneTheme(
         }
 
     val typography =
-        remember(themePreset, resolvedFontFamily, fontPreference) {
+        remember(themePreset, resolvedFontFamily, fontPreference, skinModule) {
             themeTypographyFor(
-                preset = themePreset,
+                preset = if (skinModule?.useDotMatrix == true) AppThemePreset.MELO else themePreset,
                 resolvedFontFamily = resolvedFontFamily,
                 isDefaultFontPref = fontPreference == AppFontPreference.DEFAULT,
             )
@@ -168,8 +188,8 @@ fun ArchiveTuneTheme(
         }
 
     val colorScheme =
-        remember(baseColorScheme, pureBlack, effectiveDarkTheme, themePreset) {
-            if (
+        remember(baseColorScheme, pureBlack, effectiveDarkTheme, themePreset, skinModule) {
+            val pb = if (
                 effectiveDarkTheme &&
                 pureBlack &&
                 themePreset != AppThemePreset.MELO &&
@@ -180,6 +200,30 @@ fun ArchiveTuneTheme(
                 baseColorScheme.pureBlack(true)
             } else {
                 baseColorScheme
+            }
+            if (skinModule == null) {
+                pb
+            } else {
+                val modPri = skinModule.primary ?: pb.primary
+                val modBg = skinModule.background ?: pb.background
+                val modSurf = skinModule.surface ?: pb.surface
+                val modTxt = skinModule.textPrimary ?: pb.onSurface
+                val modSec = skinModule.secondary ?: pb.secondary
+                pb.copy(
+                    primary = modPri,
+                    onPrimary = if (modPri.luminance() > 0.52f) Color(0xFF101012) else Color.White,
+                    primaryContainer = modPri.copy(alpha = 0.22f),
+                    onPrimaryContainer = modTxt,
+                    secondary = modSec,
+                    background = modBg,
+                    onBackground = modTxt,
+                    surface = modSurf,
+                    onSurface = modTxt,
+                    surfaceContainerLowest = modBg,
+                    surfaceContainerLow = modSurf,
+                    surfaceContainer = modSurf,
+                    outlineVariant = skinModule.border ?: pb.outlineVariant,
+                )
             }
         }
 
@@ -267,17 +311,34 @@ fun ArchiveTuneTheme(
             }
         }
 
+    val finalShapes = remember(expressiveShapes, skinModule) {
+        val overrideR = skinModule?.cornerRadiusDp
+        if (overrideR != null) {
+            val r = overrideR.coerceIn(0f, 36f)
+            Shapes(
+                extraSmall = androidx.compose.foundation.shape.RoundedCornerShape((r * 0.45f).dp),
+                small = androidx.compose.foundation.shape.RoundedCornerShape((r * 0.70f).dp),
+                medium = androidx.compose.foundation.shape.RoundedCornerShape(r.dp),
+                large = androidx.compose.foundation.shape.RoundedCornerShape((r * 1.35f).dp),
+                extraLarge = androidx.compose.foundation.shape.RoundedCornerShape((r * 1.75f).dp),
+            )
+        } else {
+            expressiveShapes
+        }
+    }
+
     CompositionLocalProvider(
         LocalArchiveTuneFontPreference provides fontPreference,
         LocalArchiveTuneFontFamily provides resolvedFontFamily,
         LocalDisableAnimations provides disableAnimations,
         LocalAppThemePreset provides themePreset,
+        LocalNoctyraSkinModule provides skinModule,
     ) {
         MaterialExpressiveTheme(
             colorScheme = colorScheme,
             motionScheme = motionScheme,
             typography = typography,
-            shapes = expressiveShapes,
+            shapes = finalShapes,
         ) {
             YumaTheme(
                 darkTheme = effectiveDarkTheme,

@@ -377,31 +377,55 @@ private fun NoctyraHomeStudioStrip(
     navController: NavController,
     modifier: Modifier = Modifier,
 ) {
-    Row(
+    Column(
+        verticalArrangement = Arrangement.spacedBy(8.dp),
         modifier = modifier,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        NoctyraHubPill(
-            iconRes = R.drawable.radio,
-            title = stringResource(R.string.aura_flow_title),
-            accent = MaterialTheme.colorScheme.primary,
-            onClick = { navController.navigate("aura_flow") },
-            modifier = Modifier.weight(1f),
-        )
-        NoctyraHubPill(
-            iconRes = R.drawable.graphic_eq,
-            title = "SpatialFlow",
-            accent = MaterialTheme.colorScheme.secondary,
-            onClick = { navController.navigate("spatial_flow") },
-            modifier = Modifier.weight(1f),
-        )
-        NoctyraHubPill(
-            iconRes = R.drawable.stats,
-            title = "Wrapped",
-            accent = MaterialTheme.colorScheme.tertiary,
-            onClick = { navController.navigate("noctyra_wrapped") },
-            modifier = Modifier.weight(1f),
-        )
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            NoctyraHubPill(
+                iconRes = R.drawable.graphic_eq,
+                title = "DJ Mix",
+                accent = MaterialTheme.colorScheme.primary,
+                onClick = { navController.navigate("dj_mix") },
+                modifier = Modifier.weight(1f),
+            )
+            NoctyraHubPill(
+                iconRes = R.drawable.stats,
+                title = "Wrapped",
+                accent = MaterialTheme.colorScheme.tertiary,
+                onClick = { navController.navigate("noctyra_wrapped") },
+                modifier = Modifier.weight(1f),
+            )
+            NoctyraHubPill(
+                iconRes = R.drawable.ic_palette,
+                title = "Modules",
+                accent = MaterialTheme.colorScheme.secondary,
+                onClick = { navController.navigate("noctyra_modules") },
+                modifier = Modifier.weight(1f),
+            )
+        }
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            NoctyraHubPill(
+                iconRes = R.drawable.radio,
+                title = stringResource(R.string.aura_flow_title),
+                accent = MaterialTheme.colorScheme.primary,
+                onClick = { navController.navigate("aura_flow") },
+                modifier = Modifier.weight(1f),
+            )
+            NoctyraHubPill(
+                iconRes = R.drawable.graphic_eq,
+                title = "SpatialFlow",
+                accent = MaterialTheme.colorScheme.secondary,
+                onClick = { navController.navigate("spatial_flow") },
+                modifier = Modifier.weight(1f),
+            )
+        }
     }
 }
 

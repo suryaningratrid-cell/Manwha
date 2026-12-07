@@ -81,9 +81,22 @@ fun YumaTheme(
     content: @Composable () -> Unit
 ) {
     val colorScheme = MaterialTheme.colorScheme
+    val skinModule = LocalNoctyraSkinModule.current
 
-    val yumaColors = remember(darkTheme, colorScheme, themePreset) {
-        resolvePresetYumaColors(themePreset, darkTheme, colorScheme)
+    val yumaColors = remember(darkTheme, colorScheme, themePreset, skinModule) {
+        val base = resolvePresetYumaColors(themePreset, darkTheme, colorScheme)
+        if (skinModule == null) {
+            base
+        } else {
+            base.copy(
+                glassBackground = (skinModule.surface ?: base.cardBackgroundOpaque).copy(alpha = 0.84f),
+                glassBorder = skinModule.border ?: skinModule.primary?.copy(alpha = 0.34f) ?: base.glassBorder,
+                cardBackgroundOpaque = skinModule.surface ?: base.cardBackgroundOpaque,
+                textPrimary = skinModule.textPrimary ?: base.textPrimary,
+                chipSelectedBackground = skinModule.primary ?: base.chipSelectedBackground,
+                chipSelectedContent = if ((skinModule.primary ?: base.chipSelectedBackground).luminance() > 0.55f) Color(0xFF111111) else Color.White,
+            )
+        }
     }
 
     CompositionLocalProvider(

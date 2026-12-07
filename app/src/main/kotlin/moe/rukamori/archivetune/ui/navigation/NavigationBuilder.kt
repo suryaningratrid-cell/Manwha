@@ -92,6 +92,12 @@ fun NavGraphBuilder.navigationBuilder(
     yumaComposable("aura_flow") {
         AuraFlowScreen(navController)
     }
+    yumaComposable("dj_mix") {
+        moe.rukamori.archivetune.ui.screens.noctyra.SimpMusicDjMixScreen(navController)
+    }
+    yumaComposable("noctyra_modules") {
+        moe.rukamori.archivetune.ui.screens.noctyra.NoctyraModulesScreen(navController)
+    }
     yumaComposable("noctyra_wrapped") {
         NoctyraWrappedScreen(navController)
     }

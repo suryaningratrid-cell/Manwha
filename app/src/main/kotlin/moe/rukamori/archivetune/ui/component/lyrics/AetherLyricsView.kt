@@ -304,6 +304,20 @@ private data class AetherDust(
 )
 
 @Composable
+private fun rememberLiveAetherPositionMs(positionMsProvider: () -> Long): Long {
+    val currentProvider by rememberUpdatedState(positionMsProvider)
+    var livePosMs by remember { mutableLongStateOf(positionMsProvider()) }
+    LaunchedEffect(Unit) {
+        while (isActive) {
+            withFrameNanos {
+                livePosMs = currentProvider()
+            }
+        }
+    }
+    return livePosMs
+}
+
+@Composable
 internal fun AetherLyricsView(
     document: YumaLyricsDocument,
     positionMsProvider: () -> Long,
@@ -320,6 +334,14 @@ internal fun AetherLyricsView(
         AetherSubModeKey,
         defaultValue = AetherSubMode.CONSTELLATIONS,
     )
+    val playerConnection = moe.rukamori.archivetune.ui.main.LocalPlayerConnection.current
+    val isPlayingFlow = playerConnection?.isPlaying
+    val isPlaying = if (isPlayingFlow != null) {
+        val state by androidx.compose.runtime.collectAsState(isPlayingFlow)
+        state
+    } else {
+        true
+    }
 
     Box(modifier = modifier.fillMaxSize()) {
         when (subMode) {
@@ -356,26 +378,37 @@ internal fun AetherLyricsView(
                     positionNow = positionMsProvider,
                     script = lineScript,
                     trackKey = trackKey,
-                    advancing = true,
+                    advancing = isPlaying,
                     description = "Aether Continuous Line Lyrics",
+                    onSeek = onSeek,
                     modifier = Modifier
                         .fillMaxSize()
                         .padding(bottom = bottomOverlayPadding),
                 )
             }
+            AetherSubMode.VINYL -> AetherVinylTurntableStage(
+                document = document,
+                positionMsProvider = positionMsProvider,
+                isPlaying = isPlaying,
+                accentColor = accentColor,
+                textColor = textColor,
+                bottomOverlayPadding = bottomOverlayPadding,
+                onSeek = onSeek,
+                modifier = Modifier.fillMaxSize(),
+            )
         }
 
-        // Subtle Aether Sub-Mode Switcher (`✦ Sky` / `¶ Verse` / `✒ Line`) at top-start
+        // Subtle Aether Sub-Mode Switcher (`✦ Sky` / `¶ Verse` / `✒ Line` / `◎ Vinyl`) at top-start
         Row(
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
+            horizontalArrangement = Arrangement.spacedBy(2.dp),
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier
                 .align(Alignment.TopStart)
-                .padding(start = 16.dp, top = 10.dp)
+                .padding(start = 12.dp, top = 10.dp)
                 .clip(CircleShape)
-                .background(Color.Black.copy(alpha = 0.42f))
-                .border(0.8.dp, Color.White.copy(alpha = 0.12f), CircleShape)
-                .padding(horizontal = 6.dp, vertical = 4.dp),
+                .background(Color.Black.copy(alpha = 0.46f))
+                .border(0.8.dp, Color.White.copy(alpha = 0.14f), CircleShape)
+                .padding(horizontal = 4.dp, vertical = 3.dp),
         ) {
             AetherSubMode.entries.forEach { entry ->
                 val selected = entry == subMode
@@ -383,21 +416,22 @@ internal fun AetherLyricsView(
                     AetherSubMode.CONSTELLATIONS -> "✦ Sky"
                     AetherSubMode.VERSE -> "¶ Verse"
                     AetherSubMode.CONTINUOUS_LINE -> "✒ Line"
+                    AetherSubMode.VINYL -> "◎ Vinyl"
                 }
                 Box(
                     modifier = Modifier
                         .clip(CircleShape)
-                        .background(if (selected) accentColor.copy(alpha = 0.30f) else Color.Transparent)
+                        .background(if (selected) accentColor.copy(alpha = 0.32f) else Color.Transparent)
                         .clickable { onSubModeChange(entry) }
-                        .padding(horizontal = 10.dp, vertical = 4.dp),
+                        .padding(horizontal = 7.dp, vertical = 4.dp),
                 ) {
                     Text(
                         text = label,
                         style = TextStyle(
                             fontFamily = FontFamily.Serif,
-                            fontSize = 11.5.sp,
+                            fontSize = 11.sp,
                             fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-                            color = if (selected) Color.White else Color.White.copy(alpha = 0.62f),
+                            color = if (selected) Color.White else Color.White.copy(alpha = 0.65f),
                         ),
                     )
                 }
@@ -582,7 +616,7 @@ private fun AetherConstellationsStage(
         }
     }
 
-    val posNow = positionMsProvider()
+    val posNow = rememberLiveAetherPositionMs(positionMsProvider)
     val activeFigure by remember(figures, posNow) {
         derivedStateOf {
             if (figures.isEmpty()) null
@@ -866,7 +900,7 @@ private fun AetherVersePage(
     modifier: Modifier = Modifier,
 ) {
     val lines = document.lines
-    val posMs = positionMsProvider()
+    val posMs = rememberLiveAetherPositionMs(positionMsProvider)
 
     val activeIndex by remember(lines, posMs) {
         derivedStateOf {
@@ -1091,6 +1125,348 @@ private fun AetherVerseGapDots(
                     radius = size.minDimension * 0.5f * (0.75f + 0.25f * wave),
                 )
             }
+        }
+    }
+}
+
+/**
+ * Aether `◎ Vinyl` Turntable Lyrics Stage:
+ * Interactive grooved 33⅓ RPM vinyl LP disc with realistic platter inertia, touch-scratch rotation
+ * to scrub/seek across verses, pivoting S-curve chrome tonearm, and live word-by-word serif lyrics.
+ */
+@Composable
+private fun AetherVinylTurntableStage(
+    document: YumaLyricsDocument,
+    positionMsProvider: () -> Long,
+    isPlaying: Boolean,
+    accentColor: Color,
+    textColor: Color,
+    bottomOverlayPadding: Dp,
+    onSeek: (Long) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val lines = document.lines
+    val posMs = rememberLiveAetherPositionMs(positionMsProvider)
+    val isPlayingNow by rememberUpdatedState(isPlaying)
+    var spinDeg by remember { androidx.compose.runtime.mutableFloatStateOf(0f) }
+    var angularSpeed by remember { androidx.compose.runtime.mutableFloatStateOf(0f) }
+    var isScratching by remember { androidx.compose.runtime.mutableStateOf(false) }
+
+    // 33 1/3 RPM = 200 degrees per second, with smooth motor spin-up & platter brake inertia
+    LaunchedEffect(Unit) {
+        var lastNs = -1L
+        while (isActive) {
+            withFrameNanos { ns ->
+                val dt = if (lastNs < 0L) 0.016f else ((ns - lastNs) / 1_000_000_000f).coerceIn(0.001f, 0.05f)
+                lastNs = ns
+                if (!isScratching) {
+                    val targetSpeed = if (isPlayingNow) 120f else 0f
+                    angularSpeed += (targetSpeed - angularSpeed) * (dt * 4.5f).coerceIn(0f, 1f)
+                    spinDeg = (spinDeg + angularSpeed * dt) % 360f
+                }
+            }
+        }
+    }
+
+    val activeIdx = remember(lines, posMs) {
+        if (lines.isEmpty()) 0
+        else {
+            var idx = 0
+            for (i in lines.indices) {
+                if (posMs >= lines[i].timeMs) idx = i else break
+            }
+            idx
+        }
+    }
+
+    val prevLine = lines.getOrNull(activeIdx - 1)
+    val currentLine = lines.getOrNull(activeIdx)
+    val nextLine = lines.getOrNull(activeIdx + 1)
+
+    val totalSpanMs = remember(lines) {
+        (lines.lastOrNull()?.endTimeMs ?: lines.lastOrNull()?.timeMs?.plus(4_000L) ?: 180_000L).coerceAtLeast(1_000L)
+    }
+    val songFraction = (posMs.toFloat() / totalSpanMs.toFloat()).coerceIn(0f, 1f)
+    val armAngle by animateFloatAsState(
+        targetValue = if (isPlaying || posMs > 0L) (16f + songFraction * 18f) else 4f,
+        animationSpec = tween(420, easing = FastOutSlowInEasing),
+        label = "AetherTonearmAngle",
+    )
+
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.SpaceBetween,
+        modifier = modifier
+            .fillMaxSize()
+            .padding(
+                top = 52.dp,
+                bottom = bottomOverlayPadding + 18.dp,
+                start = 20.dp,
+                end = 20.dp,
+            ),
+    ) {
+        // Spinning Vinyl Platter + Tonearm
+        Box(
+            contentAlignment = Alignment.Center,
+            modifier = Modifier
+                .fillMaxWidth()
+                .weight(0.54f),
+        ) {
+            Canvas(
+                modifier = Modifier
+                    .fillMaxSize(0.86f)
+                    .pointerInput(lines) {
+                        awaitPointerEventScope {
+                            while (true) {
+                                val down = awaitPointerEvent().changes.firstOrNull { it.pressed } ?: continue
+                                isScratching = true
+                                val cx = size.width * 0.5f
+                                val cy = size.height * 0.5f
+                                var prevAngle = kotlin.math.atan2(down.position.y - cy, down.position.x - cx)
+                                var accumRad = 0f
+                                do {
+                                    val ev = awaitPointerEvent()
+                                    val ch = ev.changes.firstOrNull() ?: break
+                                    if (!ch.pressed) break
+                                    val curAngle = kotlin.math.atan2(ch.position.y - cy, ch.position.x - cx)
+                                    var delta = curAngle - prevAngle
+                                    if (delta > PI.toFloat()) delta -= 2f * PI.toFloat()
+                                    if (delta < -PI.toFloat()) delta += 2f * PI.toFloat()
+                                    prevAngle = curAngle
+                                    ch.consume()
+                                    spinDeg = (spinDeg + Math.toDegrees(delta.toDouble()).toFloat() + 360f) % 360f
+                                    accumRad += delta
+                                    if (abs(accumRad) >= 0.42f && lines.isNotEmpty()) {
+                                        val step = if (accumRad > 0f) 1 else -1
+                                        accumRad = 0f
+                                        val cur = lines.indexOfLast { positionMsProvider() >= it.timeMs }.coerceAtLeast(0)
+                                        val targetIdx = (cur + step).coerceIn(0, lines.lastIndex)
+                                        onSeek(lines[targetIdx].timeMs.coerceAtLeast(0L))
+                                    }
+                                } while (true)
+                                isScratching = false
+                            }
+                        }
+                    },
+            ) {
+                val r = size.minDimension * 0.44f
+                val c = Offset(size.width * 0.5f, size.height * 0.5f)
+
+                // Ambient halo beneath record
+                drawCircle(
+                    brush = Brush.radialGradient(
+                        listOf(accentColor.copy(alpha = 0.30f), Color.Transparent),
+                        center = c,
+                        radius = r * 1.24f,
+                    ),
+                    radius = r * 1.24f,
+                    center = c,
+                )
+
+                // Outer anodized platter ring
+                drawCircle(
+                    color = Color(0xFF1F2026),
+                    radius = r * 1.04f,
+                    center = c,
+                )
+                drawCircle(
+                    color = Color.White.copy(alpha = 0.14f),
+                    radius = r * 1.04f,
+                    center = c,
+                    style = androidx.compose.ui.graphics.drawscope.Stroke(width = 1.4.dp.toPx()),
+                )
+
+                // Vinyl disc body
+                drawCircle(
+                    brush = Brush.radialGradient(
+                        0.0f to Color(0xFF19191E),
+                        0.72f to Color(0xFF0B0B0E),
+                        1.0f to Color(0xFF17171C),
+                        center = c,
+                        radius = r,
+                    ),
+                    radius = r,
+                    center = c,
+                )
+
+                // Rotating grooves + anisotropic sheen + center label
+                rotate(spinDeg, pivot = c) {
+                    // Anisotropic vinyl specular reflection cones
+                    drawCircle(
+                        brush = Brush.sweepGradient(
+                            0.00f to Color.Transparent,
+                            0.10f to Color.White.copy(alpha = 0.12f),
+                            0.16f to accentColor.copy(alpha = 0.16f),
+                            0.24f to Color.Transparent,
+                            0.50f to Color.Transparent,
+                            0.60f to Color.White.copy(alpha = 0.12f),
+                            0.66f to accentColor.copy(alpha = 0.16f),
+                            0.74f to Color.Transparent,
+                            1.00f to Color.Transparent,
+                            center = c,
+                        ),
+                        radius = r * 0.98f,
+                        center = c,
+                    )
+
+                    // Concentric micro-grooves
+                    for (g in 1..14) {
+                        val gr = r * (0.38f + g * 0.041f)
+                        val isActiveBand = abs((1f - songFraction) - ((g - 1) / 13f)) < 0.09f
+                        drawCircle(
+                            color = if (isActiveBand) {
+                                lerp(Color.White, accentColor, 0.5f).copy(alpha = 0.28f)
+                            } else {
+                                Color.White.copy(alpha = if (g % 3 == 0) 0.09f else 0.045f)
+                            },
+                            radius = gr,
+                            center = c,
+                            style = androidx.compose.ui.graphics.drawscope.Stroke(
+                                width = if (isActiveBand) 1.6.dp.toPx() else 0.8.dp.toPx(),
+                            ),
+                        )
+                    }
+
+                    // Center pressed paper label
+                    val labelR = r * 0.33f
+                    drawCircle(
+                        brush = Brush.linearGradient(
+                            colors = listOf(
+                                lerp(accentColor, Color.White, 0.22f),
+                                lerp(accentColor, Color(0xFF12101A), 0.55f),
+                            ),
+                            start = Offset(c.x - labelR, c.y - labelR),
+                            end = Offset(c.x + labelR, c.y + labelR),
+                        ),
+                        radius = labelR,
+                        center = c,
+                    )
+                    drawCircle(
+                        color = Color.White.copy(alpha = 0.32f),
+                        radius = labelR * 0.82f,
+                        center = c,
+                        style = androidx.compose.ui.graphics.drawscope.Stroke(width = 1.dp.toPx()),
+                    )
+                    // 4-point Aether LightCross mark on the record label so rotation is unmistakably visible!
+                    drawAetherLightCross(
+                        intensity = 0.85f,
+                        centre = Offset(c.x, c.y - labelR * 0.46f),
+                        extent = labelR * 0.72f,
+                        tint = Color.White,
+                    )
+                    // Spindle hole
+                    drawCircle(color = Color(0xFF09090B), radius = r * 0.048f, center = c)
+                    drawCircle(
+                        color = Color.White.copy(alpha = 0.45f),
+                        radius = r * 0.048f,
+                        center = c,
+                        style = androidx.compose.ui.graphics.drawscope.Stroke(width = 1.dp.toPx()),
+                    )
+                }
+
+                // Pivoting Chrome Tonearm at top-right
+                val pivot = Offset(c.x + r * 0.92f, c.y - r * 0.78f)
+                drawCircle(color = Color(0xFF2B2C34), radius = 12.dp.toPx(), center = pivot)
+                drawCircle(color = Color(0xFFD8DADF), radius = 6.dp.toPx(), center = pivot)
+                rotate(armAngle, pivot = pivot) {
+                    val stylus = Offset(pivot.x - r * 0.56f, pivot.y + r * 1.05f)
+                    drawLine(
+                        color = Color(0xFFDCE0E8),
+                        start = pivot,
+                        end = stylus,
+                        strokeWidth = 3.2.dp.toPx(),
+                        cap = StrokeCap.Round,
+                    )
+                    drawCircle(
+                        color = lerp(Color.White, accentColor, 0.55f),
+                        radius = 4.5.dp.toPx(),
+                        center = stylus,
+                    )
+                }
+            }
+        }
+
+        // Live Word-by-Word Illuminated Lyrics Stage beneath the Vinyl
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .weight(0.46f),
+        ) {
+            Text(
+                text = prevLine?.text?.takeIf { it.isNotBlank() } ?: " ",
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                textAlign = TextAlign.Center,
+                style = TextStyle(
+                    fontFamily = FontFamily.Serif,
+                    fontSize = 15.sp,
+                    color = textColor.copy(alpha = 0.34f),
+                ),
+                modifier = Modifier.clickable(enabled = prevLine != null) {
+                    prevLine?.let { onSeek(it.timeMs.coerceAtLeast(0L)) }
+                },
+            )
+
+            if (currentLine != null && !currentLine.isInstrumental && currentLine.text.isNotBlank()) {
+                val words = remember(currentLine) { buildEffectiveWords(currentLine) }
+                @OptIn(ExperimentalLayoutApi::class)
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(7.dp, Alignment.CenterHorizontally),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    words.forEach { w ->
+                        AetherVerseWipeWord(
+                            word = w,
+                            posMs = posMs,
+                            textColor = textColor,
+                            accentColor = accentColor,
+                        )
+                    }
+                }
+                currentLine.translationText?.takeIf { it.isNotBlank() }?.let { tr ->
+                    Text(
+                        text = tr,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                        textAlign = TextAlign.Center,
+                        style = TextStyle(
+                            fontFamily = FontFamily.Serif,
+                            fontStyle = FontStyle.Italic,
+                            fontSize = 14.sp,
+                            color = lerp(Color.White, accentColor, 0.25f).copy(alpha = 0.72f),
+                        ),
+                    )
+                }
+            } else {
+                Text(
+                    text = "♪  33⅓ RPM  ·  Putar piringan untuk geser lirik  ♪",
+                    textAlign = TextAlign.Center,
+                    style = TextStyle(
+                        fontFamily = FontFamily.Serif,
+                        fontStyle = FontStyle.Italic,
+                        fontSize = 15.sp,
+                        color = textColor.copy(alpha = 0.58f),
+                    ),
+                )
+            }
+
+            Text(
+                text = nextLine?.text?.takeIf { it.isNotBlank() } ?: " ",
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                textAlign = TextAlign.Center,
+                style = TextStyle(
+                    fontFamily = FontFamily.Serif,
+                    fontSize = 15.5.sp,
+                    color = textColor.copy(alpha = 0.46f),
+                ),
+                modifier = Modifier.clickable(enabled = nextLine != null) {
+                    nextLine?.let { onSeek(it.timeMs.coerceAtLeast(0L)) }
+                },
+            )
         }
     }
 }

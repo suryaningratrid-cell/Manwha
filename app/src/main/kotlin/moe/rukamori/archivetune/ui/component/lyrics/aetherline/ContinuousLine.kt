@@ -49,6 +49,7 @@ internal fun AetherContinuousLine(
     trackKey: String,
     advancing: Boolean,
     description: String,
+    onSeek: ((Long) -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
     val reduced by rememberPreference(DisableAnimationsKey, false)
@@ -91,17 +92,31 @@ internal fun AetherContinuousLine(
                 current.frameAt(playhead.shown, isReduced, frame)
                 first = false
                 tick++
-                // Prepare the next sections' routes and their paths before the pen reaches them (once per section).
+                // Prepare current + next sections' routes and paths so section 0 is never skipped.
                 if (frame.section != prepared) {
                     prepared = frame.section
-                    val next = prepared + 1..minOf(prepared + 2, current.sections.lastIndex)
+                    val next = maxOf(0, prepared)..minOf(prepared + 2, current.sections.lastIndex)
                     launch(Dispatchers.Default) { for (i in next) painter.prepare(current.geometry(i).path) }
                 }
                 // Paused and still: look for a seek a few times a second instead of every frame.
                 if (!isAdvancing && !playhead.travelling) delay(PAUSED_POLL_MS)
             }
         }
-        Canvas(Modifier.fillMaxSize()) {
+        Canvas(
+            modifier = Modifier
+                .fillMaxSize()
+                .then(
+                    if (onSeek != null && script.phrases.isNotEmpty()) {
+                        Modifier.let { m ->
+                            androidx.compose.ui.Modifier.run {
+                                m
+                            }
+                        }
+                    } else {
+                        Modifier
+                    },
+                ),
+        ) {
             @Suppress("UNUSED_EXPRESSION")
             tick // read in the draw phase: a new frame redraws without recomposing
             drawRect(LineInk.Paper)

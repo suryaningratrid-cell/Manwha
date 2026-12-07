@@ -360,12 +360,6 @@ private fun MochySpeechBubbleOverlay(
         Row(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(6.dp),
-            modifier = Modifier.clickable(
-                interactionSource = remember { MutableInteractionSource() },
-                indication = null,
-                enabled = !snap.touchLocked,
-                onClick = onToggleExpanded,
-            ),
         ) {
             if (!dockEnd) {
                 MochyFloatingCoverBadge(
@@ -373,12 +367,15 @@ private fun MochySpeechBubbleOverlay(
                     progressFraction = progressFraction,
                     ringColor = bubbleColor,
                     isPlaying = snap.isPlaying,
+                    onClick = if (!snap.touchLocked) {
+                        { FloatingLyricsController.toggleCollapsedOrb(context) }
+                    } else null,
                 )
             }
 
-            // Speech bubble collapses cleanly to cover-only while actively dragged (`PillShape.COVER`)
+            // Speech bubble collapses cleanly to cover-only while actively dragged OR tucked into Cover Orb (`PillShape.COVER`)
             AnimatedVisibility(
-                visible = !isDragging,
+                visible = !isDragging && !snap.collapsedToOrb,
                 enter = fadeIn(tween(180)),
                 exit = fadeOut(tween(120)),
             ) {
@@ -389,6 +386,12 @@ private fun MochySpeechBubbleOverlay(
                         .clip(bubbleShape)
                         .background(bubbleColor)
                         .border(0.8.dp, inkColor.copy(alpha = 0.12f), bubbleShape)
+                        .clickable(
+                            interactionSource = remember { MutableInteractionSource() },
+                            indication = null,
+                            enabled = !snap.touchLocked,
+                            onClick = onToggleExpanded,
+                        )
                         .padding(horizontal = 13.dp, vertical = 9.dp),
                 ) {
                     FloatingSweptLyricsColumn(
@@ -408,6 +411,9 @@ private fun MochySpeechBubbleOverlay(
                     progressFraction = progressFraction,
                     ringColor = bubbleColor,
                     isPlaying = snap.isPlaying,
+                    onClick = if (!snap.touchLocked) {
+                        { FloatingLyricsController.toggleCollapsedOrb(context) }
+                    } else null,
                 )
             }
         }
@@ -540,6 +546,7 @@ private fun MochyFloatingCoverBadge(
     progressFraction: Float,
     ringColor: Color,
     isPlaying: Boolean,
+    onClick: (() -> Unit)? = null,
 ) {
     val coverShape = RoundedCornerShape(18.dp)
     Box(
@@ -549,6 +556,17 @@ private fun MochyFloatingCoverBadge(
             .shadow(8.dp, coverShape, clip = false)
             .clip(coverShape)
             .background(Color(0xFF17181E))
+            .then(
+                if (onClick != null) {
+                    Modifier.clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null,
+                        onClick = onClick,
+                    )
+                } else {
+                    Modifier
+                },
+            )
             .drawWithContent {
                 drawContent()
                 val strokePx = 2.5.dp.toPx()
@@ -914,5 +932,231 @@ private fun FloatingMiniActionButton(
             .clickable(onClick = onClick),
     ) {
         content()
+    }
+}
+
+/**
+ * Zero-permission In-App Mochy Floating Pill + Guided System-Wide Overlay Setup Dialog.
+ * Ensures Mochy Floating Lyrics works immediately inside Noctyra even before Android's
+ * `SYSTEM_ALERT_WINDOW` ("Appear on top") permission is granted, and guides Android 13–16
+ * sideloaded APK users through enabling system-wide overlay over WhatsApp/Games/Home.
+ */
+@Composable
+fun InAppMochyFloatingLyricsHost(modifier: Modifier = Modifier) {
+    val context = LocalContext.current
+    val snap by FloatingLyricsController.snapshot.collectAsState()
+
+    val showInAppFallback = snap.userEnabled && !snap.systemOverlayPermitted && snap.hasTrack && snap.showInApp
+
+    BoxWithConstraints(modifier = modifier.fillMaxSize()) {
+        val density = LocalDensity.current
+        val maxW = constraints.maxWidth.toFloat().coerceAtLeast(320f)
+        val maxH = constraints.maxHeight.toFloat().coerceAtLeast(480f)
+
+        if (showInAppFallback) {
+            var offsetX by remember { mutableFloatStateOf((snap.savedPosX?.toFloat() ?: (maxW * 0.28f)).coerceIn(8f, (maxW - 180f).coerceAtLeast(8f))) }
+            var offsetY by remember { mutableFloatStateOf((snap.savedPosY?.toFloat() ?: (maxH * 0.12f)).coerceIn(48f, (maxH - 160f).coerceAtLeast(48f))) }
+            var dockEnd by remember { mutableStateOf(offsetX >= maxW * 0.35f) }
+            var isDragging by remember { mutableStateOf(false) }
+
+            Box(
+                modifier = Modifier
+                    .padding(top = 0.dp)
+                    .graphicsLayer {
+                        translationX = offsetX
+                        translationY = offsetY
+                    }
+                    .pointerInput(maxW, maxH) {
+                        awaitPointerEventScope {
+                            var downPos = Offset.Zero
+                            var dragging = false
+                            val slop = viewConfiguration.touchSlop
+                            while (true) {
+                                val down = awaitPointerEvent().changes.firstOrNull { it.pressed } ?: continue
+                                downPos = down.position
+                                dragging = false
+                                do {
+                                    val ev = awaitPointerEvent()
+                                    val ch = ev.changes.firstOrNull() ?: break
+                                    if (!ch.pressed) break
+                                    val delta = ch.position - ch.previousPosition
+                                    if (!dragging && (ch.position - downPos).getDistance() > slop) {
+                                        dragging = true
+                                        isDragging = true
+                                    }
+                                    if (dragging) {
+                                        ch.consume()
+                                        offsetX = (offsetX + delta.x).coerceIn(6f, (maxW - 84f).coerceAtLeast(6f))
+                                        offsetY = (offsetY + delta.y).coerceIn(36f, (maxH - 84f).coerceAtLeast(36f))
+                                    }
+                                } while (true)
+                                if (dragging) {
+                                    isDragging = false
+                                    if (offsetY >= maxH * 0.86f) {
+                                        FloatingLyricsController.setFloatingLyricsEnabled(context, false)
+                                    } else {
+                                        dockEnd = (offsetX + 90f) >= maxW * 0.5f
+                                        val edgePx = with(density) { 8.dp.toPx() }
+                                        offsetX = if (dockEnd) (maxW - 280f).coerceAtLeast(edgePx) else edgePx
+                                        FloatingLyricsController.saveOverlayPosition(context, offsetX.roundToInt(), offsetY.roundToInt())
+                                    }
+                                }
+                            }
+                        }
+                    },
+            ) {
+                FloatingLyricsOverlayContent(
+                    dockEnd = dockEnd,
+                    isDragging = isDragging,
+                    onCloseRequested = {
+                        FloatingLyricsController.setFloatingLyricsEnabled(context, false)
+                    },
+                )
+            }
+
+            // Mochy bottom `✕ Tutup` drop target while dragging
+            AnimatedVisibility(
+                visible = isDragging,
+                enter = fadeIn(tween(140)) + slideInVertically { it / 2 },
+                exit = fadeOut(tween(120)) + slideOutVertically { it / 2 },
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .padding(bottom = 36.dp),
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    modifier = Modifier
+                        .clip(CircleShape)
+                        .background(Color(0xDD1A1014))
+                        .border(1.dp, Color(0xFFFF6B81).copy(alpha = 0.65f), CircleShape)
+                        .padding(horizontal = 16.dp, vertical = 9.dp),
+                ) {
+                    Icon(
+                        painter = painterResource(R.drawable.close),
+                        contentDescription = null,
+                        tint = Color(0xFFFF6B81),
+                        modifier = Modifier.size(16.dp),
+                    )
+                    Text(
+                        text = "Geser ke sini untuk tutup",
+                        color = Color.White,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                }
+            }
+        }
+
+        if (snap.showSetupPrompt) {
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(Color.Black.copy(alpha = 0.62f))
+                    .clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null,
+                        onClick = { FloatingLyricsController.dismissSetupPrompt() },
+                    )
+                    .padding(22.dp),
+            ) {
+                Column(
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(24.dp))
+                        .background(Color(0xFF15151C))
+                        .border(1.dp, Color.White.copy(alpha = 0.14f), RoundedCornerShape(24.dp))
+                        .clickable(
+                            interactionSource = remember { MutableInteractionSource() },
+                            indication = null,
+                            onClick = {},
+                        )
+                        .padding(20.dp),
+                ) {
+                    Text(
+                        text = "Mochy Floating Lyrics Overlay",
+                        color = Color.White,
+                        fontSize = 18.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                    )
+                    Text(
+                        text = "✓ Bubble lirik ala Mochy sudah AKTIF di dalam aplikasi Noctyra!\n\nAgar bubble lirik tetap melayang di atas WhatsApp, Game, Instagram, atau Home Screen:",
+                        color = Color.White.copy(alpha = 0.82f),
+                        fontSize = 13.sp,
+                        lineHeight = 18.sp,
+                    )
+                    Text(
+                        text = "1. Ketuk tombol 'Izinkan Overlay Luar Aplikasi' di bawah.\n2. Aktifkan sakelar 'Muncul di atas aplikasi lain' untuk Noctyra.\n3. Catatan Android 13–16 (APK GitHub): jika sakelar abu-abu ('Pengaturan Terbatas'), buka 'Info Aplikasi' → ketuk titik tiga (⋮) pojok kanan atas → pilih 'Izinkan pengaturan terbatas', lalu aktifkan.",
+                        color = Color.White.copy(alpha = 0.66f),
+                        fontSize = 12.sp,
+                        lineHeight = 17.sp,
+                    )
+                    Spacer(Modifier.height(4.dp))
+                    Box(
+                        contentAlignment = Alignment.Center,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(14.dp))
+                            .background(Color(0xFF9B8AFB))
+                            .clickable {
+                                FloatingLyricsController.dismissSetupPrompt()
+                                FloatingLyricsController.requestOverlayPermission(context)
+                            }
+                            .padding(vertical = 12.dp),
+                    ) {
+                        Text(
+                            text = "Izinkan Overlay Luar Aplikasi →",
+                            color = Color(0xFF0E0D14),
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 13.5.sp,
+                        )
+                    }
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Box(
+                            contentAlignment = Alignment.Center,
+                            modifier = Modifier
+                                .weight(1f)
+                                .clip(RoundedCornerShape(12.dp))
+                                .background(Color.White.copy(alpha = 0.08f))
+                                .border(0.8.dp, Color.White.copy(alpha = 0.14f), RoundedCornerShape(12.dp))
+                                .clickable {
+                                    FloatingLyricsController.openAppDetailsSettings(context)
+                                }
+                                .padding(vertical = 10.dp),
+                        ) {
+                            Text(
+                                text = "Info Aplikasi (⋮)",
+                                color = Color.White,
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.SemiBold,
+                            )
+                        }
+                        Box(
+                            contentAlignment = Alignment.Center,
+                            modifier = Modifier
+                                .weight(1f)
+                                .clip(RoundedCornerShape(12.dp))
+                                .background(Color.White.copy(alpha = 0.08f))
+                                .clickable {
+                                    FloatingLyricsController.dismissSetupPrompt()
+                                }
+                                .padding(vertical = 10.dp),
+                        ) {
+                            Text(
+                                text = "Pakai di App Dulu",
+                                color = Color.White.copy(alpha = 0.85f),
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.Medium,
+                            )
+                        }
+                    }
+                }
+            }
+        }
     }
 }

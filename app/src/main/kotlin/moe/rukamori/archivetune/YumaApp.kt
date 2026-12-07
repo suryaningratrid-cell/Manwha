@@ -147,6 +147,12 @@ fun YumaApp(
     val effectiveHomeBackgroundStyle =
         when {
             randomHomeBackgroundOnStartup -> randomStartupStyle
+            themePreset == AppThemePreset.MELO ||
+                themePreset == AppThemePreset.MOCHY_OUTLINE ||
+                themePreset == AppThemePreset.MOCHY_TERMINAL ||
+                themePreset == AppThemePreset.MOCHY_IPOD ||
+                themePreset == AppThemePreset.MOCHY_PAPER ->
+                HomeBackgroundStyle.OFF
             homeBackgroundStyle == HomeBackgroundStyle.TONAL && themePreset == AppThemePreset.ZYX_AURORA ->
                 HomeBackgroundStyle.AURORA
             homeBackgroundStyle == HomeBackgroundStyle.TONAL && themePreset == AppThemePreset.ZYX_METEOR ->
@@ -226,12 +232,32 @@ fun YumaApp(
         }
     }
 
+    val installedModulesRaw by rememberPreference(
+        moe.rukamori.archivetune.constants.InstalledModulesJsonKey,
+        defaultValue = "",
+    )
+    val activeSkinModuleId by rememberPreference(
+        moe.rukamori.archivetune.constants.ActiveSkinModuleIdKey,
+        defaultValue = "",
+    )
+    val activeSkinSpec = remember(installedModulesRaw, activeSkinModuleId) {
+        if (activeSkinModuleId.isBlank()) {
+            null
+        } else {
+            val found = moe.rukamori.archivetune.modules.NoctyraModuleManager
+                .parseInstalledList(installedModulesRaw)
+                .firstOrNull { it.id == activeSkinModuleId }
+            moe.rukamori.archivetune.modules.NoctyraModuleManager.toSkinSpec(found)
+        }
+    }
+
     ArchiveTuneTheme(
         darkTheme = useDarkTheme,
         pureBlack = pureBlack,
         themeColor = dynamicThemeColorState.themeColor,
         seedPalette = if (!enableDynamicTheme) dynamicThemeColorState.seedPalette else null,
         themePreset = themePreset,
+        skinModule = activeSkinSpec,
         disableAnimations = disableAnimations,
         fontPreference = fontPreference,
         customFontUri = customFontUri,
@@ -258,44 +284,48 @@ fun YumaApp(
             return@ArchiveTuneTheme
         }
 
-        ScaffoldShell(
-            activity = activity,
-            navController = navController,
-            database = database,
-            downloadUtil = downloadUtil,
-            syncUtils = syncUtils,
-            playerConnection = playerConnection,
-            systemBarController = systemBarController,
-            playerViewModel = playerViewModel,
-            bottomSheetPageState = bottomSheetPageState,
-            menuState = menuState,
-            updateChannel = updateChannel,
-            isHomeScreenVisible = isHomeScreenVisible,
-            playerExpansionFraction = { playerExpansionFractionProvider() },
-            onExpansionFraction = { playerExpansionFractionProvider = it },
-            disableAnimations = disableAnimations,
-            marqueeEnabled = marqueeEnabled,
-            splashEnabled = splashState.splashEnabled,
-            useDarkTheme = useDarkTheme,
-            pureBlack = pureBlack,
-            homeBackgroundStyle = effectiveHomeBackgroundStyle,
-            homeBackgroundParallaxEnabled = homeBackgroundParallaxEnabled,
-            homeBackgroundParallaxStrength = homeBackgroundParallaxStrength,
-            homeBackgroundBrightness = homeBackgroundBrightness,
-            contentAlpha = splashState.contentAlpha,
-            contentMounted = splashState.contentMounted,
-            contentVisible = splashState.contentVisible,
-            onPrewarmStart = splashState.onPrewarmStart,
-            onBurstStart = splashState.onBurstStart,
-            splashDone = splashState.splashDone,
-            onSplashDismiss = splashState.onSplashDismiss,
-            pendingIntent = pendingIntent,
-            onClearPendingIntent = onClearPendingIntent,
-            pendingBackupRestoreUri = pendingBackupRestoreUri,
-            onClearPendingBackupRestoreUri = onClearPendingBackupRestoreUri,
-            aodModeLaunchRequestCount = aodModeLaunchRequestCount,
-            onResetAodLaunchRequestCount = onResetAodLaunchRequestCount,
-            onHandleIntent = onHandleIntent,
-        )
+        Box(modifier = Modifier.fillMaxSize()) {
+            ScaffoldShell(
+                activity = activity,
+                navController = navController,
+                database = database,
+                downloadUtil = downloadUtil,
+                syncUtils = syncUtils,
+                playerConnection = playerConnection,
+                systemBarController = systemBarController,
+                playerViewModel = playerViewModel,
+                bottomSheetPageState = bottomSheetPageState,
+                menuState = menuState,
+                updateChannel = updateChannel,
+                isHomeScreenVisible = isHomeScreenVisible,
+                playerExpansionFraction = { playerExpansionFractionProvider() },
+                onExpansionFraction = { playerExpansionFractionProvider = it },
+                disableAnimations = disableAnimations,
+                marqueeEnabled = marqueeEnabled,
+                splashEnabled = splashState.splashEnabled,
+                useDarkTheme = useDarkTheme,
+                pureBlack = pureBlack,
+                homeBackgroundStyle = effectiveHomeBackgroundStyle,
+                homeBackgroundParallaxEnabled = homeBackgroundParallaxEnabled,
+                homeBackgroundParallaxStrength = homeBackgroundParallaxStrength,
+                homeBackgroundBrightness = homeBackgroundBrightness,
+                contentAlpha = splashState.contentAlpha,
+                contentMounted = splashState.contentMounted,
+                contentVisible = splashState.contentVisible,
+                onPrewarmStart = splashState.onPrewarmStart,
+                onBurstStart = splashState.onBurstStart,
+                splashDone = splashState.splashDone,
+                onSplashDismiss = splashState.onSplashDismiss,
+                pendingIntent = pendingIntent,
+                onClearPendingIntent = onClearPendingIntent,
+                pendingBackupRestoreUri = pendingBackupRestoreUri,
+                onClearPendingBackupRestoreUri = onClearPendingBackupRestoreUri,
+                aodModeLaunchRequestCount = aodModeLaunchRequestCount,
+                onResetAodLaunchRequestCount = onResetAodLaunchRequestCount,
+                onHandleIntent = onHandleIntent,
+            )
+
+            moe.rukamori.archivetune.floating.InAppMochyFloatingLyricsHost()
+        }
     }
 }

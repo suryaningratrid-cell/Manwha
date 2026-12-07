@@ -115,20 +115,80 @@ internal fun LyricsDisplayView(
                 }
             }
 
-            !isSynced -> {
-                PlainLyricsView(
-                    lines = plainLyrics,
-                    listState = listState,
-                    selectedLineKeys = selectedLineKeySet,
-                    textColor = textColor,
-                    textStyle = normalTextStyle,
-                    onLineClicked = onPlainLineClicked,
-                    onLinePressed = onPlainLinePressed,
-                    modifier = Modifier.fillMaxSize().padding(horizontal = 4.dp),
-                )
+            !isSynced && lyricsMode == LyricsAnimationMode.STANDARD -> {
+                val hudController = LocalLyricsHudController.current
+                val statusBarTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+                val switcherAlpha = if (isFullBleedStage && hudController?.hudVisible == false) 0f else 1f
+                Box(modifier = Modifier.fillMaxSize()) {
+                    PlainLyricsView(
+                        lines = plainLyrics,
+                        listState = listState,
+                        selectedLineKeys = selectedLineKeySet,
+                        textColor = textColor,
+                        textStyle = normalTextStyle,
+                        onLineClicked = onPlainLineClicked,
+                        onLinePressed = onPlainLinePressed,
+                        modifier = Modifier.fillMaxSize().padding(horizontal = 4.dp),
+                    )
+                    if (switcherAlpha > 0.02f) {
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(2.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier
+                                .align(Alignment.TopEnd)
+                                .padding(end = 12.dp, top = if (isFullBleedStage) statusBarTop + 68.dp else 10.dp)
+                                .clip(CircleShape)
+                                .background(Color.Black.copy(alpha = 0.48f))
+                                .border(0.8.dp, Color.White.copy(alpha = 0.14f), CircleShape)
+                                .padding(horizontal = 4.dp, vertical = 3.dp),
+                        ) {
+                            listOf(
+                                LyricsAnimationMode.AETHER to "Aether",
+                                LyricsAnimationMode.VALEN to "Valen",
+                                LyricsAnimationMode.NETHER_FLOW to "Nether",
+                                LyricsAnimationMode.STANDARD to "Classic",
+                            ).forEach { (mode, label) ->
+                                val selected = mode == lyricsMode
+                                Box(
+                                    modifier = Modifier
+                                        .clip(CircleShape)
+                                        .background(if (selected) MaterialTheme.colorScheme.primary.copy(alpha = 0.34f) else Color.Transparent)
+                                        .clickable { onLyricsModeChange(mode) }
+                                        .padding(horizontal = 8.dp, vertical = 4.dp),
+                                ) {
+                                    Text(
+                                        text = label,
+                                        color = if (selected) Color.White else Color.White.copy(alpha = 0.68f),
+                                        style = MaterialTheme.typography.labelSmall,
+                                        fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
             }
 
             else -> {
+                val effectiveDocument = androidx.compose.runtime.remember(isSynced, yumaDocument, plainLyrics) {
+                    if (isSynced && yumaDocument.lines.isNotEmpty()) {
+                        yumaDocument
+                    } else {
+                        val stepMs = 4_000L
+                        val synthLines = plainLyrics.items
+                            .filter { it.text.isNotBlank() }
+                            .mapIndexed { idx, item ->
+                                val start = idx * stepMs
+                                YumaLyricsLine(
+                                    timeMs = start,
+                                    endTimeMs = start + stepMs - 160L,
+                                    text = item.text.trim(),
+                                    translationText = item.translation,
+                                )
+                            }
+                        YumaLyricsDocument(lines = synthLines, isWordSynced = false)
+                    }
+                }
                 val accentColor = MaterialTheme.colorScheme.primary
                 val hudController = LocalLyricsHudController.current
                 val statusBarTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
@@ -138,7 +198,7 @@ internal fun LyricsDisplayView(
                     when (lyricsMode) {
                         LyricsAnimationMode.STANDARD -> {
                             YumaKaraokeView(
-                                document = yumaDocument,
+                                document = effectiveDocument,
                                 positionMsProvider = yumaPositionMsProvider,
                                 sessionKey = lyricsSessionKey,
                                 style = yumaStyle,
@@ -155,7 +215,7 @@ internal fun LyricsDisplayView(
 
                         LyricsAnimationMode.NETHER_FLOW -> {
                             NetherFlowLyricsView(
-                                document = yumaDocument,
+                                document = effectiveDocument,
                                 positionMsProvider = yumaPositionMsProvider,
                                 accentColor = accentColor,
                                 textColor = textColor,
@@ -168,7 +228,7 @@ internal fun LyricsDisplayView(
 
                         LyricsAnimationMode.AETHER -> {
                             AetherLyricsView(
-                                document = yumaDocument,
+                                document = effectiveDocument,
                                 positionMsProvider = yumaPositionMsProvider,
                                 listState = listState,
                                 autoScrollEnabled = autoScrollEnabled,
@@ -183,7 +243,7 @@ internal fun LyricsDisplayView(
 
                         LyricsAnimationMode.VALEN -> {
                             ValenLyricsView(
-                                document = yumaDocument,
+                                document = effectiveDocument,
                                 positionMsProvider = yumaPositionMsProvider,
                                 listState = listState,
                                 autoScrollEnabled = autoScrollEnabled,

@@ -132,8 +132,9 @@ object BitChordPalette {
 object MeloPalette {
     val MonochromeWhite = Color(0xFFFAFAFA)
     val MonochromeInk = Color(0xFF111111)
-    val MeloBrandMint = Color(0xFF34C77B)
 
+    // Exact 1:1 `in.melo.ui.theme.Theme.DarkColorScheme` (`aarush-io/melo`)
+    // Every Material role — including fixed roles — stays pure neutral monochrome.
     val DarkColorScheme: ColorScheme = darkColorScheme(
         primary = MonochromeWhite,
         onPrimary = MonochromeInk,
@@ -143,99 +144,141 @@ object MeloPalette {
         onSecondary = MonochromeInk,
         secondaryContainer = Color(0xFF2C2C2E),
         onSecondaryContainer = MonochromeWhite,
-        tertiary = MeloBrandMint,
-        onTertiary = Color(0xFF062114),
-        tertiaryContainer = Color(0xFF192B22),
-        onTertiaryContainer = Color(0xFFC8F7DF),
+        tertiary = Color(0xFFE5E5EA),
+        onTertiary = MonochromeInk,
+        tertiaryContainer = Color(0xFF2C2C2E),
+        onTertiaryContainer = MonochromeWhite,
         background = Color(0xFF000000),
         onBackground = MonochromeWhite,
         surface = Color(0xFF0D0D0F),
         onSurface = MonochromeWhite,
         surfaceVariant = Color(0xFF1C1C1E),
-        onSurfaceVariant = Color(0xFF9A9AA0),
+        onSurfaceVariant = Color(0xFF8E8E93),
         surfaceContainerLowest = Color(0xFF000000),
         surfaceContainerLow = Color(0xFF141416),
         surfaceContainer = Color(0xFF1C1C1E),
         surfaceContainerHigh = Color(0xFF2C2C2E),
         surfaceContainerHighest = Color(0xFF3A3A3C),
+        surfaceBright = Color(0xFF2C2C2E),
+        surfaceDim = Color(0xFF0D0D0F),
+        surfaceTint = Color.Transparent,
         outline = Color(0xFF636366),
-        outlineVariant = Color(0xFF2C2C2E),
+        outlineVariant = Color(0xFF38383A),
         scrim = Color(0xFF000000),
         inverseSurface = Color(0xFFE5E5EA),
         inverseOnSurface = Color(0xFF1C1C1E),
         inversePrimary = Color(0xFF2C2C2E),
+        error = MonochromeWhite,
+        onError = MonochromeInk,
+        errorContainer = Color(0xFF3A3A3C),
+        onErrorContainer = MonochromeWhite,
+        primaryFixed = MonochromeWhite,
+        primaryFixedDim = Color(0xFFD1D1D6),
+        onPrimaryFixed = MonochromeInk,
+        onPrimaryFixedVariant = Color(0xFF2C2C2E),
+        secondaryFixed = Color(0xFFE5E5EA),
+        secondaryFixedDim = Color(0xFFD1D1D6),
+        onSecondaryFixed = MonochromeInk,
+        onSecondaryFixedVariant = Color(0xFF2C2C2E),
+        tertiaryFixed = MonochromeWhite,
+        tertiaryFixedDim = MonochromeWhite,
+        onTertiaryFixed = MonochromeInk,
+        onTertiaryFixedVariant = Color(0xFF2C2C2E),
     )
 
+    // Exact 1:1 `in.melo.ui.theme.Theme.LightColorScheme` (`aarush-io/melo`)
     val LightColorScheme: ColorScheme = lightColorScheme(
-        primary = Color(0xFF171717),
+        primary = MonochromeInk,
         onPrimary = Color(0xFFFFFFFF),
         primaryContainer = Color(0xFFE5E5EA),
-        onPrimaryContainer = Color(0xFF171717),
+        onPrimaryContainer = MonochromeInk,
         secondary = Color(0xFF3A3A3C),
         onSecondary = Color(0xFFFFFFFF),
-        secondaryContainer = Color(0xFFECEBE7),
-        onSecondaryContainer = Color(0xFF171717),
-        tertiary = Color(0xFF1E8E5A),
+        secondaryContainer = Color(0xFFF2F2F7),
+        onSecondaryContainer = MonochromeInk,
+        tertiary = Color(0xFF48484A),
         onTertiary = Color(0xFFFFFFFF),
-        tertiaryContainer = Color(0xFFD3F5E3),
-        onTertiaryContainer = Color(0xFF062617),
-        background = Color(0xFFF7F6F2),
-        onBackground = Color(0xFF171717),
-        surface = Color(0xFFF7F6F2),
-        onSurface = Color(0xFF171717),
-        surfaceVariant = Color(0xFFECEBE7),
-        onSurfaceVariant = Color(0xFF5C5C58),
+        tertiaryContainer = Color(0xFFE5E5EA),
+        onTertiaryContainer = MonochromeInk,
+        background = Color(0xFFFFFFFF),
+        onBackground = MonochromeInk,
+        surface = Color(0xFFF2F2F7),
+        onSurface = MonochromeInk,
+        surfaceVariant = Color(0xFFE5E5EA),
+        onSurfaceVariant = Color(0xFF6E6E73),
         surfaceContainerLowest = Color(0xFFFFFFFF),
-        surfaceContainerLow = Color(0xFFF3F2EE),
-        surfaceContainer = Color(0xFFECEBE7),
-        surfaceContainerHigh = Color(0xFFE2E1DC),
-        surfaceContainerHighest = Color(0xFFD5D4CE),
-        outline = Color(0xFF8E8E89),
-        outlineVariant = Color(0xFFCBCBC7),
+        surfaceContainerLow = Color(0xFFF7F7FA),
+        surfaceContainer = Color(0xFFF2F2F7),
+        surfaceContainerHigh = Color(0xFFE5E5EA),
+        surfaceContainerHighest = Color(0xFFD1D1D6),
+        surfaceBright = Color(0xFFFFFFFF),
+        surfaceDim = Color(0xFFE5E5EA),
+        surfaceTint = Color.Transparent,
+        outline = Color(0xFF8E8E93),
+        outlineVariant = Color(0xFFC6C6C8),
         scrim = Color(0xFF000000),
         inverseSurface = Color(0xFF1C1C1E),
-        inverseOnSurface = Color(0xFFF7F6F2),
-        inversePrimary = Color(0xFFECEBE7),
+        inverseOnSurface = Color(0xFFFFFFFF),
+        inversePrimary = Color(0xFFE5E5EA),
+        primaryFixed = MonochromeInk,
+        primaryFixedDim = Color(0xFF3A3A3C),
+        onPrimaryFixed = Color(0xFFFFFFFF),
+        onPrimaryFixedVariant = Color(0xFFE5E5EA),
+        secondaryFixed = Color(0xFF3A3A3C),
+        secondaryFixedDim = Color(0xFF48484A),
+        onSecondaryFixed = Color(0xFFFFFFFF),
+        onSecondaryFixedVariant = Color(0xFFE5E5EA),
+        tertiaryFixed = MonochromeInk,
+        tertiaryFixedDim = MonochromeInk,
+        onTertiaryFixed = Color(0xFFFFFFFF),
+        onTertiaryFixedVariant = Color(0xFFE5E5EA),
     )
+
+    // `in.melo.ui.theme.MeloColors` helpers
+    fun controlFill(onSurface: Color): Color = onSurface.copy(alpha = 0.10f)
+    fun selectedFill(onSurface: Color): Color = onSurface.copy(alpha = 0.18f)
+    fun artworkOutline(onSurface: Color): Color = onSurface.copy(alpha = 0.12f)
+    fun surfaceEdgeColor(dark: Boolean): Color =
+        if (dark) Color.White.copy(alpha = 0.14f) else Color.Black.copy(alpha = 0.10f)
 
     fun yumaColors(darkTheme: Boolean, scheme: ColorScheme): YumaColorScheme =
         if (darkTheme) {
             YumaColorScheme(
-                glassBackground = Color(0xFF19191B).copy(alpha = 0.84f),
+                glassBackground = Color(0xFF1C1C1E).copy(alpha = 0.86f),
                 glassBorder = Color(0xFF38383A),
-                cardBackgroundOpaque = Color(0xFF141416),
+                cardBackgroundOpaque = Color(0xFF1C1C1E),
                 textPrimary = MonochromeWhite,
-                textSecondary = Color(0xFF9A9AA0),
-                rippleColor = Color.White.copy(alpha = 0.14f),
+                textSecondary = Color(0xFF8E8E93),
+                rippleColor = Color.White.copy(alpha = 0.12f),
                 chipSelectedBackground = MonochromeWhite,
                 chipSelectedContent = MonochromeInk,
-                chipUnselectedBackground = Color(0xFF19191B),
-                chipUnselectedBorder = Color(0xFF2C2C2E),
+                chipUnselectedBackground = Color(0xFF1C1C1E),
+                chipUnselectedBorder = Color(0xFF38383A),
                 chipUnselectedContent = Color(0xFFD1D1D6),
             )
         } else {
             YumaColorScheme(
-                glassBackground = Color(0xFFFFFFFF).copy(alpha = 0.86f),
-                glassBorder = Color(0xFFCBCBC7),
-                cardBackgroundOpaque = Color(0xFFECEBE7),
-                textPrimary = Color(0xFF171717),
-                textSecondary = Color(0xFF5C5C58),
-                rippleColor = Color.Black.copy(alpha = 0.10f),
-                chipSelectedBackground = Color(0xFF171717),
+                glassBackground = Color(0xFFF2F2F7).copy(alpha = 0.90f),
+                glassBorder = Color(0xFFC6C6C8),
+                cardBackgroundOpaque = Color(0xFFF2F2F7),
+                textPrimary = MonochromeInk,
+                textSecondary = Color(0xFF6E6E73),
+                rippleColor = Color.Black.copy(alpha = 0.08f),
+                chipSelectedBackground = MonochromeInk,
                 chipSelectedContent = Color.White,
-                chipUnselectedBackground = Color(0xFFECEBE7),
-                chipUnselectedBorder = Color(0xFFCBCBC7),
+                chipUnselectedBackground = Color(0xFFF2F2F7),
+                chipUnselectedBorder = Color(0xFFC6C6C8),
                 chipUnselectedContent = Color(0xFF3A3A3C),
             )
         }
 
     /**
      * Ported from `in.melo.ui.theme.ArtworkPalette.artworkPaletteFrom`:
-     * Restrains high-chroma cover colors into a deep near-black (`10%` tone) or warm near-white (`96%` tone)
+     * Restrains high-chroma cover colors into a deep near-black (`10%` tone) or crisp near-white (`96%` tone)
      * wash with guaranteed WCAG-AA readable accents.
      */
     fun playerBackdropFromSeed(seed: Color, dark: Boolean): Color =
-        if (dark) lerp(Color(0xFF070709), seed, 0.16f) else lerp(Color(0xFFF7F6F2), seed, 0.10f)
+        if (dark) lerp(Color(0xFF070709), seed, 0.14f) else lerp(Color(0xFFF2F2F7), seed, 0.08f)
 }
 
 /**

@@ -278,21 +278,26 @@ fun AppearanceThemeSection(
         rememberPreference(RandomHomeBackgroundOnStartupKey, defaultValue = false)
     val (_, onMiniPlayerDesignStyleChange) = rememberEnumPreference(
         moe.rukamori.archivetune.constants.MiniPlayerDesignStyleKey,
-        defaultValue = moe.rukamori.archivetune.constants.MiniPlayerDesignStyle.NOCTYRA_CAPSULE,
+        defaultValue = moe.rukamori.archivetune.constants.MiniPlayerDesignStyle.AUTO_THEME,
+    )
+    val (_, onMiniFollowThemeChange) = rememberPreference(
+        moe.rukamori.archivetune.constants.MiniPlayerFollowThemeKey,
+        defaultValue = true,
     )
 
     val handleSelectPreset: (AppThemePreset) -> Unit = { nextPreset ->
         onThemePresetChange(nextPreset)
-        defaultZyxMovingSceneFor(nextPreset)?.let { pairedScene ->
-            onHomeBackgroundStyleChange(pairedScene)
-        }
+        onMiniFollowThemeChange(true)
+        onMiniPlayerDesignStyleChange(moe.rukamori.archivetune.constants.MiniPlayerDesignStyle.AUTO_THEME)
         when {
-            nextPreset == AppThemePreset.MOCHY_TERMINAL ->
-                onMiniPlayerDesignStyleChange(moe.rukamori.archivetune.constants.MiniPlayerDesignStyle.MOCHY_TERMINAL)
-            nextPreset == AppThemePreset.MOCHY_OUTLINE ->
-                onMiniPlayerDesignStyleChange(moe.rukamori.archivetune.constants.MiniPlayerDesignStyle.MOCHY_OUTLINE)
-            nextPreset.isMochyFamily ->
-                onMiniPlayerDesignStyleChange(moe.rukamori.archivetune.constants.MiniPlayerDesignStyle.NOCTYRA_CAPSULE)
+            defaultZyxMovingSceneFor(nextPreset) != null ->
+                onHomeBackgroundStyleChange(defaultZyxMovingSceneFor(nextPreset)!!)
+            nextPreset == AppThemePreset.MELO ||
+                nextPreset == AppThemePreset.MOCHY_OUTLINE ||
+                nextPreset == AppThemePreset.MOCHY_TERMINAL ||
+                nextPreset == AppThemePreset.MOCHY_IPOD ||
+                nextPreset == AppThemePreset.MOCHY_PAPER ->
+                onHomeBackgroundStyleChange(HomeBackgroundStyle.OFF)
         }
     }
 

@@ -398,6 +398,7 @@ private fun InlineAetherStrip(
         AetherSubMode.CONSTELLATIONS -> "✦"
         AetherSubMode.VERSE -> "¶"
         AetherSubMode.CONTINUOUS_LINE -> "✒"
+        AetherSubMode.VINYL -> "◎"
     }
     Row(
         verticalAlignment = Alignment.CenterVertically,

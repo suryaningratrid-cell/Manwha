@@ -28,7 +28,7 @@ internal fun MiniPlayerContentInternal(
 ) {
     val (designStyle) = rememberEnumPreference(
         MiniPlayerDesignStyleKey,
-        defaultValue = MiniPlayerDesignStyle.NOCTYRA_CAPSULE,
+        defaultValue = MiniPlayerDesignStyle.AUTO_THEME,
     )
     val (syncedLyricsEnabled) = rememberPreference(
         MiniPlayerSyncedLyricsKey,

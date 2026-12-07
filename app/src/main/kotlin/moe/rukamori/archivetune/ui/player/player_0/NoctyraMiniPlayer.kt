@@ -206,8 +206,20 @@ internal fun NoctyraMiniPlayer(
     val carousel = LocalSongCarousel.current
 
     val appThemePreset = LocalAppThemePreset.current
-    val effectiveDesignStyle = remember(designStyle, appThemePreset) {
-        resolveEffectiveMiniPlayerStyle(designStyle, appThemePreset)
+    val (followTheme) = rememberPreference(
+        moe.rukamori.archivetune.constants.MiniPlayerFollowThemeKey,
+        defaultValue = true,
+    )
+    val (mochy3DTilt) = rememberPreference(
+        moe.rukamori.archivetune.constants.Mochy3DTiltEnabledKey,
+        defaultValue = true,
+    )
+    val (mochyCoverWash) = rememberPreference(
+        moe.rukamori.archivetune.constants.MochyCoverWashIntensityKey,
+        defaultValue = 0.65f,
+    )
+    val effectiveDesignStyle = remember(designStyle, appThemePreset, followTheme) {
+        resolveEffectiveMiniPlayerStyle(designStyle, appThemePreset, followTheme)
     }
 
     val cornerRadiusDp = remember(effectiveDesignStyle, appThemePreset) {
@@ -340,6 +352,91 @@ internal fun NoctyraMiniPlayer(
     }
 
     when (effectiveDesignStyle) {
+        MiniPlayerDesignStyle.LIQUID_GLASS -> {
+            LiquidGlassMiniPlayerCard(
+                state = state,
+                coverImageRequest = coverImageRequest,
+                isAudible = isAudible,
+                vibrantAccent = vibrantAccent,
+                progressFraction = progressFraction,
+                progressMs = progressMs,
+                activeLyricLine = activeLyricState?.lineText,
+                dragOffsetPx = dragOffsetX.value,
+                swipeGestureModifier = swipeGestureModifier,
+                onAction = onAction,
+                onMediaAreaClick = onMediaAreaClick,
+                modifier = modifier,
+            )
+            return
+        }
+
+        MiniPlayerDesignStyle.MELO_BAR -> {
+            MeloAuthenticMiniPlayerCard(
+                state = state,
+                coverImageRequest = coverImageRequest,
+                isAudible = isAudible,
+                progressFraction = progressFraction,
+                activeLyricLine = activeLyricState?.lineText,
+                dragOffsetPx = dragOffsetX.value,
+                swipeGestureModifier = swipeGestureModifier,
+                onAction = onAction,
+                onMediaAreaClick = onMediaAreaClick,
+                modifier = modifier,
+            )
+            return
+        }
+
+        MiniPlayerDesignStyle.MOCHY_IPOD -> {
+            MochyIpodMiniPlayerCard(
+                state = state,
+                coverImageRequest = coverImageRequest,
+                isAudible = isAudible,
+                progressFraction = progressFraction,
+                progressMs = progressMs,
+                activeLyricLine = activeLyricState?.lineText,
+                dragOffsetPx = dragOffsetX.value,
+                swipeGestureModifier = swipeGestureModifier,
+                onAction = onAction,
+                onMediaAreaClick = onMediaAreaClick,
+                modifier = modifier,
+            )
+            return
+        }
+
+        MiniPlayerDesignStyle.MOCHY_AMBER -> {
+            MochyAmberNixieMiniPlayerCard(
+                state = state,
+                coverImageRequest = coverImageRequest,
+                isAudible = isAudible,
+                progressFraction = progressFraction,
+                progressMs = progressMs,
+                activeLyricLine = activeLyricState?.lineText,
+                dragOffsetPx = dragOffsetX.value,
+                swipeGestureModifier = swipeGestureModifier,
+                onAction = onAction,
+                onMediaAreaClick = onMediaAreaClick,
+                modifier = modifier,
+            )
+            return
+        }
+
+        MiniPlayerDesignStyle.MOCHY_MIXIT -> {
+            MochyMixItClubMiniPlayerCard(
+                state = state,
+                coverImageRequest = coverImageRequest,
+                isAudible = isAudible,
+                spinDeg = vinylDeg,
+                progressFraction = progressFraction,
+                activeLyricLine = activeLyricState?.lineText,
+                dragOffsetPx = dragOffsetX.value,
+                swipeGestureModifier = swipeGestureModifier,
+                onAction = onAction,
+                onMediaAreaClick = onMediaAreaClick,
+                modifier = modifier,
+            )
+            return
+        }
+
         // ─────────────────────────────────────────────────────────────────────
         // 1. MOCHY TERMINAL TTY0 BAR (`SkinTheme.kt` Terminal + `SquareShapes`)
         // ─────────────────────────────────────────────────────────────────────
@@ -1459,6 +1556,7 @@ internal fun NoctyraMiniPlayer(
         // MOCHY FROSTED PILL (`BottomSheet.kt` PillPress 3D Tilt + `MorphingCover` + `MiniLyricsTicker`)
         // & MOCHY PURE INK OUTLINE & PRISM GLASS
         // ─────────────────────────────────────────────────────────────────────
+        MiniPlayerDesignStyle.AUTO_THEME,
         MiniPlayerDesignStyle.NOCTYRA_CAPSULE,
         MiniPlayerDesignStyle.MOCHY_OUTLINE,
         MiniPlayerDesignStyle.COMPACT_GLASS,
@@ -1494,9 +1592,9 @@ internal fun NoctyraMiniPlayer(
                 modifier = modifier
                     .fillMaxWidth()
                     .height(MiniPlayerHeight)
-                    .then(mochyPressTiltModifier)
+                    .then(if (mochy3DTilt) mochyPressTiltModifier else Modifier)
                     .graphicsLayer {
-                        val t = pillPressAmount.value
+                        val t = if (mochy3DTilt) pillPressAmount.value else 0f
                         if (t > 0.001f) {
                             val s = 1f - 0.03f * t
                             scaleX = s
@@ -1581,11 +1679,12 @@ internal fun NoctyraMiniPlayer(
                                     color = Color(0xFF131315).copy(alpha = if (effectiveDesignStyle == MiniPlayerDesignStyle.COMPACT_GLASS) 0.56f else 0.80f),
                                     cornerRadius = CornerRadius(radiusPx, radiusPx),
                                 )
+                                val washA = mochyCoverWash.coerceIn(0f, 1f)
                                 drawRoundRect(
                                     brush = Brush.horizontalGradient(
-                                        0.0f to darkenedCoverWash.copy(alpha = if (effectiveDesignStyle == MiniPlayerDesignStyle.COMPACT_GLASS) 0.40f else 0.64f),
+                                        0.0f to darkenedCoverWash.copy(alpha = washA),
                                         0.58f to Color(0xFF131315).copy(alpha = 0.30f),
-                                        1.0f to effectiveAccent.copy(alpha = 0.18f),
+                                        1.0f to effectiveAccent.copy(alpha = washA * 0.28f),
                                     ),
                                     cornerRadius = CornerRadius(radiusPx, radiusPx),
                                 )
@@ -1807,13 +1906,14 @@ internal fun NoctyraMiniPlayer(
 }
 
 @Composable
-private fun MiniArtworkSlot(
+internal fun MiniArtworkSlot(
     coverImageRequest: ImageRequest?,
     placeholderResId: Int,
     hideForMorph: Boolean,
+    modifier: Modifier = Modifier,
 ) {
     Box(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxSize()
             .graphicsLayer { alpha = if (hideForMorph) 0f else 1f },
     ) {

@@ -74,7 +74,11 @@ fun CustomizationMenuContent(
     )
     val (miniStyle, onMiniStyleChange) = rememberEnumPreference(
         MiniPlayerDesignStyleKey,
-        defaultValue = MiniPlayerDesignStyle.NOCTYRA_CAPSULE,
+        defaultValue = MiniPlayerDesignStyle.AUTO_THEME,
+    )
+    val (followTheme, onFollowThemeChange) = rememberPreference(
+        moe.rukamori.archivetune.constants.MiniPlayerFollowThemeKey,
+        defaultValue = true,
     )
     val (themePreset, onThemePresetChange) = rememberEnumPreference(
         AppThemePresetKey,
@@ -106,19 +110,19 @@ fun CustomizationMenuContent(
             accent = vibrant,
             items = listOf(
                 AppThemePreset.NOCTYRA to "Noctyra",
+                AppThemePreset.MELO to "Melo (Real)",
                 AppThemePreset.ZYX_AURORA to "ZYX Aurora",
                 AppThemePreset.ZYX_METEOR to "ZYX Meteor",
                 AppThemePreset.ZYX_SMOKE to "ZYX Smoke",
                 AppThemePreset.ZYX_SAKURA to "ZYX Sakura",
                 AppThemePreset.ZYX_FOREST to "ZYX Forest",
                 AppThemePreset.ZYX_POP to "ZYX Neo-Pop",
-                AppThemePreset.MELO to "Melo Mono",
                 AppThemePreset.MOCHY to "Mochy Graphite",
-                AppThemePreset.MOCHY_OUTLINE to "Mochy Outline",
-                AppThemePreset.MOCHY_TERMINAL to "Mochy TTY0",
+                AppThemePreset.MOCHY_IPOD to "Mochy iPod",
                 AppThemePreset.MOCHY_AMBER to "Mochy Amber",
                 AppThemePreset.MOCHY_MIXIT to "Mochy MixIt",
-                AppThemePreset.MOCHY_IPOD to "Mochy iPod",
+                AppThemePreset.MOCHY_OUTLINE to "Mochy Outline",
+                AppThemePreset.MOCHY_TERMINAL to "Mochy TTY0",
                 AppThemePreset.MOCHY_BLUSH to "Mochy Sakura",
                 AppThemePreset.MOCHY_PAPER to "Mochy Bone",
                 AppThemePreset.BITCHORD to "BitChord",
@@ -127,15 +131,20 @@ fun CustomizationMenuContent(
             selected = themePreset,
             onSelect = { next ->
                 onThemePresetChange(next)
+                onFollowThemeChange(true)
+                onMiniStyleChange(MiniPlayerDesignStyle.AUTO_THEME)
                 when {
                     next == AppThemePreset.ZYX_AURORA -> onHomeBackgroundStyleChange(HomeBackgroundStyle.AURORA)
                     next == AppThemePreset.ZYX_METEOR -> onHomeBackgroundStyleChange(HomeBackgroundStyle.STARRY_METEOR)
                     next == AppThemePreset.ZYX_SMOKE -> onHomeBackgroundStyleChange(HomeBackgroundStyle.SMOKE_NEBULA)
                     next == AppThemePreset.ZYX_SAKURA -> onHomeBackgroundStyleChange(HomeBackgroundStyle.SAKURA)
                     next == AppThemePreset.ZYX_FOREST -> onHomeBackgroundStyleChange(HomeBackgroundStyle.AUTUMN_LEAVES)
-                    next == AppThemePreset.MOCHY_TERMINAL -> onMiniStyleChange(MiniPlayerDesignStyle.MOCHY_TERMINAL)
-                    next == AppThemePreset.MOCHY_OUTLINE -> onMiniStyleChange(MiniPlayerDesignStyle.MOCHY_OUTLINE)
-                    next.isMochyFamily -> onMiniStyleChange(MiniPlayerDesignStyle.NOCTYRA_CAPSULE)
+                    next == AppThemePreset.MELO ||
+                        next == AppThemePreset.MOCHY_OUTLINE ||
+                        next == AppThemePreset.MOCHY_TERMINAL ||
+                        next == AppThemePreset.MOCHY_IPOD ||
+                        next == AppThemePreset.MOCHY_PAPER ->
+                        onHomeBackgroundStyleChange(HomeBackgroundStyle.OFF)
                 }
             },
         )
@@ -189,7 +198,7 @@ fun CustomizationMenuContent(
             title = "Lyrics Animation Engine",
             accent = vibrant,
             items = listOf(
-                LyricsAnimationMode.AETHER to "✦ Aether (Sky/Verse/Line)",
+                LyricsAnimationMode.AETHER to "✦ Aether (Sky/Verse/Line/Vinyl)",
                 LyricsAnimationMode.VALEN to "✒ Valen (Stage + 17 Scribbles)",
                 LyricsAnimationMode.NETHER_FLOW to "▣ NetherFlow Fullscreen (27)",
                 LyricsAnimationMode.STANDARD to "Classic Karaoke",
@@ -200,26 +209,186 @@ fun CustomizationMenuContent(
 
         Spacer(modifier = Modifier.height(12.dp))
 
-        // 3. All 11 Mini Player Designs (including Valen Glass & Mochy Suite)
+        // 3. Distinct Mini Player Gallery + Contextual Per-Style Settings
+        val shownMiniSelection = if (followTheme) MiniPlayerDesignStyle.AUTO_THEME else miniStyle
         NoctyraQuickChipGroup(
-            title = "Mini Player Gallery (11 Styles)",
+            title = "Mini Player Studio (Distinct + Liquid Glass)",
             accent = vibrant,
             items = listOf(
+                MiniPlayerDesignStyle.AUTO_THEME to "Auto (Ikuti Tema)",
+                MiniPlayerDesignStyle.LIQUID_GLASS to "✦ Liquid Glass",
+                MiniPlayerDesignStyle.MELO_BAR to "Melo Dot",
+                MiniPlayerDesignStyle.MOCHY_IPOD to "Mochy iPod",
+                MiniPlayerDesignStyle.MOCHY_AMBER to "Mochy Amber VU",
+                MiniPlayerDesignStyle.MOCHY_MIXIT to "Mochy MixIt DJ",
                 MiniPlayerDesignStyle.NOCTYRA_CAPSULE to "Mochy Pill",
-                MiniPlayerDesignStyle.VALEN_GLASS to "Valen Glass",
                 MiniPlayerDesignStyle.MOCHY_OUTLINE to "Mochy Outline",
                 MiniPlayerDesignStyle.MOCHY_BUBBLE to "Mochy Bubble",
                 MiniPlayerDesignStyle.MOCHY_TERMINAL to "Mochy TTY0",
+                MiniPlayerDesignStyle.VALEN_GLASS to "Valen Glass",
                 MiniPlayerDesignStyle.AETHER_LIQUID to "Aether Vinyl",
                 MiniPlayerDesignStyle.NZIK_DOCK to "N-Zik 4-Btn",
                 MiniPlayerDesignStyle.AURIS_SLIM to "Auris Ring",
                 MiniPlayerDesignStyle.NOMATUNE_PALETTE to "NomaTune",
-                MiniPlayerDesignStyle.COMPACT_GLASS to "Prism Glass",
                 MiniPlayerDesignStyle.CLASSIC to "SimpMusic Bar",
             ),
-            selected = miniStyle,
-            onSelect = onMiniStyleChange,
+            selected = shownMiniSelection,
+            onSelect = { picked ->
+                if (picked == MiniPlayerDesignStyle.AUTO_THEME) {
+                    onFollowThemeChange(true)
+                    onMiniStyleChange(MiniPlayerDesignStyle.AUTO_THEME)
+                } else {
+                    onFollowThemeChange(false)
+                    onMiniStyleChange(picked)
+                }
+            },
         )
+
+        Spacer(modifier = Modifier.height(10.dp))
+
+        // Contextual Per-Style Mini-Player Settings (different controls for each style!)
+        val effectiveMini = moe.rukamori.archivetune.ui.player.player_0.resolveEffectiveMiniPlayerStyle(
+            miniStyle,
+            themePreset,
+            followTheme,
+        )
+        when (effectiveMini) {
+            MiniPlayerDesignStyle.LIQUID_GLASS -> {
+                val (tintMode, onTintMode) = rememberEnumPreference(
+                    moe.rukamori.archivetune.constants.LiquidGlassTintModeKey,
+                    defaultValue = moe.rukamori.archivetune.constants.LiquidGlassTintMode.AUTO_SONG,
+                )
+                val (refraction, onRefraction) = rememberPreference(
+                    moe.rukamori.archivetune.constants.LiquidGlassRefractionKey,
+                    defaultValue = 0.72f,
+                )
+                val (frostBlur, onFrostBlur) = rememberPreference(
+                    moe.rukamori.archivetune.constants.LiquidGlassFrostBlurKey,
+                    defaultValue = 6f,
+                )
+                NoctyraQuickChipGroup(
+                    title = "Liquid Glass · Optical Tint & Lens Preset",
+                    accent = vibrant,
+                    items = listOf(
+                        moe.rukamori.archivetune.constants.LiquidGlassTintMode.AUTO_SONG to "Auto Cover",
+                        moe.rukamori.archivetune.constants.LiquidGlassTintMode.CRYSTAL_CLEAR to "Crystal Clear",
+                        moe.rukamori.archivetune.constants.LiquidGlassTintMode.ICE_CYAN to "Ice Cyan",
+                        moe.rukamori.archivetune.constants.LiquidGlassTintMode.SAKURA_PINK to "Sakura",
+                        moe.rukamori.archivetune.constants.LiquidGlassTintMode.EMERALD_MINT to "Emerald",
+                    ),
+                    selected = tintMode,
+                    onSelect = onTintMode,
+                )
+                Spacer(modifier = Modifier.height(8.dp))
+                NoctyraQuickChipGroup(
+                    title = "Liquid Glass · Refraction & Clearness",
+                    accent = vibrant,
+                    items = listOf(
+                        0.92f to "Ultra Lens (Clear 3dp)",
+                        0.72f to "Balanced Liquid (6dp)",
+                        0.45f to "Soft Dew (14dp)",
+                    ),
+                    selected = when {
+                        refraction >= 0.84f -> 0.92f
+                        refraction <= 0.55f -> 0.45f
+                        else -> 0.72f
+                    },
+                    onSelect = { presetRef ->
+                        onRefraction(presetRef)
+                        onFrostBlur(
+                            when {
+                                presetRef >= 0.84f -> 3f
+                                presetRef <= 0.55f -> 14f
+                                else -> 6f
+                            },
+                        )
+                    },
+                )
+            }
+            MiniPlayerDesignStyle.MELO_BAR -> {
+                val (meloSurf, onMeloSurf) = rememberEnumPreference(
+                    moe.rukamori.archivetune.constants.MeloSurfaceModeKey,
+                    defaultValue = moe.rukamori.archivetune.constants.MeloSurfaceMode.GLASS,
+                )
+                val (meloDot, onMeloDot) = rememberPreference(
+                    moe.rukamori.archivetune.constants.MeloDotMatrixHeaderKey,
+                    defaultValue = true,
+                )
+                NoctyraQuickChipGroup(
+                    title = "Melo Mini-Player · Surface & Typography",
+                    accent = vibrant,
+                    items = listOf(
+                        moe.rukamori.archivetune.constants.MeloSurfaceMode.GLASS to "Clear Glass",
+                        moe.rukamori.archivetune.constants.MeloSurfaceMode.FROST to "Melo Frost",
+                        moe.rukamori.archivetune.constants.MeloSurfaceMode.SOLID to "Pure Solid",
+                    ),
+                    selected = meloSurf,
+                    onSelect = onMeloSurf,
+                )
+                Spacer(modifier = Modifier.height(6.dp))
+                SettingsSwitchRow(
+                    title = "Melo Doto Dot-Matrix Title",
+                    subtitle = "Tampilkan judul lagu mini-player dengan font matriks titik khas Melo",
+                    checked = meloDot,
+                    onCheckedChange = onMeloDot,
+                    vibrantColor = vibrant,
+                    index = 0,
+                    count = 1,
+                )
+            }
+            MiniPlayerDesignStyle.NOCTYRA_CAPSULE,
+            MiniPlayerDesignStyle.MOCHY_BUBBLE,
+            -> {
+                val (tilt3d, onTilt3d) = rememberPreference(
+                    moe.rukamori.archivetune.constants.Mochy3DTiltEnabledKey,
+                    defaultValue = true,
+                )
+                val (wash, onWash) = rememberPreference(
+                    moe.rukamori.archivetune.constants.MochyCoverWashIntensityKey,
+                    defaultValue = 0.65f,
+                )
+                NoctyraQuickChipGroup(
+                    title = "Mochy Pill · Cover Wash Strength",
+                    accent = vibrant,
+                    items = listOf(
+                        0.25f to "Subtle Graphite",
+                        0.65f to "Mochy Balanced",
+                        0.95f to "Deep Cover Tint",
+                    ),
+                    selected = when {
+                        wash < 0.42f -> 0.25f
+                        wash > 0.80f -> 0.95f
+                        else -> 0.65f
+                    },
+                    onSelect = onWash,
+                )
+                Spacer(modifier = Modifier.height(6.dp))
+                SettingsSwitchRow(
+                    title = "Mochy 3D Perspective Touch Tilt",
+                    subtitle = "Efek kemiringan 3D saat menekan mini-player ala Mochy",
+                    checked = tilt3d,
+                    onCheckedChange = onTilt3d,
+                    vibrantColor = vibrant,
+                    index = 0,
+                    count = 1,
+                )
+            }
+            else -> {
+                val (miniLyrics, onMiniLyrics) = rememberPreference(
+                    moe.rukamori.archivetune.constants.MiniPlayerSyncedLyricsKey,
+                    defaultValue = true,
+                )
+                SettingsSwitchRow(
+                    title = "Live Lyric Readout on ${effectiveMini.name}",
+                    subtitle = "Tampilkan baris lirik aktif langsung di layar hardware mini-player",
+                    checked = miniLyrics,
+                    onCheckedChange = onMiniLyrics,
+                    vibrantColor = vibrant,
+                    index = 0,
+                    count = 1,
+                )
+            }
+        }
 
         Spacer(modifier = Modifier.height(14.dp))
 
