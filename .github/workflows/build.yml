@@ -8,6 +8,8 @@ on:
     paths-ignore:
       - '.github/workflows/publish-release.yml'
       - 'README.md'
+      - 'assets/**'
+      - 'docs/**'
   workflow_dispatch:
 
 permissions:
@@ -147,7 +149,8 @@ jobs:
           gh release create v1.8.0-noctyra Noctyra-Music-v1.8.0-arm64-release.apk \
             --repo "$REPO" \
             --target "$SHA" \
-            --title "Noctyra Music v1.8.0 (arm64-v8a Signed Release)" \
+            --draft \
+            --title "Noctyra Music v1.8.0 — Liquid Glass & Vinyl Studio Edition" \
             --notes-file release_notes.md
 
       - name: Publish Build Log & APK Manifest via GitHub API
