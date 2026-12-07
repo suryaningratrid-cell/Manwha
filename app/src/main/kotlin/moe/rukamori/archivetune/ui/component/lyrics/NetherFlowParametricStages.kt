@@ -73,7 +73,7 @@ import kotlin.math.sqrt
 import kotlinx.coroutines.isActive
 import moe.rukamori.archivetune.constants.NetherFlowSubEffect
 
-private fun formatNetherText(raw: String, fontSpec: NetherFlowFontSpec): String =
+internal fun formatNetherText(raw: String, fontSpec: NetherFlowFontSpec): String =
     if (fontSpec.uppercase) raw.uppercase(Locale.ROOT) else raw
 
 private fun lyricEmojiFor(text: String): String {

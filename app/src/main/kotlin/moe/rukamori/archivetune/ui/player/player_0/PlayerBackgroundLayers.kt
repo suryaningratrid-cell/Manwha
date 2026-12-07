@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -30,6 +31,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -133,9 +135,10 @@ fun PlayerBackgroundLayers(
     }
 
     val themePreset = LocalAppThemePreset.current
-    val effectiveGradientColor = remember(gradientColor, themePreset) {
+    val isDarkBackdrop = MaterialTheme.colorScheme.background.luminance() < 0.5f
+    val effectiveGradientColor = remember(gradientColor, themePreset, isDarkBackdrop) {
         when {
-            themePreset.isMeloLook -> MeloPalette.playerBackdropFromSeed(gradientColor)
+            themePreset.isMeloLook -> MeloPalette.playerBackdropFromSeed(gradientColor, isDarkBackdrop)
             themePreset.isTerminalLook -> Color(0xFF030804)
             themePreset.isPureOutlineLook -> Color.Black
             else -> gradientColor
