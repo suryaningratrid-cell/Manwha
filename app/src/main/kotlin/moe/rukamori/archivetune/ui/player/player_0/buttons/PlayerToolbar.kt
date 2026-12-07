@@ -35,10 +35,13 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import moe.rukamori.archivetune.R
+import moe.rukamori.archivetune.constants.MusicVideoMaxHeightKey
 import moe.rukamori.archivetune.constants.MusicVideoModeEnabledKey
 import moe.rukamori.archivetune.constants.NoctyraVisualizerType
 import moe.rukamori.archivetune.constants.PlayerVisualizerTypeKey
 import moe.rukamori.archivetune.ui.haptics.rememberYumaHaptics
+import moe.rukamori.archivetune.ui.player.video.FullscreenCornersGlyph
+import moe.rukamori.archivetune.ui.player.video.MusicVideoEngine
 import moe.rukamori.archivetune.ui.state.PlayerUiState
 import moe.rukamori.archivetune.ui.theme.LocalArchiveTuneFontFamily
 import moe.rukamori.archivetune.utils.rememberEnumPreference
@@ -79,36 +82,48 @@ fun PlayerToolbar(
         label = "MoreButtonBounce"
     )
 
+    val (videoModeEnabled, onVideoModeChange) = rememberPreference(MusicVideoModeEnabledKey, defaultValue = false)
+    val (videoMaxHeight) = rememberPreference(MusicVideoMaxHeightKey, defaultValue = 720)
+    val activeVideoRes by MusicVideoEngine.activeResolution.collectAsState()
+    val (visualizerType, onVisualizerTypeChange) = rememberEnumPreference(
+        PlayerVisualizerTypeKey,
+        defaultValue = NoctyraVisualizerType.M3E_AND_FANCY,
+    )
+    val subtitle = state.queueTitle?.takeIf { it.isNotBlank() } ?: state.album?.takeIf { it.isNotBlank() }
+
     Box(
         modifier = modifier
             .fillMaxWidth()
             .height(56.dp)
     ) {
-        if (!state.isImmersiveEnabled) {
-            val (videoModeEnabled, onVideoModeChange) = rememberPreference(MusicVideoModeEnabledKey, defaultValue = false)
-            val (visualizerType, onVisualizerTypeChange) = rememberEnumPreference(
-                PlayerVisualizerTypeKey,
-                defaultValue = NoctyraVisualizerType.M3E_AND_FANCY,
-            )
-            val subtitle = state.queueTitle?.takeIf { it.isNotBlank() } ?: state.album?.takeIf { it.isNotBlank() }
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .align(Alignment.Center)
-                    .padding(horizontal = 88.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Center
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .align(Alignment.Center)
+                .padding(horizontal = if (state.isImmersiveEnabled) 52.dp else 88.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
             ) {
-                // Song | Video pill switcher (BitChord-style seamless audio <-> video toggle)
+                // Song | Video pill switcher (BitChord seamless audio <-> video toggle in ALL modes)
                 Row(
                     modifier = Modifier
                         .clip(RoundedCornerShape(50))
-                        .background(Color.White.copy(alpha = 0.10f))
-                        .border(0.8.dp, Color.White.copy(alpha = 0.14f), RoundedCornerShape(50))
+                        .background(
+                            if (state.isImmersiveEnabled) {
+                                Color.Black.copy(alpha = 0.44f)
+                            } else {
+                                Color.White.copy(alpha = 0.10f)
+                            }
+                        )
+                        .border(0.9.dp, Color.White.copy(alpha = 0.18f), RoundedCornerShape(50))
                         .padding(2.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    val accentPill = Color(state.vibrantColor).copy(alpha = 0.34f)
+                    val accentPill = Color(state.vibrantColor).copy(alpha = 0.44f)
                     Box(
                         modifier = Modifier
                             .clip(RoundedCornerShape(50))
@@ -117,12 +132,12 @@ fun PlayerToolbar(
                                 haptics.click()
                                 onVideoModeChange(false)
                             }
-                            .padding(horizontal = 11.dp, vertical = 3.dp),
+                            .padding(horizontal = 12.dp, vertical = 4.dp),
                         contentAlignment = Alignment.Center,
                     ) {
                         Text(
                             text = stringResource(R.string.music_video_mode_song),
-                            color = if (!videoModeEnabled) Color.White else Color.White.copy(alpha = 0.62f),
+                            color = if (!videoModeEnabled) Color.White else Color.White.copy(alpha = 0.68f),
                             fontSize = 11.sp,
                             fontWeight = FontWeight.Bold,
                             fontFamily = LocalArchiveTuneFontFamily.current,
@@ -136,53 +151,95 @@ fun PlayerToolbar(
                                 haptics.click()
                                 onVideoModeChange(true)
                             }
-                            .padding(horizontal = 11.dp, vertical = 3.dp),
+                            .padding(horizontal = 12.dp, vertical = 4.dp),
                         contentAlignment = Alignment.Center,
                     ) {
                         Text(
                             text = stringResource(R.string.music_video_mode_video),
-                            color = if (videoModeEnabled) Color.White else Color.White.copy(alpha = 0.62f),
+                            color = if (videoModeEnabled) Color.White else Color.White.copy(alpha = 0.68f),
                             fontSize = 11.sp,
                             fontWeight = FontWeight.Bold,
                             fontFamily = LocalArchiveTuneFontFamily.current,
                         )
                     }
                 }
-                if (subtitle != null) {
-                    val originRoute = state.queueOriginRoute?.takeIf { it.isNotBlank() }
-                    Text(
-                        text = subtitle,
-                        color = Color.White,
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.Medium,
-                        fontFamily = LocalArchiveTuneFontFamily.current,
-                        textAlign = TextAlign.Center,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
+
+                // When Video Mode is active: Quality chip + Fullscreen button right in the top bar!
+                if (videoModeEnabled) {
+                    Box(
                         modifier = Modifier
-                            .padding(top = 2.dp)
-                            .graphicsLayer { alpha = 0.82f }
-                            .then(
-                                if (enabled && originRoute != null) {
-                                    Modifier.clickable {
-                                        haptics.click()
-                                        onAction(PlayerAction.OpenQueueOrigin(originRoute))
-                                    }
-                                } else {
-                                    Modifier
-                                }
-                            )
-                    )
+                            .clip(RoundedCornerShape(50))
+                            .background(Color.Black.copy(alpha = 0.48f))
+                            .border(0.9.dp, Color.White.copy(alpha = 0.22f), RoundedCornerShape(50))
+                            .clickable(enabled = enabled) {
+                                haptics.click()
+                                MusicVideoEngine.openQualitySheet()
+                            }
+                            .padding(horizontal = 9.dp, vertical = 4.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(
+                            text = "${activeVideoRes ?: videoMaxHeight}p",
+                            color = Color.White,
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.Bold,
+                            fontFamily = LocalArchiveTuneFontFamily.current,
+                        )
+                    }
+
+                    Box(
+                        modifier = Modifier
+                            .size(27.dp)
+                            .clip(CircleShape)
+                            .background(Color.Black.copy(alpha = 0.48f))
+                            .border(0.9.dp, Color.White.copy(alpha = 0.22f), CircleShape)
+                            .clickable(enabled = enabled) {
+                                haptics.click()
+                                MusicVideoEngine.openFullscreen()
+                            },
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        FullscreenCornersGlyph(isExit = false, tint = Color.White, iconSize = 12.dp)
+                    }
                 }
             }
 
-            Row(
-                modifier = Modifier
-                    .align(Alignment.CenterEnd)
-                    .padding(end = 0.dp, top = 0.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.End
-            ) {
+            if (!state.isImmersiveEnabled && subtitle != null) {
+                val originRoute = state.queueOriginRoute?.takeIf { it.isNotBlank() }
+                Text(
+                    text = subtitle,
+                    color = Color.White,
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.Medium,
+                    fontFamily = LocalArchiveTuneFontFamily.current,
+                    textAlign = TextAlign.Center,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier
+                        .padding(top = 2.dp)
+                        .graphicsLayer { alpha = 0.82f }
+                        .then(
+                            if (enabled && originRoute != null) {
+                                Modifier.clickable {
+                                    haptics.click()
+                                    onAction(PlayerAction.OpenQueueOrigin(originRoute))
+                                }
+                            } else {
+                                Modifier
+                            }
+                        )
+                )
+            }
+        }
+
+        Row(
+            modifier = Modifier
+                .align(Alignment.CenterEnd)
+                .padding(end = 0.dp, top = 0.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.End
+        ) {
+            if (!state.isImmersiveEnabled) {
                 SleepTimerTopBadge(
                     state = state,
                     onClick = onTimerBadgeClick,
@@ -190,46 +247,50 @@ fun PlayerToolbar(
                     colorScheme = colorScheme
                 )
                 Spacer(modifier = Modifier.width(4.dp))
+            }
 
-                // Quick Visualizer Cycle Button (N-Zik Visualizer styles)
-                Box(
-                    modifier = Modifier
-                        .size(36.dp)
-                        .clip(CircleShape)
-                        .background(
-                            if (visualizerType != NoctyraVisualizerType.DISABLED) {
-                                Color(state.vibrantColor).copy(alpha = 0.24f)
-                            } else {
-                                buttonBackground
-                            }
-                        )
-                        .border(1.dp, buttonBorderColor, CircleShape)
-                        .then(
-                            if (enabled) {
-                                Modifier.clickable {
-                                    haptics.click()
-                                    val entries = NoctyraVisualizerType.entries
-                                    val nextIdx = (entries.indexOf(visualizerType) + 1) % entries.size
-                                    onVisualizerTypeChange(entries[nextIdx])
-                                }
-                            } else {
-                                Modifier
-                            }
-                        ),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(
-                        painter = painterResource(id = R.drawable.graphic_eq),
-                        contentDescription = stringResource(R.string.noctyra_visualizer_title),
-                        tint = if (visualizerType != NoctyraVisualizerType.DISABLED) {
-                            Color.White
+            // Quick Visualizer Cycle Button (N-Zik Visualizer styles)
+            Box(
+                modifier = Modifier
+                    .size(36.dp)
+                    .clip(CircleShape)
+                    .background(
+                        if (visualizerType != NoctyraVisualizerType.DISABLED) {
+                            Color(state.vibrantColor).copy(alpha = 0.28f)
+                        } else if (state.isImmersiveEnabled) {
+                            Color.Black.copy(alpha = 0.36f)
                         } else {
-                            Color.White.copy(alpha = 0.55f)
-                        },
-                        modifier = Modifier.size(18.dp),
+                            buttonBackground
+                        }
                     )
-                }
+                    .border(1.dp, if (state.isImmersiveEnabled) Color.White.copy(alpha = 0.16f) else buttonBorderColor, CircleShape)
+                    .then(
+                        if (enabled) {
+                            Modifier.clickable {
+                                haptics.click()
+                                val entries = NoctyraVisualizerType.entries
+                                val nextIdx = (entries.indexOf(visualizerType) + 1) % entries.size
+                                onVisualizerTypeChange(entries[nextIdx])
+                            }
+                        } else {
+                            Modifier
+                        }
+                    ),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    painter = painterResource(id = R.drawable.graphic_eq),
+                    contentDescription = stringResource(R.string.noctyra_visualizer_title),
+                    tint = if (visualizerType != NoctyraVisualizerType.DISABLED) {
+                        Color.White
+                    } else {
+                        Color.White.copy(alpha = 0.60f)
+                    },
+                    modifier = Modifier.size(18.dp),
+                )
+            }
 
+            if (!state.isImmersiveEnabled) {
                 Spacer(modifier = Modifier.width(6.dp))
 
                 Box(
@@ -274,7 +335,9 @@ fun PlayerToolbar(
                     }
                 }
             }
+        }
 
+        if (!state.isImmersiveEnabled) {
             Box(
                 modifier = Modifier
                     .align(Alignment.CenterStart)

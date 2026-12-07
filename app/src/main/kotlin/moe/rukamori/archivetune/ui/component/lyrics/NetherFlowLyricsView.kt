@@ -53,6 +53,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -67,11 +68,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
@@ -81,6 +85,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -90,6 +95,7 @@ import androidx.compose.ui.unit.sp
 import java.util.Locale
 import kotlin.math.PI
 import kotlin.math.cos
+import kotlin.math.exp
 import kotlin.math.roundToInt
 import kotlin.math.sin
 import moe.rukamori.archivetune.constants.NetherFlowBackdropKey
@@ -151,7 +157,7 @@ internal fun NetherFlowLyricsView(
     )
     val (moodName, onMoodChange) = rememberPreference(NetherFlowMoodKey, "Auto")
     val (edgeName, onEdgeChange) = rememberPreference(NetherFlowEdgeStyleKey, "Rim")
-    val (fontName, onFontChange) = rememberPreference(NetherFlowFontPairKey, "Editorial")
+    val (fontName, onFontChange) = rememberPreference(NetherFlowFontPairKey, "Poster")
     val (backdropName, onBackdropChange) = rememberPreference(NetherFlowBackdropKey, "Aurora")
     var studioDrawerOpen by remember { mutableStateOf(false) }
 
@@ -317,7 +323,14 @@ internal fun NetherFlowLyricsView(
                         } else {
                             val words = remember(line) { buildEffectiveWords(line) }
                             val longestLen = remember(words) { words.maxOfOrNull { it.text.length } ?: 1 }
-                            val baseFontSp = remember(words.size, longestLen, stageWidthDp, style) {
+                            val fontWidthScale = when (fontSpec.name) {
+                                "Arcade" -> 0.56f
+                                "Disco" -> 0.78f
+                                "Vinyl" -> 0.86f
+                                "Cyber" -> 0.86f
+                                else -> 1.0f
+                            }
+                            val baseFontSp = remember(words.size, longestLen, stageWidthDp, style, fontWidthScale) {
                                 val widthFit = (stageWidthDp.value / (longestLen.coerceAtLeast(5) * 0.66f))
                                 val countCap = when {
                                     words.size <= 3 -> 46f
@@ -325,11 +338,11 @@ internal fun NetherFlowLyricsView(
                                     words.size <= 10 -> 31f
                                     else -> 25f
                                 }
-                                val raw = minOf(widthFit, countCap)
+                                val raw = minOf(widthFit, countCap) * fontWidthScale
                                 when (style) {
-                                    NetherFlowSubEffect.TOWER -> raw.coerceIn(22f, 40f)
-                                    NetherFlowSubEffect.LENS -> raw.coerceIn(24f, 42f)
-                                    else -> raw.coerceIn(21f, 44f)
+                                    NetherFlowSubEffect.TOWER -> raw.coerceIn(16f, 40f)
+                                    NetherFlowSubEffect.LENS -> raw.coerceIn(18f, 40f)
+                                    else -> raw.coerceIn(15f, 44f)
                                 }.sp
                             }
 
@@ -339,6 +352,7 @@ internal fun NetherFlowLyricsView(
                                     words = words,
                                     posMs = posMs,
                                     baseFontSp = baseFontSp,
+                                    fontSpec = fontSpec,
                                     moodAccent = moodAccent,
                                     darkBlockInk = darkBlockInk,
                                     textColor = effectiveInk,
@@ -350,6 +364,7 @@ internal fun NetherFlowLyricsView(
                                     words = words,
                                     posMs = posMs,
                                     baseFontSp = baseFontSp,
+                                    fontSpec = fontSpec,
                                     moodAccent = moodAccent,
                                     darkBlockInk = darkBlockInk,
                                     textColor = effectiveInk,
@@ -359,6 +374,7 @@ internal fun NetherFlowLyricsView(
                                     words = words,
                                     posMs = posMs,
                                     baseFontSp = baseFontSp,
+                                    fontSpec = fontSpec,
                                     moodAccent = moodAccent,
                                     darkBlockInk = darkBlockInk,
                                     textColor = effectiveInk,
@@ -370,6 +386,7 @@ internal fun NetherFlowLyricsView(
                                     words = words,
                                     posMs = posMs,
                                     baseFontSp = baseFontSp,
+                                    fontSpec = fontSpec,
                                     moodAccent = moodAccent,
                                     darkBlockInk = darkBlockInk,
                                     textColor = effectiveInk,
@@ -572,6 +589,7 @@ private fun NetherFlowWallStage(
     words: List<YumaLyricsWord>,
     posMs: Long,
     baseFontSp: TextUnit,
+    fontSpec: NetherFlowFontSpec,
     moodAccent: Color,
     darkBlockInk: Color,
     textColor: Color,
@@ -580,14 +598,14 @@ private fun NetherFlowWallStage(
 ) {
     val density = LocalDensity.current.density
     val rows = remember(words) {
-        val result = mutableListOf<List<YumaLyricsWord>>()
+        val result = mutableListOf<List<IndexedValue<YumaLyricsWord>>>()
         var i = 0
         while (i < words.size) {
             if (i + 1 < words.size && words[i].text.length + words[i + 1].text.length <= 10) {
-                result.add(listOf(words[i], words[i + 1]))
+                result.add(listOf(IndexedValue(i, words[i]), IndexedValue(i + 1, words[i + 1])))
                 i += 2
             } else {
-                result.add(listOf(words[i]))
+                result.add(listOf(IndexedValue(i, words[i])))
                 i += 1
             }
         }
@@ -609,7 +627,6 @@ private fun NetherFlowWallStage(
             },
     ) {
         rows.forEachIndexed { rowIdx, rowWords ->
-            // NetherFlow `.wrow:nth-child(3n+2)` / `(3n)` stagger
             val staggerDp = when (rowIdx % 3) {
                 1 -> 18.dp
                 2 -> 8.dp
@@ -620,11 +637,14 @@ private fun NetherFlowWallStage(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier.offset(x = staggerDp),
             ) {
-                rowWords.forEach { w ->
+                rowWords.forEach { (wIdx, w) ->
                     NetherFlowPosterWord(
                         word = w,
+                        wordIndex = wIdx,
+                        totalWords = words.size,
                         posMs = posMs,
                         fontSize = baseFontSp,
+                        fontSpec = fontSpec,
                         moodAccent = moodAccent,
                         darkBlockInk = darkBlockInk,
                         textColor = textColor,
@@ -647,15 +667,16 @@ private fun NetherFlowTowerStage(
     words: List<YumaLyricsWord>,
     posMs: Long,
     baseFontSp: TextUnit,
+    fontSpec: NetherFlowFontSpec,
     moodAccent: Color,
     darkBlockInk: Color,
     textColor: Color,
 ) {
+    val activeWordIdx = words.indexOfLast { posMs >= it.startMs }.coerceAtLeast(0)
+    val from = if (words.size <= 7) 0 else (activeWordIdx - 3).coerceIn(0, (words.size - 7).coerceAtLeast(0))
     val visibleWords = if (words.size <= 7) {
         words
     } else {
-        val activeWordIdx = words.indexOfLast { posMs >= it.startMs }.coerceAtLeast(0)
-        val from = (activeWordIdx - 3).coerceIn(0, (words.size - 7).coerceAtLeast(0))
         words.subList(from, (from + 7).coerceAtMost(words.size))
     }
 
@@ -664,12 +685,16 @@ private fun NetherFlowTowerStage(
         verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterVertically),
         modifier = Modifier.fillMaxWidth(),
     ) {
-        visibleWords.forEachIndexed { idx, w ->
-            val rhythmScale = if (idx % 4 == 0) 1.15f else 1.0f
+        visibleWords.forEachIndexed { localIdx, w ->
+            val globalIdx = from + localIdx
+            val rhythmScale = if (globalIdx % 4 == 0) 1.15f else 1.0f
             NetherFlowPosterWord(
                 word = w,
+                wordIndex = globalIdx,
+                totalWords = words.size,
                 posMs = posMs,
                 fontSize = (baseFontSp.value * rhythmScale).sp,
+                fontSpec = fontSpec,
                 moodAccent = moodAccent,
                 darkBlockInk = darkBlockInk,
                 textColor = textColor,
@@ -680,72 +705,165 @@ private fun NetherFlowTowerStage(
 }
 
 /**
- * NetherFlow `LENS` (`.la-lens` / `.la-fisheye`):
- * Optical circular glass ring in the middle of the stage magnifying the currently sung word!
+ * NetherFlow `LENS` (`.la-lens` horizontal single-row `white-space: nowrap` optical band):
+ * Words glide horizontally on a single unwrapped strip through a centered optical glass magnifier
+ * ring, with Gaussian lens magnification at the optical axis and soft horizontal edge alpha fade.
  */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun NetherFlowLensStage(
     line: YumaLyricsLine,
     words: List<YumaLyricsWord>,
     posMs: Long,
     baseFontSp: TextUnit,
+    fontSpec: NetherFlowFontSpec,
     moodAccent: Color,
     darkBlockInk: Color,
     textColor: Color,
 ) {
-    Box(
-        contentAlignment = Alignment.Center,
+    val measurer = rememberTextMeasurer()
+    val density = LocalDensity.current
+    val lensFontSp = (baseFontSp.value * 0.92f).coerceIn(18f, 36f).sp
+    val wordGapPx = with(density) { 18.dp.toPx() }
+    val wordChipPadPx = with(density) { 10.dp.toPx() }
+
+    val wordCentersAndTotal = remember(words, fontSpec, lensFontSp, wordGapPx, wordChipPadPx) {
+        var cursor = 0f
+        val centers = FloatArray(words.size)
+        words.forEachIndexed { idx, w ->
+            val em = isNetherFlowEmphasizedWord(w.text, idx, words.size)
+            val displayStr = if (em && fontSpec.accentItalic) {
+                w.text
+            } else if (fontSpec.uppercase) {
+                w.text.uppercase(Locale.ROOT)
+            } else {
+                w.text
+            }
+            val mStyle = TextStyle(
+                fontFamily = if (em) fontSpec.accentFamily else fontSpec.family,
+                fontWeight = if (em) fontSpec.accentWeight else fontSpec.weight,
+                fontStyle = if (em && fontSpec.accentItalic) FontStyle.Italic else FontStyle.Normal,
+                fontSize = if (em) (lensFontSp.value * fontSpec.accentScale).sp else lensFontSp,
+            )
+            val wPx = measurer.measure(displayStr, mStyle).size.width.toFloat() + wordChipPadPx
+            centers[idx] = cursor + wPx * 0.5f
+            cursor += wPx + if (idx < words.lastIndex) wordGapPx else 0f
+        }
+        centers to cursor.coerceAtLeast(1f)
+    }
+
+    val centers = wordCentersAndTotal.first
+    val totalTrackWidth = wordCentersAndTotal.second
+    val activeIdx = words.indexOfLast { posMs >= it.startMs }.coerceAtLeast(0)
+    val activeWord = words.getOrNull(activeIdx)
+    val intraFrac = if (activeWord != null) {
+        val dur = (activeWord.endMs - activeWord.startMs).coerceAtLeast(100L)
+        ((posMs - activeWord.startMs).toFloat() / dur.toFloat()).coerceIn(0f, 1f)
+    } else 0f
+
+    val targetFocalX = if (centers.isEmpty()) 0f else {
+        val curC = centers[activeIdx]
+        val nextC = centers.getOrElse(activeIdx + 1) { curC }
+        curC + (nextC - curC) * (intraFrac * 0.35f)
+    }
+
+    val smoothFocalX by animateFloatAsState(
+        targetValue = targetFocalX,
+        animationSpec = spring(dampingRatio = 0.84f, stiffness = Spring.StiffnessMediumLow),
+        label = "LensTrackFocusX",
+    )
+
+    val lensRadiusPx = with(density) { 122.dp.toPx() }
+
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
         modifier = Modifier.fillMaxWidth(),
     ) {
-        // Optical glass lens ring & specular rim from NetherFlow `.la-fisheye .lyr .cur::before`
-        Canvas(modifier = Modifier.size(270.dp)) {
-            val r = size.minDimension * 0.48f
-            drawCircle(
-                brush = Brush.radialGradient(
-                    0.0f to moodAccent.copy(alpha = 0.11f),
-                    0.68f to Color.Transparent,
-                    0.94f to moodAccent.copy(alpha = 0.22f),
-                    1.0f to Color.Transparent,
-                ),
-                radius = r,
-            )
-            drawCircle(
-                color = Color.White.copy(alpha = 0.20f),
-                radius = r,
-                style = Stroke(width = 1.2.dp.toPx()),
-            )
-        }
-
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            modifier = Modifier.fillMaxWidth(),
-        ) {
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally),
-                verticalArrangement = Arrangement.spacedBy(6.dp),
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                words.forEach { w ->
-                    NetherFlowPosterWord(
-                        word = w,
-                        posMs = posMs,
-                        fontSize = baseFontSp,
-                        moodAccent = moodAccent,
-                        darkBlockInk = darkBlockInk,
-                        textColor = textColor,
-                        lensMagnify = true,
+        Box(
+            contentAlignment = Alignment.Center,
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(250.dp)
+                .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+                .drawWithContent {
+                    drawContent()
+                    // Smooth horizontal edge fade (`mask-image: linear-gradient(90deg, transparent, #000 14%, #000 86%, transparent)`)
+                    drawRect(
+                        brush = Brush.horizontalGradient(
+                            0.00f to Color.Transparent,
+                            0.14f to Color.Black,
+                            0.86f to Color.Black,
+                            1.00f to Color.Transparent,
+                        ),
+                        blendMode = BlendMode.DstIn,
                     )
+                },
+        ) {
+            // Optical circular glass lens ring & specular rim
+            Canvas(modifier = Modifier.size(236.dp)) {
+                val r = size.minDimension * 0.48f
+                drawCircle(
+                    brush = Brush.radialGradient(
+                        0.0f to moodAccent.copy(alpha = 0.14f),
+                        0.68f to Color.Transparent,
+                        0.94f to moodAccent.copy(alpha = 0.28f),
+                        1.0f to Color.Transparent,
+                    ),
+                    radius = r,
+                )
+                drawCircle(
+                    color = Color.White.copy(alpha = 0.26f),
+                    radius = r,
+                    style = Stroke(width = 1.4.dp.toPx()),
+                )
+            }
+
+            // Single unwrapped horizontal strip (`white-space: nowrap`) translated so focal word sits under lens center
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(18.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier
+                    .wrapContentWidth(align = Alignment.CenterHorizontally, unbounded = true)
+                    .graphicsLayer {
+                        val stripMid = totalTrackWidth * 0.5f
+                        translationX = stripMid - smoothFocalX
+                    },
+            ) {
+                words.forEachIndexed { idx, w ->
+                    val dxNorm = if (lensRadiusPx > 1f && idx < centers.size) {
+                        (centers[idx] - smoothFocalX) / lensRadiusPx
+                    } else 0f
+                    val opticalBoost = 1f + 0.32f * exp(-dxNorm * dxNorm * 1.35f)
+                    Box(
+                        modifier = Modifier.graphicsLayer {
+                            scaleX = opticalBoost
+                            scaleY = opticalBoost
+                        },
+                    ) {
+                        NetherFlowPosterWord(
+                            word = w,
+                            wordIndex = idx,
+                            totalWords = words.size,
+                            posMs = posMs,
+                            fontSize = lensFontSp,
+                            fontSpec = fontSpec,
+                            moodAccent = moodAccent,
+                            darkBlockInk = darkBlockInk,
+                            textColor = textColor,
+                            lensMagnify = false,
+                        )
+                    }
                 }
             }
-            NetherFlowTranslationCaption(line = line, textColor = textColor, centered = true)
         }
+
+        NetherFlowTranslationCaption(line = line, textColor = textColor, centered = true)
     }
 }
 
 /**
  * NetherFlow `POP` (`.la-pop`):
- * Full stage with dim `prev` above, bouncy `.cur` poster words in center, and dim `next` below!
+ * Full stage with italic accent `prev` above, bouncy `.cur` poster words in center, and dim `next` below!
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -756,6 +874,7 @@ private fun NetherFlowPopStage(
     words: List<YumaLyricsWord>,
     posMs: Long,
     baseFontSp: TextUnit,
+    fontSpec: NetherFlowFontSpec,
     moodAccent: Color,
     darkBlockInk: Color,
     textColor: Color,
@@ -767,16 +886,18 @@ private fun NetherFlowPopStage(
         modifier = Modifier.fillMaxWidth(),
     ) {
         if (prevLine != null && !prevLine.isInstrumental && prevLine.text.isNotBlank()) {
+            // NetherFlow `.prev`: paired editorial italic font (`var(--font-accent)`)
             Text(
-                text = prevLine.text.uppercase(Locale.ROOT),
+                text = if (fontSpec.accentItalic) prevLine.text else prevLine.text.uppercase(Locale.ROOT),
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
                 style = TextStyle(
-                    fontWeight = FontWeight.ExtraBold,
-                    fontSize = 16.sp,
-                    lineHeight = 20.sp,
-                    letterSpacing = (-0.3).sp,
-                    color = textColor.copy(alpha = 0.28f),
+                    fontFamily = fontSpec.accentFamily,
+                    fontWeight = fontSpec.accentWeight,
+                    fontStyle = if (fontSpec.accentItalic) FontStyle.Italic else FontStyle.Normal,
+                    fontSize = 19.sp,
+                    lineHeight = 23.sp,
+                    color = textColor.copy(alpha = 0.38f),
                 ),
                 modifier = Modifier.clickable { onSeek(prevLine.timeMs) },
             )
@@ -788,11 +909,14 @@ private fun NetherFlowPopStage(
                 verticalArrangement = Arrangement.spacedBy(6.dp),
                 modifier = Modifier.fillMaxWidth(),
             ) {
-                words.forEach { w ->
+                words.forEachIndexed { idx, w ->
                     NetherFlowPosterWord(
                         word = w,
+                        wordIndex = idx,
+                        totalWords = words.size,
                         posMs = posMs,
                         fontSize = baseFontSp,
+                        fontSpec = fontSpec,
                         moodAccent = moodAccent,
                         darkBlockInk = darkBlockInk,
                         textColor = textColor,
@@ -805,14 +929,15 @@ private fun NetherFlowPopStage(
 
         if (nextLine != null && !nextLine.isInstrumental && nextLine.text.isNotBlank()) {
             Text(
-                text = nextLine.text.uppercase(Locale.ROOT),
+                text = if (fontSpec.uppercase) nextLine.text.uppercase(Locale.ROOT) else nextLine.text,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
                 style = TextStyle(
-                    fontWeight = FontWeight.ExtraBold,
+                    fontFamily = fontSpec.family,
+                    fontWeight = fontSpec.weight,
                     fontSize = 16.sp,
                     lineHeight = 20.sp,
-                    letterSpacing = (-0.3).sp,
+                    letterSpacing = fontSpec.letterSpacingSp.sp,
                     color = textColor.copy(alpha = 0.34f),
                 ),
                 modifier = Modifier.clickable { onSeek(nextLine.timeMs) },
@@ -822,17 +947,19 @@ private fun NetherFlowPopStage(
 }
 
 /**
- * Core NetherFlow `.w` poster word:
- * - Unsung: `44%` ink, `scale = 0.90f`
- * - Now singing (`.w.now`): Sweeping `-7°` skewed mood-accent block (`.es-blk`) growing left-to-right
- *   with contrasting dark background-colored letters (`#0A0B10`) & forward pop (`1.07f` / `1.16f`)!
- * - Already sung (`.w.on`): Full crisp white poster ink!
+ * Core NetherFlow `.w` / `.w.em` dual-font poster word:
+ * - `.w`: bold display font (`fontSpec.family`, e.g., Anton, Abril Fatface, Orbitron, Monoton, Press Start 2P)
+ * - `.w.em`: contrasting italic editorial serif/script (`fontSpec.accentFamily`, e.g., Instrument Serif Italic, Playfair Italic, Kaushan Script)
+ * - `.w.now`: Sweeping `-7°` skewed mood-accent block (`.es-blk`) with dark `#0A0B10` ink!
  */
 @Composable
 private fun NetherFlowPosterWord(
     word: YumaLyricsWord,
+    wordIndex: Int = 0,
+    totalWords: Int = 1,
     posMs: Long,
     fontSize: TextUnit,
+    fontSpec: NetherFlowFontSpec,
     moodAccent: Color,
     darkBlockInk: Color,
     textColor: Color,
@@ -843,10 +970,13 @@ private fun NetherFlowPosterWord(
     val wordFrac = ((posMs - word.startMs).toFloat() / dur.toFloat()).coerceIn(0f, 1f)
     val isNow = posMs >= word.startMs && posMs <= (word.endMs + 90L)
     val isSung = posMs > word.endMs + 90L
+    val isEmphasized = remember(word.text, wordIndex, totalWords) {
+        isNetherFlowEmphasizedWord(word.text, wordIndex, totalWords)
+    }
 
     val targetScale = when {
         isNow && lensMagnify -> 1.18f
-        isNow -> 1.07f
+        isNow -> 1.08f
         isSung -> 1.0f
         else -> 0.90f
     }
@@ -864,9 +994,17 @@ private fun NetherFlowPosterWord(
     val blockSweep = if (isNow) (0.28f + 0.72f * wordFrac).coerceIn(0f, 1f) else 0f
     val displayColor = when {
         isNow -> darkBlockInk
+        isSung && isEmphasized -> lerp(textColor, moodAccent, 0.28f)
         isSung -> textColor
         else -> textColor.copy(alpha = 0.42f)
     }
+
+    val renderedText = when {
+        isEmphasized && fontSpec.accentItalic -> word.text
+        fontSpec.uppercase -> word.text.uppercase(Locale.ROOT)
+        else -> word.text
+    }
+    val effectiveFontSize = if (isEmphasized) (fontSize.value * fontSpec.accentScale).sp else fontSize
 
     val skewPath = remember { Path() }
 
@@ -887,7 +1025,6 @@ private fun NetherFlowPosterWord(
                     val top = -padY
                     val bottom = size.height + padY
 
-                    // Subtle mood glow behind the sweeping block
                     drawRoundRect(
                         color = moodAccent.copy(alpha = 0.36f),
                         topLeft = Offset(left - 3.dp.toPx(), top - 2.dp.toPx()),
@@ -895,7 +1032,6 @@ private fun NetherFlowPosterWord(
                         cornerRadius = CornerRadius(8.dp.toPx(), 8.dp.toPx()),
                     )
 
-                    // Skewed `-7°` NetherFlow `.es-blk` poster highlight block
                     skewPath.reset()
                     skewPath.moveTo(left + skewX, top)
                     skewPath.lineTo(right + skewX, top)
@@ -908,15 +1044,16 @@ private fun NetherFlowPosterWord(
             .padding(horizontal = 3.dp, vertical = 1.dp),
     ) {
         Text(
-            text = word.text.uppercase(Locale.ROOT),
+            text = renderedText,
             maxLines = 1,
             softWrap = false,
             style = TextStyle(
-                fontFamily = FontFamily.SansSerif,
-                fontWeight = FontWeight.Black,
-                fontSize = fontSize,
-                lineHeight = (fontSize.value * 1.04f).sp,
-                letterSpacing = (-0.8).sp,
+                fontFamily = if (isEmphasized) fontSpec.accentFamily else fontSpec.family,
+                fontWeight = if (isEmphasized) fontSpec.accentWeight else fontSpec.weight,
+                fontStyle = if (isEmphasized && fontSpec.accentItalic) FontStyle.Italic else FontStyle.Normal,
+                fontSize = effectiveFontSize,
+                lineHeight = (effectiveFontSize.value * 1.05f).sp,
+                letterSpacing = if (isEmphasized) 0.sp else fontSpec.letterSpacingSp.sp,
                 color = displayColor,
             ),
         )

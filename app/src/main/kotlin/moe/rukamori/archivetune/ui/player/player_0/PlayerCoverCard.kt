@@ -10,6 +10,7 @@ import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
@@ -30,9 +31,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawOutline
+import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.input.pointer.pointerInput
@@ -60,6 +64,7 @@ import moe.rukamori.archivetune.ui.haptics.LocalYumaHaptics
 import moe.rukamori.archivetune.ui.main.LocalPlayerConnection
 import moe.rukamori.archivetune.ui.player.canvas.ui.CanvasArtworkPlayer
 import moe.rukamori.archivetune.ui.player.video.MusicVideoSurface
+import moe.rukamori.archivetune.ui.theme.LocalAppThemePreset
 import moe.rukamori.archivetune.utils.rememberPreference
 import kotlin.math.abs
 
@@ -171,21 +176,43 @@ fun PlayerCoverCard(
         }
     }
 
-    val shape24 = remember { RoundedCornerShape(24.dp) }
+    val themePreset = LocalAppThemePreset.current
+    val coverShape = remember(themePreset) {
+        when {
+            themePreset.isTerminalLook -> RoundedCornerShape(0.dp)
+            themePreset.isPureOutlineLook -> RoundedCornerShape(10.dp)
+            themePreset.isMeloLook -> RoundedCornerShape(12.dp)
+            themePreset.isZyxPopLook -> RoundedCornerShape(14.dp)
+            else -> RoundedCornerShape(24.dp)
+        }
+    }
     val carousel = LocalSongCarousel.current
     val cardGapPx = 0f
+    val outlineBorderColor = MaterialTheme.colorScheme.outline
 
     Box(
         modifier = modifier
             .aspectRatio(1f, matchHeightConstraintsFirst = true)
-            .graphicsLayer {
-                val isDraggingCover = if (carousel != null) carousel.dragging else abs(offsetX.value) > 1f
-                shadowElevation = if (isDraggingCover) 6.dp.toPx() else 14.dp.toPx()
-                shape = shape24
-                clip = false
-                ambientShadowColor = shadowColor.copy(alpha = 0.5f)
-                spotShadowColor = shadowColor.copy(alpha = 0.4f)
-            }
+            .then(
+                if (themePreset.isZyxPopLook) {
+                    Modifier.drawBehind {
+                        val off = 5.dp.toPx()
+                        val outline = coverShape.createOutline(size, layoutDirection, this)
+                        translate(left = off, top = off) {
+                            drawOutline(outline = outline, color = outlineBorderColor)
+                        }
+                    }
+                } else {
+                    Modifier.graphicsLayer {
+                        val isDraggingCover = if (carousel != null) carousel.dragging else abs(offsetX.value) > 1f
+                        shadowElevation = if (isDraggingCover) 6.dp.toPx() else 14.dp.toPx()
+                        shape = coverShape
+                        clip = false
+                        ambientShadowColor = shadowColor.copy(alpha = 0.5f)
+                        spotShadowColor = shadowColor.copy(alpha = 0.4f)
+                    }
+                }
+            )
             .then(
                 if (gestureEnabled) {
                     if (carousel != null) {
@@ -262,8 +289,23 @@ fun PlayerCoverCard(
                     Modifier
                 }
             )
-            .clip(shape24)
-            .background(surfaceColor),
+            .clip(coverShape)
+            .background(surfaceColor)
+            .then(
+                when {
+                    themePreset.isZyxPopLook ->
+                        Modifier.border(2.5.dp, outlineBorderColor, coverShape)
+                    themePreset.isPureOutlineLook ->
+                        Modifier.border(1.4.dp, Color.White.copy(alpha = 0.85f), coverShape)
+                    themePreset.isTerminalLook ->
+                        Modifier.border(1.2.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.78f), coverShape)
+                    themePreset.isMeloLook ->
+                        Modifier.border(0.8.dp, Color.White.copy(alpha = 0.14f), coverShape)
+                    themePreset.isZyxLiquidGlass ->
+                        Modifier.border(1.dp, Color.White.copy(alpha = 0.24f), coverShape)
+                    else -> Modifier
+                }
+            ),
         contentAlignment = Alignment.Center
     ) {
         val placeholder = painterResource(id = placeholderResId)

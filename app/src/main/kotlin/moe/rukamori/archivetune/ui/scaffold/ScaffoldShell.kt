@@ -118,7 +118,7 @@ fun ScaffoldShell(
         )
 
         val isAppContentObscuredState = remember(playerExpansionFraction) {
-            derivedStateOf { playerExpansionFraction() > 0.001f }
+            derivedStateOf { playerExpansionFraction() >= 0.99f }
         }
 
         val scaffoldHazeState = rememberScaffoldHazeState(blurNavBar = appState.blurNavBar)

@@ -54,6 +54,7 @@ import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -68,6 +69,7 @@ import moe.rukamori.archivetune.constants.AetherSubMode
 import moe.rukamori.archivetune.constants.AetherSubModeKey
 import moe.rukamori.archivetune.constants.LyricsAnimationMode
 import moe.rukamori.archivetune.constants.LyricsAnimationModeKey
+import moe.rukamori.archivetune.constants.NetherFlowFontPairKey
 import moe.rukamori.archivetune.constants.NetherFlowMoodKey
 import moe.rukamori.archivetune.constants.NetherFlowSubEffect
 import moe.rukamori.archivetune.constants.NetherFlowSubEffectKey
@@ -82,7 +84,10 @@ import moe.rukamori.archivetune.ui.component.lyrics.YumaLyricsStyle
 import moe.rukamori.archivetune.ui.component.lyrics.YumaLyricsTokens
 import moe.rukamori.archivetune.ui.component.lyrics.YumaLyricsWord
 import moe.rukamori.archivetune.ui.component.lyrics.buildEffectiveWords
+import moe.rukamori.archivetune.ui.component.lyrics.formatNetherText
 import moe.rukamori.archivetune.ui.component.lyrics.insertInstrumentalBreaks
+import moe.rukamori.archivetune.ui.component.lyrics.isNetherFlowEmphasizedWord
+import moe.rukamori.archivetune.ui.component.lyrics.resolveNetherFlowFont
 import moe.rukamori.archivetune.ui.component.lyrics.resolveNetherFlowMood
 import moe.rukamori.archivetune.ui.theme.LocalArchiveTuneFontFamily
 import moe.rukamori.archivetune.ui.theme.yumaClickable
@@ -191,6 +196,7 @@ internal fun PlayerInlineLyricsStrip(
     val (aetherSubMode) = rememberEnumPreference(AetherSubModeKey, defaultValue = AetherSubMode.CONSTELLATIONS)
     val (netherSubEffect) = rememberEnumPreference(NetherFlowSubEffectKey, defaultValue = NetherFlowSubEffect.WALL)
     val (netherMoodName) = rememberPreference(NetherFlowMoodKey, "Auto")
+    val (netherFontName) = rememberPreference(NetherFlowFontPairKey, "Poster")
     val autoAccent = MaterialTheme.colorScheme.primary
 
     Box(
@@ -227,6 +233,7 @@ internal fun PlayerInlineLyricsStrip(
                                 line = yumaLine,
                                 posMs = adjustedProgressMs,
                                 moodName = netherMoodName,
+                                fontName = netherFontName,
                                 autoAccent = autoAccent,
                                 subEffect = netherSubEffect,
                             )
@@ -278,20 +285,23 @@ private fun InlineNetherFlowStrip(
     line: YumaLyricsLine,
     posMs: Long,
     moodName: String,
+    fontName: String,
     autoAccent: Color,
     subEffect: NetherFlowSubEffect,
 ) {
     val palette = remember(moodName, autoAccent) { resolveNetherFlowMood(moodName, autoAccent) }
+    val fontSpec = remember(fontName) { resolveNetherFlowFont(fontName) }
     val darkInk = Color(0xFF0A0B10)
     if (line.isInstrumental || line.text.isBlank()) {
         Text(
             text = "✦ · · ·",
-            style = TextStyle(fontWeight = FontWeight.Black, fontSize = 14.sp, color = palette.a),
+            style = TextStyle(fontFamily = fontSpec.family, fontWeight = fontSpec.weight, fontSize = 14.sp, color = palette.a),
         )
         return
     }
     val words = remember(line) { buildEffectiveWords(line) }
     val skewPath = remember { Path() }
+    val widthAdj = if (fontSpec.name == "Arcade") 0.76f else if (fontSpec.name == "Disco") 0.88f else 1.0f
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -313,11 +323,15 @@ private fun InlineNetherFlowStrip(
             verticalArrangement = Arrangement.spacedBy(2.dp),
             maxLines = 2,
         ) {
-            words.forEach { w ->
+            words.forEachIndexed { idx, w ->
                 val active = posMs in w.startMs..(w.endMs + 120L)
                 val lit = posMs > w.endMs + 120L
+                val isEm = remember(w.text, idx, words.size) {
+                    isNetherFlowEmphasizedWord(w.text, idx, words.size)
+                }
                 val dur = (w.endMs - w.startMs).coerceAtLeast(80L)
                 val sweep = ((posMs - w.startMs).toFloat() / dur.toFloat()).coerceIn(0.28f, 1f)
+                val wordFontSize = (14f * widthAdj * (if (isEm) fontSpec.accentScale else 1f)).sp
                 Box(
                     modifier = Modifier
                         .drawBehind {
@@ -337,15 +351,18 @@ private fun InlineNetherFlowStrip(
                         .padding(horizontal = 2.dp),
                 ) {
                     Text(
-                        text = w.text.uppercase(Locale.ROOT),
+                        text = if (isEm && fontSpec.accentItalic) w.text else formatNetherText(w.text, fontSpec),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         style = TextStyle(
-                            fontWeight = FontWeight.Black,
-                            fontSize = 14.sp,
-                            letterSpacing = (-0.4).sp,
+                            fontFamily = if (isEm) fontSpec.accentFamily else fontSpec.family,
+                            fontWeight = if (isEm) fontSpec.accentWeight else fontSpec.weight,
+                            fontStyle = if (isEm && fontSpec.accentItalic) FontStyle.Italic else FontStyle.Normal,
+                            fontSize = wordFontSize,
+                            letterSpacing = if (isEm) 0.sp else fontSpec.letterSpacingSp.sp,
                             color = when {
                                 active -> darkInk
+                                lit && isEm -> lerp(palette.ink, palette.a, 0.25f)
                                 lit -> palette.ink
                                 else -> palette.ink.copy(alpha = 0.44f)
                             },

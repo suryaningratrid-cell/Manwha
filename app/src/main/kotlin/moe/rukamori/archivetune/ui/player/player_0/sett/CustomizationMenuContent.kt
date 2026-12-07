@@ -30,10 +30,13 @@ import androidx.compose.ui.unit.sp
 import moe.rukamori.archivetune.R
 import moe.rukamori.archivetune.constants.AppThemePreset
 import moe.rukamori.archivetune.constants.AppThemePresetKey
+import moe.rukamori.archivetune.constants.HomeBackgroundStyle
+import moe.rukamori.archivetune.constants.HomeBackgroundStyleKey
 import moe.rukamori.archivetune.constants.LyricsAnimationMode
 import moe.rukamori.archivetune.constants.LyricsAnimationModeKey
 import moe.rukamori.archivetune.constants.MiniPlayerDesignStyle
 import moe.rukamori.archivetune.constants.MiniPlayerDesignStyleKey
+import moe.rukamori.archivetune.constants.MusicVideoModeEnabledKey
 import moe.rukamori.archivetune.constants.NoctyraVisualizerType
 import moe.rukamori.archivetune.constants.PlayerVisualizerTypeKey
 import moe.rukamori.archivetune.constants.SeekBarVisualizerEnabledKey
@@ -55,9 +58,10 @@ fun CustomizationMenuContent(
     onImmersiveChanged: (Boolean) -> Unit,
     onAction: (PlayerAction) -> Unit,
 ) {
-    val count = 8
+    val count = 9
     val vibrant = Color(state.vibrantColor)
     val (showInlineLyrics, setShowInlineLyrics) = rememberPreference(ShowInlineLyricsKey, defaultValue = true)
+    val (videoModeEnabled, onVideoModeChange) = rememberPreference(MusicVideoModeEnabledKey, defaultValue = false)
     val (sliderStyle, onSliderStyleChange) = rememberEnumPreference(SliderStyleKey, defaultValue = SliderStyle.Wavy)
     val (seekBarVis, onSeekBarVisChange) = rememberPreference(SeekBarVisualizerEnabledKey, defaultValue = false)
     val (visualizerType, onVisualizerTypeChange) = rememberEnumPreference(
@@ -76,6 +80,10 @@ fun CustomizationMenuContent(
         AppThemePresetKey,
         defaultValue = AppThemePreset.NOCTYRA,
     )
+    val (homeBackgroundStyle, onHomeBackgroundStyleChange) = rememberEnumPreference(
+        HomeBackgroundStyleKey,
+        defaultValue = HomeBackgroundStyle.AURORA,
+    )
 
     Column(modifier = Modifier.fillMaxWidth()) {
         Text(
@@ -87,11 +95,19 @@ fun CustomizationMenuContent(
             modifier = Modifier.padding(start = 4.dp, bottom = 14.dp),
         )
 
-        // 0. Mochy & Noctyra App Theme Quick Picker
+        // 0. ZYX · Melo · Mochy · Noctyra Theme Studio (All 18 Looks)
         NoctyraQuickChipGroup(
-            title = "Mochy & Noctyra Theme Pack",
+            title = "ZYX · Melo · Mochy Theme Studio (18)",
             accent = vibrant,
             items = listOf(
+                AppThemePreset.NOCTYRA to "Noctyra",
+                AppThemePreset.ZYX_AURORA to "ZYX Aurora",
+                AppThemePreset.ZYX_METEOR to "ZYX Meteor",
+                AppThemePreset.ZYX_SMOKE to "ZYX Smoke",
+                AppThemePreset.ZYX_SAKURA to "ZYX Sakura",
+                AppThemePreset.ZYX_FOREST to "ZYX Forest",
+                AppThemePreset.ZYX_POP to "ZYX Neo-Pop",
+                AppThemePreset.MELO to "Melo Mono",
                 AppThemePreset.MOCHY to "Mochy Graphite",
                 AppThemePreset.MOCHY_OUTLINE to "Mochy Outline",
                 AppThemePreset.MOCHY_TERMINAL to "Mochy TTY0",
@@ -100,13 +116,45 @@ fun CustomizationMenuContent(
                 AppThemePreset.MOCHY_IPOD to "Mochy iPod",
                 AppThemePreset.MOCHY_BLUSH to "Mochy Sakura",
                 AppThemePreset.MOCHY_PAPER to "Mochy Bone",
-                AppThemePreset.NOCTYRA to "Noctyra",
                 AppThemePreset.BITCHORD to "BitChord",
-                AppThemePreset.MELO to "Melo",
                 AppThemePreset.DYNAMIC to "Dynamic",
             ),
             selected = themePreset,
-            onSelect = onThemePresetChange,
+            onSelect = { next ->
+                onThemePresetChange(next)
+                when (next) {
+                    AppThemePreset.ZYX_AURORA -> onHomeBackgroundStyleChange(HomeBackgroundStyle.AURORA)
+                    AppThemePreset.ZYX_METEOR -> onHomeBackgroundStyleChange(HomeBackgroundStyle.STARRY_METEOR)
+                    AppThemePreset.ZYX_SMOKE -> onHomeBackgroundStyleChange(HomeBackgroundStyle.SMOKE_NEBULA)
+                    AppThemePreset.ZYX_SAKURA -> onHomeBackgroundStyleChange(HomeBackgroundStyle.SAKURA)
+                    AppThemePreset.ZYX_FOREST -> onHomeBackgroundStyleChange(HomeBackgroundStyle.AUTUMN_LEAVES)
+                    else -> Unit
+                }
+            },
+        )
+
+        Spacer(modifier = Modifier.height(12.dp))
+
+        // 0b. ZYX Live Moving Backgrounds Quick Switcher
+        NoctyraQuickChipGroup(
+            title = "ZYX Live Moving Backgrounds",
+            accent = vibrant,
+            items = listOf(
+                HomeBackgroundStyle.AURORA to "Aurora",
+                HomeBackgroundStyle.STARRY_METEOR to "Meteor Sky",
+                HomeBackgroundStyle.SMOKE_NEBULA to "Smoke Nebula",
+                HomeBackgroundStyle.SAKURA to "Sakura",
+                HomeBackgroundStyle.AUTUMN_LEAVES to "Canopy Leaves",
+                HomeBackgroundStyle.OCEAN_RIPPLE to "Ocean",
+                HomeBackgroundStyle.RAIN_NEON to "Rain Neon",
+                HomeBackgroundStyle.SPACE to "Space",
+                HomeBackgroundStyle.PARTICLES to "Particles",
+                HomeBackgroundStyle.LAVA to "Lava",
+                HomeBackgroundStyle.SNOW to "Snow",
+                HomeBackgroundStyle.OFF to "Off",
+            ),
+            selected = homeBackgroundStyle,
+            onSelect = onHomeBackgroundStyleChange,
         )
 
         Spacer(modifier = Modifier.height(12.dp))
@@ -167,6 +215,18 @@ fun CustomizationMenuContent(
         Spacer(modifier = Modifier.height(14.dp))
 
         SettingsSwitchRow(
+            title = "BitChord Official Music Video Mode",
+            subtitle = "Stream synced 720p/1080p Official MVs with 1 MB Range Engine & Fullscreen",
+            checked = videoModeEnabled,
+            onCheckedChange = onVideoModeChange,
+            vibrantColor = vibrant,
+            index = 0,
+            count = count,
+        )
+
+        Spacer(modifier = Modifier.height(SettingsDimensions.SegmentedItemGap))
+
+        SettingsSwitchRow(
             title = "SpatialFlow WayV Wavy Slider",
             subtitle = "Bezier wave seekbar with morphing vertical pill thumb",
             checked = sliderStyle == SliderStyle.Wavy,
@@ -174,7 +234,7 @@ fun CustomizationMenuContent(
                 onSliderStyleChange(if (wavy) SliderStyle.Wavy else SliderStyle.Standard)
             },
             vibrantColor = vibrant,
-            index = 0,
+            index = 1,
             count = count,
         )
 
@@ -186,7 +246,7 @@ fun CustomizationMenuContent(
             checked = seekBarVis,
             onCheckedChange = onSeekBarVisChange,
             vibrantColor = vibrant,
-            index = 1,
+            index = 2,
             count = count,
         )
 
@@ -202,7 +262,7 @@ fun CustomizationMenuContent(
             checked = state.isBlurBackgroundEnabled,
             onCheckedChange = onBackgroundStyleChanged,
             vibrantColor = vibrant,
-            index = 2,
+            index = 3,
             count = count,
         )
 
@@ -214,7 +274,7 @@ fun CustomizationMenuContent(
             checked = state.isLiveBackgroundEnabled,
             onCheckedChange = { onAction(PlayerAction.ToggleLiveBackground) },
             vibrantColor = vibrant,
-            index = 3,
+            index = 4,
             count = count,
         )
 
@@ -230,7 +290,7 @@ fun CustomizationMenuContent(
             checked = state.isImmersiveEnabled,
             onCheckedChange = onImmersiveChanged,
             vibrantColor = vibrant,
-            index = 4,
+            index = 5,
             count = count,
         )
 
@@ -242,7 +302,7 @@ fun CustomizationMenuContent(
             checked = state.showCodecInfo,
             onCheckedChange = { onAction(PlayerAction.ToggleCodecInfo) },
             vibrantColor = vibrant,
-            index = 5,
+            index = 6,
             count = count,
         )
 
@@ -254,7 +314,7 @@ fun CustomizationMenuContent(
             checked = state.isAlbumCoverGlowEnabled,
             onCheckedChange = { onAction(PlayerAction.ToggleAlbumCoverGlow) },
             vibrantColor = vibrant,
-            index = 6,
+            index = 7,
             count = count,
         )
 
@@ -266,7 +326,7 @@ fun CustomizationMenuContent(
             checked = showInlineLyrics,
             onCheckedChange = setShowInlineLyrics,
             vibrantColor = vibrant,
-            index = 7,
+            index = 8,
             count = count,
         )
     }

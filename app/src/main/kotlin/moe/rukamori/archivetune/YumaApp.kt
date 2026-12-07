@@ -99,7 +99,7 @@ fun YumaApp(
 
     var playerExpansionFractionProvider by remember { mutableStateOf<() -> Float>({ 0f }) }
     val isHomeScreenVisible by remember {
-        derivedStateOf { playerExpansionFractionProvider() < 0.7f }
+        derivedStateOf { playerExpansionFractionProvider() < 0.98f }
     }
 
     val updateChannel by rememberEnumPreference(UpdateChannelKey, defaultValue = defaultUpdateChannel)
@@ -130,7 +130,7 @@ fun YumaApp(
     val homeBackgroundStyle by
     rememberEnumPreference(
         HomeBackgroundStyleKey,
-        HomeBackgroundStyle.TONAL,
+        HomeBackgroundStyle.AURORA,
     )
 
     val randomHomeBackgroundOnStartup by
@@ -146,9 +146,17 @@ fun YumaApp(
 
     val effectiveHomeBackgroundStyle =
         when {
-            themePreset.isPureOutlineLook || themePreset.isTerminalLook || themePreset == AppThemePreset.MOCHY ->
-                if (homeBackgroundStyle == HomeBackgroundStyle.TONAL) HomeBackgroundStyle.OFF else homeBackgroundStyle
             randomHomeBackgroundOnStartup -> randomStartupStyle
+            homeBackgroundStyle == HomeBackgroundStyle.TONAL && themePreset == AppThemePreset.ZYX_AURORA ->
+                HomeBackgroundStyle.AURORA
+            homeBackgroundStyle == HomeBackgroundStyle.TONAL && themePreset == AppThemePreset.ZYX_METEOR ->
+                HomeBackgroundStyle.STARRY_METEOR
+            homeBackgroundStyle == HomeBackgroundStyle.TONAL && themePreset == AppThemePreset.ZYX_SMOKE ->
+                HomeBackgroundStyle.SMOKE_NEBULA
+            homeBackgroundStyle == HomeBackgroundStyle.TONAL && themePreset == AppThemePreset.ZYX_SAKURA ->
+                HomeBackgroundStyle.SAKURA
+            homeBackgroundStyle == HomeBackgroundStyle.TONAL && themePreset == AppThemePreset.ZYX_FOREST ->
+                HomeBackgroundStyle.AUTUMN_LEAVES
             else -> homeBackgroundStyle
         }
 
@@ -163,12 +171,22 @@ fun YumaApp(
     val customFontUri by rememberPreference(CustomFontUriKey, defaultValue = "")
     val legacyUseSystemFont by rememberPreference(UseSystemFontKey, defaultValue = false)
     val isSystemInDarkTheme = isSystemInDarkTheme()
-    val useDarkTheme =
+    val rawUseDarkTheme =
         remember(darkTheme, isSystemInDarkTheme) {
             if (darkTheme == DarkMode.AUTO) isSystemInDarkTheme else darkTheme == DarkMode.ON
         }
+    val useDarkTheme =
+        remember(themePreset, rawUseDarkTheme) {
+            themePreset.resolveEffectiveDarkTheme(rawUseDarkTheme)
+        }
     val pureBlackEnabled by rememberPreference(PureBlackKey, defaultValue = false)
-    val pureBlack = pureBlackEnabled && useDarkTheme
+    val pureBlack =
+        pureBlackEnabled &&
+            useDarkTheme &&
+            !themePreset.isMeloLook &&
+            !themePreset.isZyxFamily &&
+            !themePreset.isTerminalLook &&
+            themePreset != AppThemePreset.MOCHY_MIXIT
 
     val dynamicThemeColorState =
         rememberDynamicThemeColor(

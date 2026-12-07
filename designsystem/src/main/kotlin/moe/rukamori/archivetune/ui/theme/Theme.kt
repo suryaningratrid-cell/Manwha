@@ -79,8 +79,11 @@ fun ArchiveTuneTheme(
     content: @Composable () -> Unit,
 ) {
     val context = LocalContext.current
-    val presetColorScheme = remember(themePreset, darkTheme) {
-        resolvePresetColorScheme(themePreset, darkTheme)
+    val effectiveDarkTheme = remember(themePreset, darkTheme) {
+        themePreset.resolveEffectiveDarkTheme(darkTheme)
+    }
+    val presetColorScheme = remember(themePreset, effectiveDarkTheme) {
+        resolvePresetColorScheme(themePreset, effectiveDarkTheme)
     }
     val useSystemDynamicColor =
         (presetColorScheme == null && seedPalette == null && themeColor == DefaultThemeColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S)
@@ -104,19 +107,21 @@ fun ArchiveTuneTheme(
         remember(fontPreference, customFontFamily, themePreset) {
             when {
                 fontPreference == AppFontPreference.CUSTOM -> customFontFamily ?: AppFontFamily
-                themePreset.isTerminalLook && fontPreference == AppFontPreference.DEFAULT -> FontFamily.Monospace
                 fontPreference == AppFontPreference.SYSTEM -> FontFamily.Default
+                themePreset.isTerminalLook -> MochyTerminalFontFamily
+                themePreset.isMeloLook -> MeloSansFontFamily
+                themePreset.isZyxFamily -> MeloSansFontFamily
                 else -> AppFontFamily
             }
         }
 
     val typography =
-        remember(resolvedFontFamily) {
-            when (resolvedFontFamily) {
-                AppFontFamily -> AppTypography
-                FontFamily.Default -> SystemTypography
-                else -> typographyFor(resolvedFontFamily)
-            }
+        remember(themePreset, resolvedFontFamily, fontPreference) {
+            themeTypographyFor(
+                preset = themePreset,
+                resolvedFontFamily = resolvedFontFamily,
+                isDefaultFontPref = fontPreference == AppFontPreference.DEFAULT,
+            )
         }
 
     val motionScheme =
@@ -125,9 +130,9 @@ fun ArchiveTuneTheme(
         }
 
     val appColorScheme =
-        remember(seedPalette, themeColor, darkTheme) {
+        remember(seedPalette, themeColor, effectiveDarkTheme) {
             if (seedPalette != null) {
-                if (darkTheme) {
+                if (effectiveDarkTheme) {
                     darkColorScheme(
                         primary = seedPalette.primary,
                         secondary = seedPalette.secondary,
@@ -145,7 +150,7 @@ fun ArchiveTuneTheme(
                     )
                 }
             } else {
-                if (darkTheme) {
+                if (effectiveDarkTheme) {
                     generateDarkColorSchemeFromSeed(themeColor)
                 } else {
                     generateLightColorSchemeFromSeed(themeColor)
@@ -158,16 +163,17 @@ fun ArchiveTuneTheme(
     val baseColorScheme =
         when {
             presetColorScheme != null -> presetColorScheme
-            useSystemDynamicColor -> if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
+            useSystemDynamicColor -> if (effectiveDarkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
             else -> appColorScheme
         }
 
     val colorScheme =
-        remember(baseColorScheme, pureBlack, darkTheme, themePreset) {
+        remember(baseColorScheme, pureBlack, effectiveDarkTheme, themePreset) {
             if (
-                darkTheme &&
+                effectiveDarkTheme &&
                 pureBlack &&
                 themePreset != AppThemePreset.MELO &&
+                !themePreset.isZyxFamily &&
                 !themePreset.isTerminalLook &&
                 themePreset != AppThemePreset.MOCHY_MIXIT
             ) {
@@ -190,11 +196,11 @@ fun ArchiveTuneTheme(
                     extraLarge = androidx.compose.foundation.shape.RoundedCornerShape(0.dp),
                 )
                 AppThemePreset.MOCHY_OUTLINE -> Shapes(
-                    extraSmall = androidx.compose.foundation.shape.RoundedCornerShape(3.dp),
-                    small = androidx.compose.foundation.shape.RoundedCornerShape(5.dp),
-                    medium = androidx.compose.foundation.shape.RoundedCornerShape(8.dp),
-                    large = androidx.compose.foundation.shape.RoundedCornerShape(12.dp),
-                    extraLarge = androidx.compose.foundation.shape.RoundedCornerShape(16.dp),
+                    extraSmall = androidx.compose.foundation.shape.RoundedCornerShape(4.dp),
+                    small = androidx.compose.foundation.shape.RoundedCornerShape(6.dp),
+                    medium = androidx.compose.foundation.shape.RoundedCornerShape(10.dp),
+                    large = androidx.compose.foundation.shape.RoundedCornerShape(14.dp),
+                    extraLarge = androidx.compose.foundation.shape.RoundedCornerShape(18.dp),
                 )
                 AppThemePreset.MOCHY_IPOD -> Shapes(
                     extraSmall = androidx.compose.foundation.shape.RoundedCornerShape(6.dp),
@@ -203,19 +209,40 @@ fun ArchiveTuneTheme(
                     large = androidx.compose.foundation.shape.RoundedCornerShape(18.dp),
                     extraLarge = androidx.compose.foundation.shape.RoundedCornerShape(24.dp),
                 )
+                AppThemePreset.MELO -> Shapes(
+                    // Exact `in.melo.ui.theme.Shapes` (`aarush-io/melo`)
+                    extraSmall = androidx.compose.foundation.shape.RoundedCornerShape(8.dp),
+                    small = androidx.compose.foundation.shape.RoundedCornerShape(12.dp),
+                    medium = androidx.compose.foundation.shape.RoundedCornerShape(12.dp),
+                    large = androidx.compose.foundation.shape.RoundedCornerShape(20.dp),
+                    extraLarge = androidx.compose.foundation.shape.RoundedCornerShape(28.dp),
+                )
+                AppThemePreset.ZYX_POP -> Shapes(
+                    // Exact `zyx/src/theme/pop.ts` Neo-Brutalist 14dp geometry
+                    extraSmall = androidx.compose.foundation.shape.RoundedCornerShape(9.dp),
+                    small = androidx.compose.foundation.shape.RoundedCornerShape(12.dp),
+                    medium = androidx.compose.foundation.shape.RoundedCornerShape(14.dp),
+                    large = androidx.compose.foundation.shape.RoundedCornerShape(18.dp),
+                    extraLarge = androidx.compose.foundation.shape.RoundedCornerShape(22.dp),
+                )
+                AppThemePreset.ZYX_AURORA,
+                AppThemePreset.ZYX_METEOR,
+                AppThemePreset.ZYX_SMOKE,
+                AppThemePreset.ZYX_SAKURA,
+                AppThemePreset.ZYX_FOREST,
+                -> Shapes(
+                    extraSmall = androidx.compose.foundation.shape.RoundedCornerShape(10.dp),
+                    small = androidx.compose.foundation.shape.RoundedCornerShape(14.dp),
+                    medium = androidx.compose.foundation.shape.RoundedCornerShape(18.dp),
+                    large = androidx.compose.foundation.shape.RoundedCornerShape(24.dp),
+                    extraLarge = androidx.compose.foundation.shape.RoundedCornerShape(28.dp),
+                )
                 AppThemePreset.BITCHORD -> Shapes(
                     extraSmall = androidx.compose.foundation.shape.RoundedCornerShape(6.dp),
                     small = androidx.compose.foundation.shape.RoundedCornerShape(10.dp),
                     medium = androidx.compose.foundation.shape.RoundedCornerShape(14.dp),
                     large = androidx.compose.foundation.shape.RoundedCornerShape(20.dp),
                     extraLarge = androidx.compose.foundation.shape.RoundedCornerShape(28.dp),
-                )
-                AppThemePreset.MELO -> Shapes(
-                    extraSmall = androidx.compose.foundation.shape.RoundedCornerShape(10.dp),
-                    small = androidx.compose.foundation.shape.RoundedCornerShape(14.dp),
-                    medium = androidx.compose.foundation.shape.RoundedCornerShape(18.dp),
-                    large = androidx.compose.foundation.shape.RoundedCornerShape(26.dp),
-                    extraLarge = androidx.compose.foundation.shape.RoundedCornerShape(34.dp),
                 )
                 AppThemePreset.MOCHY,
                 AppThemePreset.MOCHY_BLUSH,
@@ -253,7 +280,7 @@ fun ArchiveTuneTheme(
             shapes = expressiveShapes,
         ) {
             YumaTheme(
-                darkTheme = darkTheme,
+                darkTheme = effectiveDarkTheme,
                 themePreset = themePreset,
                 content = content
             )

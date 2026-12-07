@@ -1,10 +1,13 @@
 /*
  * Noctyra Music (2026)
- * Complete Theme & Look System ported from:
+ * Complete Theme & Visual System Presets ported natively from:
  * - Mochy-Music (https://github.com/realidkroo/Mochy-Music):
  *     Theme.kt, FrostedGlass.kt, LookTheme.kt, SkinTheme.kt, MixItTheme.kt, IpodLook.kt
- * - BitChord (https://github.com/kushagrasinghx/BitChord) — GPL-3.0
- * - Melo (https://github.com/aarush-io/melo) — GPL-3.0
+ * - Melo (https://github.com/aarush-io/melo):
+ *     Theme.kt, Type.kt, Shape.kt, MeloLayout.kt, MeloGlass.kt, ArtworkPalette.kt
+ * - ZYX (https://github.com/henrywizzrd/zyx):
+ *     presets.ts, pop.ts, smokeTones.ts, Glass.tsx, Ambient.tsx
+ * - BitChord (https://github.com/kushagrasinghx/BitChord)
  */
 
 package moe.rukamori.archivetune.ui.theme
@@ -15,6 +18,8 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.luminance
 import moe.rukamori.archivetune.constants.AppThemePreset
 
 @Immutable
@@ -30,7 +35,7 @@ data class ThemePresetDescriptor(
 )
 
 /**
- * BitChord Theme Tokens (ported from kushagrasinghx/BitChord Theme.kt)
+ * BitChord Theme Tokens (ported from `kushagrasinghx/BitChord` Theme.kt)
  */
 object BitChordPalette {
     val AccentRed = Color(0xFFFA2D48)
@@ -101,8 +106,8 @@ object BitChordPalette {
     fun yumaColors(darkTheme: Boolean, scheme: ColorScheme): YumaColorScheme =
         if (darkTheme) {
             YumaColorScheme(
-                glassBackground = Color(0xFF1C1C1E).copy(alpha = 0.76f),
-                glassBorder = Color(0xFF38383A).copy(alpha = 0.72f),
+                glassBackground = Color(0xFF1C1C1E).copy(alpha = 0.78f),
+                glassBorder = Color(0xFF38383A).copy(alpha = 0.76f),
                 cardBackgroundOpaque = Color(0xFF141416),
                 textPrimary = Color(0xFFFAFAFA),
                 textSecondary = Color(0xFF8E8E93),
@@ -119,95 +124,118 @@ object BitChordPalette {
 }
 
 /**
- * Melo Theme Tokens (ported from aarush-io/melo MeloColors.kt)
+ * Exact Melo Visual System (`aarush-io/melo` — `in.melo.ui.theme.Theme` + `MELO.md`):
+ * Restraint, monochrome iOS/Nothing-OS surface ladder (`#000000` -> `#0D0D0F` -> `#1C1C1E` -> `#2C2C2E` -> `#3A3A3C`
+ * in dark; `#F7F6F2` -> `#FFFFFF` -> `#F2F2F7` -> `#E5E5EA` in light), `#FAFAFA` / `#111111` monochrome primary,
+ * `#38383A` / `#CBCBC7` `0.5dp` hairlines, paired with `Doto` dot-matrix display headers and tight neo-grotesk body.
  */
 object MeloPalette {
-    val MintAccent = Color(0xFF8FE3BC)
-    val MintAccentDeep = Color(0xFF1E8E63)
-    val MintContainerDark = Color(0xFF153326)
-    val MintContainerLight = Color(0xFFCFF7E3)
-    val ObsidianBackground = Color(0xFF0B0B0C)
-    val ObsidianSurface = Color(0xFF111315)
+    val MonochromeWhite = Color(0xFFFAFAFA)
+    val MonochromeInk = Color(0xFF111111)
+    val MeloBrandMint = Color(0xFF34C77B)
 
     val DarkColorScheme: ColorScheme = darkColorScheme(
-        primary = MintAccent,
-        onPrimary = Color(0xFF062116),
-        primaryContainer = MintContainerDark,
-        onPrimaryContainer = Color(0xFFBDF5DA),
-        secondary = Color(0xFFB4CFC2),
-        onSecondary = Color(0xFF12261D),
-        secondaryContainer = Color(0xFF1F2B26),
-        onSecondaryContainer = Color(0xFFD7EFE3),
-        tertiary = Color(0xFF9AD9E8),
-        onTertiary = Color(0xFF07252C),
-        tertiaryContainer = Color(0xFF173138),
-        onTertiaryContainer = Color(0xFFC9F0FA),
-        background = ObsidianBackground,
-        onBackground = Color(0xFFF3F6F4),
-        surface = ObsidianSurface,
-        onSurface = Color(0xFFF3F6F4),
-        surfaceVariant = Color(0xFF1B2023),
-        onSurfaceVariant = Color(0xFF93A19B),
-        surfaceContainerLowest = Color(0xFF070809),
-        surfaceContainerLow = Color(0xFF121517),
-        surfaceContainer = Color(0xFF181C1F),
-        surfaceContainerHigh = Color(0xFF21272B),
-        surfaceContainerHighest = Color(0xFF2C3439),
-        outline = Color(0xFF3E4A45),
-        outlineVariant = Color(0xFF28312E),
+        primary = MonochromeWhite,
+        onPrimary = MonochromeInk,
+        primaryContainer = Color(0xFF2C2C2E),
+        onPrimaryContainer = MonochromeWhite,
+        secondary = Color(0xFFD1D1D6),
+        onSecondary = MonochromeInk,
+        secondaryContainer = Color(0xFF2C2C2E),
+        onSecondaryContainer = MonochromeWhite,
+        tertiary = MeloBrandMint,
+        onTertiary = Color(0xFF062114),
+        tertiaryContainer = Color(0xFF192B22),
+        onTertiaryContainer = Color(0xFFC8F7DF),
+        background = Color(0xFF000000),
+        onBackground = MonochromeWhite,
+        surface = Color(0xFF0D0D0F),
+        onSurface = MonochromeWhite,
+        surfaceVariant = Color(0xFF1C1C1E),
+        onSurfaceVariant = Color(0xFF9A9AA0),
+        surfaceContainerLowest = Color(0xFF000000),
+        surfaceContainerLow = Color(0xFF141416),
+        surfaceContainer = Color(0xFF1C1C1E),
+        surfaceContainerHigh = Color(0xFF2C2C2E),
+        surfaceContainerHighest = Color(0xFF3A3A3C),
+        outline = Color(0xFF636366),
+        outlineVariant = Color(0xFF2C2C2E),
         scrim = Color(0xFF000000),
-        inverseSurface = Color(0xFFF3F6F4),
-        inverseOnSurface = Color(0xFF111315),
-        inversePrimary = MintAccentDeep,
+        inverseSurface = Color(0xFFE5E5EA),
+        inverseOnSurface = Color(0xFF1C1C1E),
+        inversePrimary = Color(0xFF2C2C2E),
     )
 
     val LightColorScheme: ColorScheme = lightColorScheme(
-        primary = MintAccentDeep,
+        primary = Color(0xFF171717),
         onPrimary = Color(0xFFFFFFFF),
-        primaryContainer = MintContainerLight,
-        onPrimaryContainer = Color(0xFF05291A),
-        secondary = Color(0xFF3B5449),
+        primaryContainer = Color(0xFFE5E5EA),
+        onPrimaryContainer = Color(0xFF171717),
+        secondary = Color(0xFF3A3A3C),
         onSecondary = Color(0xFFFFFFFF),
-        secondaryContainer = Color(0xFFDBEBE3),
-        onSecondaryContainer = Color(0xFF13261E),
-        tertiary = Color(0xFF236473),
+        secondaryContainer = Color(0xFFECEBE7),
+        onSecondaryContainer = Color(0xFF171717),
+        tertiary = Color(0xFF1E8E5A),
         onTertiary = Color(0xFFFFFFFF),
-        tertiaryContainer = Color(0xFFCBEBF4),
-        onTertiaryContainer = Color(0xFF052128),
-        background = Color(0xFFF6F9F7),
-        onBackground = Color(0xFF101412),
-        surface = Color(0xFFEEF3F0),
-        onSurface = Color(0xFF101412),
-        surfaceVariant = Color(0xFFDFE8E3),
-        onSurfaceVariant = Color(0xFF52635B),
+        tertiaryContainer = Color(0xFFD3F5E3),
+        onTertiaryContainer = Color(0xFF062617),
+        background = Color(0xFFF7F6F2),
+        onBackground = Color(0xFF171717),
+        surface = Color(0xFFF7F6F2),
+        onSurface = Color(0xFF171717),
+        surfaceVariant = Color(0xFFECEBE7),
+        onSurfaceVariant = Color(0xFF5C5C58),
         surfaceContainerLowest = Color(0xFFFFFFFF),
-        surfaceContainerLow = Color(0xFFF2F6F4),
-        surfaceContainer = Color(0xFFE9F0EC),
-        surfaceContainerHigh = Color(0xFFE0E9E4),
-        surfaceContainerHighest = Color(0xFFD5E1DB),
-        outline = Color(0xFFB5C5BD),
-        outlineVariant = Color(0xFFD0DDD6),
+        surfaceContainerLow = Color(0xFFF3F2EE),
+        surfaceContainer = Color(0xFFECEBE7),
+        surfaceContainerHigh = Color(0xFFE2E1DC),
+        surfaceContainerHighest = Color(0xFFD5D4CE),
+        outline = Color(0xFF8E8E89),
+        outlineVariant = Color(0xFFCBCBC7),
         scrim = Color(0xFF000000),
+        inverseSurface = Color(0xFF1C1C1E),
+        inverseOnSurface = Color(0xFFF7F6F2),
+        inversePrimary = Color(0xFFECEBE7),
     )
 
     fun yumaColors(darkTheme: Boolean, scheme: ColorScheme): YumaColorScheme =
         if (darkTheme) {
             YumaColorScheme(
-                glassBackground = Color(0xFF181C1F).copy(alpha = 0.78f),
-                glassBorder = MintAccent.copy(alpha = 0.18f),
-                cardBackgroundOpaque = Color(0xFF121517),
-                textPrimary = Color(0xFFF3F6F4),
-                textSecondary = Color(0xFF93A19B),
-                rippleColor = MintAccent.copy(alpha = 0.18f),
-                chipSelectedBackground = MintAccent,
-                chipSelectedContent = Color(0xFF062116),
-                chipUnselectedBackground = Color(0xFF181C1F),
-                chipUnselectedBorder = Color(0xFF28312E),
-                chipUnselectedContent = Color(0xFFD7EFE3),
+                glassBackground = Color(0xFF19191B).copy(alpha = 0.84f),
+                glassBorder = Color(0xFF38383A),
+                cardBackgroundOpaque = Color(0xFF141416),
+                textPrimary = MonochromeWhite,
+                textSecondary = Color(0xFF9A9AA0),
+                rippleColor = Color.White.copy(alpha = 0.14f),
+                chipSelectedBackground = MonochromeWhite,
+                chipSelectedContent = MonochromeInk,
+                chipUnselectedBackground = Color(0xFF19191B),
+                chipUnselectedBorder = Color(0xFF2C2C2E),
+                chipUnselectedContent = Color(0xFFD1D1D6),
             )
         } else {
-            lightYumaColorScheme(scheme)
+            YumaColorScheme(
+                glassBackground = Color(0xFFFFFFFF).copy(alpha = 0.86f),
+                glassBorder = Color(0xFFCBCBC7),
+                cardBackgroundOpaque = Color(0xFFECEBE7),
+                textPrimary = Color(0xFF171717),
+                textSecondary = Color(0xFF5C5C58),
+                rippleColor = Color.Black.copy(alpha = 0.10f),
+                chipSelectedBackground = Color(0xFF171717),
+                chipSelectedContent = Color.White,
+                chipUnselectedBackground = Color(0xFFECEBE7),
+                chipUnselectedBorder = Color(0xFFCBCBC7),
+                chipUnselectedContent = Color(0xFF3A3A3C),
+            )
         }
+
+    /**
+     * Ported from `in.melo.ui.theme.ArtworkPalette.artworkPaletteFrom`:
+     * Restrains high-chroma cover colors into a deep near-black (`10%` tone) or warm near-white (`96%` tone)
+     * wash with guaranteed WCAG-AA readable accents.
+     */
+    fun playerBackdropFromSeed(seed: Color, dark: Boolean): Color =
+        if (dark) lerp(Color(0xFF070709), seed, 0.16f) else lerp(Color(0xFFF7F6F2), seed, 0.10f)
 }
 
 /**
@@ -278,16 +306,16 @@ object NoctyraPalette {
     fun yumaColors(darkTheme: Boolean, scheme: ColorScheme): YumaColorScheme =
         if (darkTheme) {
             YumaColorScheme(
-                glassBackground = Color(0xFF15192B).copy(alpha = 0.76f),
-                glassBorder = AmethystPrimary.copy(alpha = 0.22f),
+                glassBackground = Color(0xFF15192B).copy(alpha = 0.72f),
+                glassBorder = AmethystPrimary.copy(alpha = 0.24f),
                 cardBackgroundOpaque = Color(0xFF0F1220),
                 textPrimary = Color(0xFFF5F3FF),
                 textSecondary = Color(0xFFA5ACC7),
                 rippleColor = AmethystPrimary.copy(alpha = 0.20f),
                 chipSelectedBackground = AmethystPrimary,
                 chipSelectedContent = Color(0xFF12082E),
-                chipUnselectedBackground = Color(0xFF15192B).copy(alpha = 0.85f),
-                chipUnselectedBorder = AmethystPrimary.copy(alpha = 0.16f),
+                chipUnselectedBackground = Color(0xFF15192B).copy(alpha = 0.80f),
+                chipUnselectedBorder = AmethystPrimary.copy(alpha = 0.18f),
                 chipUnselectedContent = Color(0xFFDDD6FE),
             )
         } else {
@@ -297,8 +325,6 @@ object NoctyraPalette {
 
 /**
  * 1. MOCHY GRAPHITE CHROME — Exact default from `realidkroo/Mochy-Music` (`Theme.kt` + `FrostedGlass.kt`)
- * Pure `#000000` background, `#131313` @ `78%` frosted chrome glass, `#E0E0E0` Bone primary,
- * `#8E8E8E` muted, `5%` inner white hairline borders.
  */
 object MochyPalette {
     val PureBlack = Color(0xFF000000)
@@ -332,59 +358,28 @@ object MochyPalette {
         surfaceContainer = Color(0xFF171719),
         surfaceContainerHigh = Color(0xFF202023),
         surfaceContainerHighest = Color(0xFF2B2B2F),
-        outline = Color.White.copy(alpha = 0.14f),
-        outlineVariant = Color.White.copy(alpha = 0.06f),
+        outline = Color.White.copy(alpha = 0.16f),
+        outlineVariant = Color.White.copy(alpha = 0.08f),
         scrim = Color.Black,
     )
 
-    val LightColorScheme: ColorScheme = lightColorScheme(
-        primary = Color(0xFF18181B),
-        onPrimary = Color.White,
-        primaryContainer = Color(0xFFE4E4E7),
-        onPrimaryContainer = Color(0xFF09090B),
-        secondary = Color(0xFF3F3F46),
-        onSecondary = Color.White,
-        secondaryContainer = Color(0xFFECECEF),
-        onSecondaryContainer = Color(0xFF18181B),
-        background = Color(0xFFFAFAFB),
-        onBackground = Color(0xFF0E0E10),
-        surface = Color(0xFFF4F4F6),
-        onSurface = Color(0xFF0E0E10),
-        surfaceVariant = Color(0xFFE4E4E7),
-        onSurfaceVariant = Color(0xFF63636B),
-        surfaceContainerLowest = Color.White,
-        surfaceContainerLow = Color(0xFFF6F6F8),
-        surfaceContainer = Color(0xFFEEEEF1),
-        surfaceContainerHigh = Color(0xFFE4E4E8),
-        surfaceContainerHighest = Color(0xFFD8D8DE),
-        outline = Color(0xFFC4C4CC),
-        outlineVariant = Color(0xFFE0E0E6),
+    fun yumaColors(): YumaColorScheme = YumaColorScheme(
+        glassBackground = FrostedChrome.copy(alpha = 0.78f),
+        glassBorder = Color.White.copy(alpha = 0.10f),
+        cardBackgroundOpaque = FrostedChrome,
+        textPrimary = CrispWhite,
+        textSecondary = MutedGrey,
+        rippleColor = Color.White.copy(alpha = 0.14f),
+        chipSelectedBackground = BoneInk,
+        chipSelectedContent = Color(0xFF0A0A0B),
+        chipUnselectedBackground = FrostedChrome.copy(alpha = 0.82f),
+        chipUnselectedBorder = Color.White.copy(alpha = 0.09f),
+        chipUnselectedContent = Color(0xFFD4D4D8),
     )
-
-    fun yumaColors(darkTheme: Boolean, scheme: ColorScheme): YumaColorScheme =
-        if (darkTheme) {
-            YumaColorScheme(
-                glassBackground = FrostedChrome.copy(alpha = 0.78f),
-                glassBorder = Color.White.copy(alpha = 0.06f),
-                cardBackgroundOpaque = FrostedChrome,
-                textPrimary = CrispWhite,
-                textSecondary = MutedGrey,
-                rippleColor = Color.White.copy(alpha = 0.12f),
-                chipSelectedBackground = BoneInk,
-                chipSelectedContent = Color(0xFF0A0A0B),
-                chipUnselectedBackground = FrostedChrome.copy(alpha = 0.82f),
-                chipUnselectedBorder = Color.White.copy(alpha = 0.06f),
-                chipUnselectedContent = Color(0xFFD4D4D8),
-            )
-        } else {
-            lightYumaColorScheme(scheme)
-        }
 }
 
 /**
  * 2. MOCHY PURE INK OUTLINE — Ported from `LookTheme.pureOutline` (`realidkroo/Mochy-Music`)
- * Zero-wash `#000000` pure black cards & surfaces, crisp high-contrast `#F2F2F2` ink strokes
- * (`glassBorder = 0.68f`), industrial razor contrast.
  */
 object MochyOutlinePalette {
     val InkWhite = Color(0xFFF4F4F6)
@@ -412,70 +407,28 @@ object MochyOutlinePalette {
         surfaceContainer = Color(0xFF080809),
         surfaceContainerHigh = Color(0xFF0E0E10),
         surfaceContainerHighest = Color(0xFF161618),
-        outline = InkWhite.copy(alpha = 0.72f),
-        outlineVariant = InkWhite.copy(alpha = 0.36f),
+        outline = InkWhite.copy(alpha = 0.76f),
+        outlineVariant = InkWhite.copy(alpha = 0.38f),
         scrim = Color.Black,
     )
 
-    val LightColorScheme: ColorScheme = lightColorScheme(
-        primary = Color.Black,
-        onPrimary = Color.White,
-        primaryContainer = Color(0xFFF0F0F2),
-        onPrimaryContainer = Color.Black,
-        secondary = Color(0xFF18181B),
-        onSecondary = Color.White,
-        secondaryContainer = Color.White,
-        onSecondaryContainer = Color.Black,
-        background = Color.White,
-        onBackground = Color.Black,
-        surface = Color.White,
-        onSurface = Color.Black,
-        surfaceVariant = Color(0xFFF8F8FA),
-        onSurfaceVariant = Color(0xFF3F3F46),
-        surfaceContainerLowest = Color.White,
-        surfaceContainerLow = Color.White,
-        surfaceContainer = Color(0xFFFAFAFB),
-        surfaceContainerHigh = Color(0xFFF4F4F5),
-        surfaceContainerHighest = Color(0xFFEAEAEF),
-        outline = Color.Black.copy(alpha = 0.78f),
-        outlineVariant = Color.Black.copy(alpha = 0.32f),
+    fun yumaColors(): YumaColorScheme = YumaColorScheme(
+        glassBackground = Color.Black.copy(alpha = 0.88f),
+        glassBorder = InkWhite.copy(alpha = 0.72f),
+        cardBackgroundOpaque = Color(0xFF030304),
+        textPrimary = InkWhite,
+        textSecondary = InkMuted,
+        rippleColor = InkWhite.copy(alpha = 0.16f),
+        chipSelectedBackground = InkWhite,
+        chipSelectedContent = Color.Black,
+        chipUnselectedBackground = Color.Black,
+        chipUnselectedBorder = InkWhite.copy(alpha = 0.56f),
+        chipUnselectedContent = InkWhite,
     )
-
-    fun yumaColors(darkTheme: Boolean, scheme: ColorScheme): YumaColorScheme =
-        if (darkTheme) {
-            YumaColorScheme(
-                glassBackground = Color.Black.copy(alpha = 0.94f),
-                glassBorder = InkWhite.copy(alpha = 0.65f),
-                cardBackgroundOpaque = Color(0xFF040405),
-                textPrimary = InkWhite,
-                textSecondary = InkMuted,
-                rippleColor = InkWhite.copy(alpha = 0.16f),
-                chipSelectedBackground = InkWhite,
-                chipSelectedContent = Color.Black,
-                chipUnselectedBackground = Color.Black,
-                chipUnselectedBorder = InkWhite.copy(alpha = 0.52f),
-                chipUnselectedContent = InkWhite,
-            )
-        } else {
-            YumaColorScheme(
-                glassBackground = Color.White.copy(alpha = 0.96f),
-                glassBorder = Color.Black.copy(alpha = 0.68f),
-                cardBackgroundOpaque = Color.White,
-                textPrimary = Color.Black,
-                textSecondary = Color(0xFF3F3F46),
-                rippleColor = Color.Black.copy(alpha = 0.12f),
-                chipSelectedBackground = Color.Black,
-                chipSelectedContent = Color.White,
-                chipUnselectedBackground = Color.White,
-                chipUnselectedBorder = Color.Black.copy(alpha = 0.55f),
-                chipUnselectedContent = Color.Black,
-            )
-        }
 }
 
 /**
  * 3. MOCHY TERMINAL TTY0 PHOSPHOR — Ported from `SkinTheme.kt` (`ThemeLyrics.Terminal`, `SquareShapes`)
- * P1 green CRT phosphor (`#5CFF8A`) over deep cathode screen (`#030805`), sharp `0.dp` corners & monospace font.
  */
 object MochyTerminalPalette {
     val PhosphorGreen = Color(0xFF5CFF8A)
@@ -505,14 +458,14 @@ object MochyTerminalPalette {
         surfaceContainer = Color(0xFF0A180F),
         surfaceContainerHigh = Color(0xFF102417),
         surfaceContainerHighest = Color(0xFF16301F),
-        outline = PhosphorGreen.copy(alpha = 0.55f),
-        outlineVariant = PhosphorGreen.copy(alpha = 0.24f),
+        outline = PhosphorGreen.copy(alpha = 0.58f),
+        outlineVariant = PhosphorGreen.copy(alpha = 0.28f),
         scrim = Color.Black,
     )
 
     fun yumaColors(): YumaColorScheme = YumaColorScheme(
-        glassBackground = CathodeSurface.copy(alpha = 0.90f),
-        glassBorder = PhosphorGreen.copy(alpha = 0.48f),
+        glassBackground = CathodeSurface.copy(alpha = 0.86f),
+        glassBorder = PhosphorGreen.copy(alpha = 0.55f),
         cardBackgroundOpaque = CathodeSurface,
         textPrimary = Color(0xFFD9FFE4),
         textSecondary = PhosphorDim,
@@ -520,13 +473,13 @@ object MochyTerminalPalette {
         chipSelectedBackground = PhosphorGreen,
         chipSelectedContent = Color(0xFF021A09),
         chipUnselectedBackground = CathodeSurface,
-        chipUnselectedBorder = PhosphorGreen.copy(alpha = 0.36f),
+        chipUnselectedBorder = PhosphorGreen.copy(alpha = 0.40f),
         chipUnselectedContent = PhosphorGreen,
     )
 }
 
 /**
- * 4. MOCHY TERMINAL TTY1 AMBER CRT — Warm P3 amber phosphor (`#FFB340`) over `#090602` CRT glass.
+ * 4. MOCHY TERMINAL TTY1 AMBER CRT
  */
 object MochyAmberPalette {
     val PhosphorAmber = Color(0xFFFFB340)
@@ -556,14 +509,14 @@ object MochyAmberPalette {
         surfaceContainer = Color(0xFF191005),
         surfaceContainerHigh = Color(0xFF241708),
         surfaceContainerHighest = Color(0xFF301F0B),
-        outline = PhosphorAmber.copy(alpha = 0.55f),
-        outlineVariant = PhosphorAmber.copy(alpha = 0.24f),
+        outline = PhosphorAmber.copy(alpha = 0.58f),
+        outlineVariant = PhosphorAmber.copy(alpha = 0.28f),
         scrim = Color.Black,
     )
 
     fun yumaColors(): YumaColorScheme = YumaColorScheme(
-        glassBackground = AmberSurface.copy(alpha = 0.90f),
-        glassBorder = PhosphorAmber.copy(alpha = 0.48f),
+        glassBackground = AmberSurface.copy(alpha = 0.86f),
+        glassBorder = PhosphorAmber.copy(alpha = 0.55f),
         cardBackgroundOpaque = AmberSurface,
         textPrimary = Color(0xFFFFEDD2),
         textSecondary = AmberDim,
@@ -571,14 +524,13 @@ object MochyAmberPalette {
         chipSelectedBackground = PhosphorAmber,
         chipSelectedContent = Color(0xFF241300),
         chipUnselectedBackground = AmberSurface,
-        chipUnselectedBorder = PhosphorAmber.copy(alpha = 0.36f),
+        chipUnselectedBorder = PhosphorAmber.copy(alpha = 0.40f),
         chipUnselectedContent = PhosphorAmber,
     )
 }
 
 /**
  * 5. MOCHY MIXIT STUDIO — Ported from `MixItTheme.kt` (`realidkroo/Mochy-Music`)
- * Dual-deck DJ booth obsidian (`#08080D`) with Deck-A neon rose (`#FF4D79`) & Deck-B electric cyan (`#4DE8FF`).
  */
 object MochyMixItPalette {
     val DeckRose = Color(0xFFFF4D79)
@@ -608,34 +560,28 @@ object MochyMixItPalette {
         surfaceContainer = Color(0xFF171824),
         surfaceContainerHigh = Color(0xFF202232),
         surfaceContainerHighest = Color(0xFF2B2E42),
-        outline = DeckRose.copy(alpha = 0.34f),
-        outlineVariant = Color.White.copy(alpha = 0.08f),
+        outline = DeckRose.copy(alpha = 0.38f),
+        outlineVariant = Color.White.copy(alpha = 0.10f),
         scrim = Color.Black,
     )
 
-    fun yumaColors(darkTheme: Boolean, scheme: ColorScheme): YumaColorScheme =
-        if (darkTheme) {
-            YumaColorScheme(
-                glassBackground = BoothChrome.copy(alpha = 0.82f),
-                glassBorder = DeckRose.copy(alpha = 0.24f),
-                cardBackgroundOpaque = BoothChrome,
-                textPrimary = Color(0xFFF6F6FA),
-                textSecondary = Color(0xFF9CA0B8),
-                rippleColor = DeckRose.copy(alpha = 0.20f),
-                chipSelectedBackground = DeckRose,
-                chipSelectedContent = Color.White,
-                chipUnselectedBackground = BoothChrome,
-                chipUnselectedBorder = DeckCyan.copy(alpha = 0.22f),
-                chipUnselectedContent = Color(0xFFE2E5F4),
-            )
-        } else {
-            lightYumaColorScheme(scheme)
-        }
+    fun yumaColors(): YumaColorScheme = YumaColorScheme(
+        glassBackground = BoothChrome.copy(alpha = 0.80f),
+        glassBorder = DeckRose.copy(alpha = 0.28f),
+        cardBackgroundOpaque = BoothChrome,
+        textPrimary = Color(0xFFF6F6FA),
+        textSecondary = Color(0xFF9CA0B8),
+        rippleColor = DeckRose.copy(alpha = 0.20f),
+        chipSelectedBackground = DeckRose,
+        chipSelectedContent = Color.White,
+        chipUnselectedBackground = BoothChrome,
+        chipUnselectedBorder = DeckCyan.copy(alpha = 0.26f),
+        chipUnselectedContent = Color(0xFFE2E5F4),
+    )
 }
 
 /**
  * 6. MOCHY CLASSIC CLICKWHEEL (iPod Look) — Ported from `IpodLook.kt` (`realidkroo/Mochy-Music`)
- * Anodized aluminum / graphite chassis + signature classic LCD backlight blue (`#3A82F7`).
  */
 object MochyIpodPalette {
     val LcdBlue = Color(0xFF3A82F7)
@@ -668,45 +614,23 @@ object MochyIpodPalette {
         outlineVariant = Color(0xFF29313D),
     )
 
-    val LightColorScheme: ColorScheme = lightColorScheme(
-        primary = Color(0xFF2563EB),
-        onPrimary = Color.White,
-        primaryContainer = Color(0xFFDBEAFE),
-        onPrimaryContainer = Color(0xFF0B2559),
-        secondary = Color(0xFF475569),
-        onSecondary = Color.White,
-        secondaryContainer = Color(0xFFE2E8F0),
-        onSecondaryContainer = Color(0xFF0F172A),
-        background = Color(0xFFE9EDF2),
-        onBackground = Color(0xFF0F172A),
-        surface = Color(0xFFF3F6F9),
-        onSurface = Color(0xFF0F172A),
-        surfaceVariant = Color(0xFFDCE3EC),
-        onSurfaceVariant = Color(0xFF475569),
+    fun yumaColors(): YumaColorScheme = YumaColorScheme(
+        glassBackground = ClickWheelDark.copy(alpha = 0.82f),
+        glassBorder = LcdBlue.copy(alpha = 0.26f),
+        cardBackgroundOpaque = ClickWheelDark,
+        textPrimary = Color(0xFFF1F5F9),
+        textSecondary = Color(0xFF94A3B8),
+        rippleColor = LcdBlue.copy(alpha = 0.20f),
+        chipSelectedBackground = LcdBlue,
+        chipSelectedContent = Color.White,
+        chipUnselectedBackground = ClickWheelDark,
+        chipUnselectedBorder = Color.White.copy(alpha = 0.12f),
+        chipUnselectedContent = Color(0xFFE2E8F0),
     )
-
-    fun yumaColors(darkTheme: Boolean, scheme: ColorScheme): YumaColorScheme =
-        if (darkTheme) {
-            YumaColorScheme(
-                glassBackground = ClickWheelDark.copy(alpha = 0.84f),
-                glassBorder = Color.White.copy(alpha = 0.12f),
-                cardBackgroundOpaque = ClickWheelDark,
-                textPrimary = Color(0xFFF1F5F9),
-                textSecondary = Color(0xFF94A3B8),
-                rippleColor = LcdBlue.copy(alpha = 0.20f),
-                chipSelectedBackground = LcdBlue,
-                chipSelectedContent = Color.White,
-                chipUnselectedBackground = ClickWheelDark,
-                chipUnselectedBorder = Color.White.copy(alpha = 0.10f),
-                chipUnselectedContent = Color(0xFFE2E8F0),
-            )
-        } else {
-            lightYumaColorScheme(scheme)
-        }
 }
 
 /**
- * 7. MOCHY SAKURA BLUSH — Frosted `#131313` chrome glass + soft pastel sakura mochi-blush (`#F4B8E4`).
+ * 7. MOCHY SAKURA BLUSH
  */
 object MochyBlushPalette {
     val MochiChrome = Color(0xFF131313)
@@ -735,32 +659,27 @@ object MochyBlushPalette {
         surfaceContainer = Color(0xFF19191B),
         surfaceContainerHigh = Color(0xFF232326),
         surfaceContainerHighest = Color(0xFF2E2E32),
-        outline = MochiBlush.copy(alpha = 0.24f),
-        outlineVariant = Color.White.copy(alpha = 0.07f),
+        outline = MochiBlush.copy(alpha = 0.28f),
+        outlineVariant = Color.White.copy(alpha = 0.08f),
     )
 
-    fun yumaColors(darkTheme: Boolean, scheme: ColorScheme): YumaColorScheme =
-        if (darkTheme) {
-            YumaColorScheme(
-                glassBackground = MochiChrome.copy(alpha = 0.78f),
-                glassBorder = MochiBlush.copy(alpha = 0.18f),
-                cardBackgroundOpaque = MochiChrome,
-                textPrimary = MochiInk,
-                textSecondary = Color(0xFFA19CA2),
-                rippleColor = MochiBlush.copy(alpha = 0.18f),
-                chipSelectedBackground = MochiBlush,
-                chipSelectedContent = Color(0xFF261021),
-                chipUnselectedBackground = MochiChrome.copy(alpha = 0.80f),
-                chipUnselectedBorder = Color.White.copy(alpha = 0.07f),
-                chipUnselectedContent = MochiInk,
-            )
-        } else {
-            lightYumaColorScheme(scheme)
-        }
+    fun yumaColors(): YumaColorScheme = YumaColorScheme(
+        glassBackground = MochiChrome.copy(alpha = 0.78f),
+        glassBorder = MochiBlush.copy(alpha = 0.22f),
+        cardBackgroundOpaque = MochiChrome,
+        textPrimary = MochiInk,
+        textSecondary = Color(0xFFA19CA2),
+        rippleColor = MochiBlush.copy(alpha = 0.18f),
+        chipSelectedBackground = MochiBlush,
+        chipSelectedContent = Color(0xFF261021),
+        chipUnselectedBackground = MochiChrome.copy(alpha = 0.80f),
+        chipUnselectedBorder = MochiBlush.copy(alpha = 0.14f),
+        chipUnselectedContent = MochiInk,
+    )
 }
 
 /**
- * 8. MOCHY WARM BONE PAPER — Editorial parchment bone ink (`#F3EDE2`) over warm espresso charcoal (`#0A0908`).
+ * 8. MOCHY WARM BONE PAPER
  */
 object MochyPaperPalette {
     val BonePrimary = Color(0xFFF3EDE2)
@@ -791,7 +710,7 @@ object MochyPaperPalette {
         surfaceContainerHigh = Color(0xFF24201C),
         surfaceContainerHighest = Color(0xFF2F2A25),
         outline = BonePrimary.copy(alpha = 0.22f),
-        outlineVariant = BonePrimary.copy(alpha = 0.09f),
+        outlineVariant = BonePrimary.copy(alpha = 0.10f),
     )
 
     val LightColorScheme: ColorScheme = lightColorScheme(
@@ -809,13 +728,20 @@ object MochyPaperPalette {
         onSurface = Color(0xFF1C1917),
         surfaceVariant = Color(0xFFE6DFD3),
         onSurfaceVariant = Color(0xFF57534E),
+        surfaceContainerLowest = Color(0xFFFAF7F2),
+        surfaceContainerLow = Color(0xFFF2ECE1),
+        surfaceContainer = Color(0xFFECE5D8),
+        surfaceContainerHigh = Color(0xFFE4DCCD),
+        surfaceContainerHighest = Color(0xFFD9D0BF),
+        outline = Color(0xFFA8A29E),
+        outlineVariant = Color(0xFFD6CFC2),
     )
 
     fun yumaColors(darkTheme: Boolean, scheme: ColorScheme): YumaColorScheme =
         if (darkTheme) {
             YumaColorScheme(
-                glassBackground = CharcoalCard.copy(alpha = 0.82f),
-                glassBorder = BonePrimary.copy(alpha = 0.14f),
+                glassBackground = CharcoalCard.copy(alpha = 0.80f),
+                glassBorder = BonePrimary.copy(alpha = 0.16f),
                 cardBackgroundOpaque = CharcoalCard,
                 textPrimary = BonePrimary,
                 textSecondary = WarmMuted,
@@ -823,17 +749,406 @@ object MochyPaperPalette {
                 chipSelectedBackground = BonePrimary,
                 chipSelectedContent = Color(0xFF1A1612),
                 chipUnselectedBackground = CharcoalCard,
-                chipUnselectedBorder = BonePrimary.copy(alpha = 0.12f),
+                chipUnselectedBorder = BonePrimary.copy(alpha = 0.14f),
                 chipUnselectedContent = BonePrimary,
             )
         } else {
-            lightYumaColorScheme(scheme)
+            YumaColorScheme(
+                glassBackground = Color(0xFFFAF7F2).copy(alpha = 0.84f),
+                glassBorder = Color(0xFF292524).copy(alpha = 0.14f),
+                cardBackgroundOpaque = Color(0xFFECE5D8),
+                textPrimary = Color(0xFF1C1917),
+                textSecondary = Color(0xFF57534E),
+                rippleColor = Color(0xFF292524).copy(alpha = 0.10f),
+                chipSelectedBackground = Color(0xFF292524),
+                chipSelectedContent = Color(0xFFFAF7F2),
+                chipUnselectedBackground = Color(0xFFECE5D8),
+                chipUnselectedBorder = Color(0xFF292524).copy(alpha = 0.14f),
+                chipUnselectedContent = Color(0xFF292524),
+            )
+        }
+}
+
+/**
+ * ZYX Theme System — Ported 1:1 from `henrywizzrd/zyx` (`src/theme/presets.ts`, `pop.ts`, `smokeTones.ts`)
+ * Includes translucent Liquid Glass (`58%-65%` alpha so ZYX's live moving background shines through every card!)
+ * AND ZYX's signature Neo-Brutalist `Pop` comic look (`2.5dp` ink outline + `4dp` hard offset shadow).
+ */
+object ZyxPalettes {
+    // 1. ZYX AURORA (`presets.ts` `aurora`: `#04101A`, `#0D1D2A`, `#5CF2B0`, `rgba(13,29,42,0.62)`)
+    val AuroraDarkScheme: ColorScheme = darkColorScheme(
+        primary = Color(0xFF5CF2B0),
+        onPrimary = Color(0xFF03140D),
+        primaryContainer = Color(0xFF0E3828),
+        onPrimaryContainer = Color(0xFFD5FFF0),
+        secondary = Color(0xFF2BD9E8),
+        onSecondary = Color(0xFF021E24),
+        secondaryContainer = Color(0xFF0F2C38),
+        onSecondaryContainer = Color(0xFFD4F8FF),
+        tertiary = Color(0xFF9B6CFF),
+        onTertiary = Color(0xFF1B093B),
+        background = Color(0xFF04101A),
+        onBackground = Color(0xFFE8FBF3),
+        surface = Color(0xFF091824),
+        onSurface = Color(0xFFE8FBF3),
+        surfaceVariant = Color(0xFF0D1D2A),
+        onSurfaceVariant = Color(0xFF8DB3A8),
+        surfaceContainerLowest = Color(0xFF020910),
+        surfaceContainerLow = Color(0xFF0A1924),
+        surfaceContainer = Color(0xFF0D1D2A),
+        surfaceContainerHigh = Color(0xFF142938),
+        surfaceContainerHighest = Color(0xFF1C3648),
+        outline = Color(0xFFA0FFDC).copy(alpha = 0.24f),
+        outlineVariant = Color(0xFFA0FFDC).copy(alpha = 0.14f),
+        scrim = Color.Black,
+    )
+
+    fun auroraYumaColors(): YumaColorScheme = YumaColorScheme(
+        glassBackground = Color(0xFF0D1D2A).copy(alpha = 0.58f),
+        glassBorder = Color(0xFFA0FFDC).copy(alpha = 0.24f),
+        cardBackgroundOpaque = Color(0xFF0D1D2A),
+        textPrimary = Color(0xFFE8FBF3),
+        textSecondary = Color(0xFF8DB3A8),
+        rippleColor = Color(0xFF5CF2B0).copy(alpha = 0.20f),
+        chipSelectedBackground = Color(0xFF5CF2B0),
+        chipSelectedContent = Color(0xFF03140D),
+        chipUnselectedBackground = Color(0xFF0D1D2A).copy(alpha = 0.62f),
+        chipUnselectedBorder = Color(0xFFA0FFDC).copy(alpha = 0.18f),
+        chipUnselectedContent = Color(0xFFE8FBF3),
+    )
+
+    // 2. ZYX METEOR SHOWER (`presets.ts` `meteor`: `#070B1A`, `#141B36`, `#9DB4FF`, `rgba(20,27,54,0.62)`)
+    val MeteorDarkScheme: ColorScheme = darkColorScheme(
+        primary = Color(0xFF9DB4FF),
+        onPrimary = Color(0xFF0A0F24),
+        primaryContainer = Color(0xFF1E2952),
+        onPrimaryContainer = Color(0xFFE8EDFF),
+        secondary = Color(0xFFBDD0FF),
+        onSecondary = Color(0xFF0E1633),
+        secondaryContainer = Color(0xFF1A2346),
+        onSecondaryContainer = Color(0xFFEEF1FF),
+        tertiary = Color(0xFFC49BFF),
+        onTertiary = Color(0xFF210E3D),
+        background = Color(0xFF070B1A),
+        onBackground = Color(0xFFEEF1FF),
+        surface = Color(0xFF0D132B),
+        onSurface = Color(0xFFEEF1FF),
+        surfaceVariant = Color(0xFF141B36),
+        onSurfaceVariant = Color(0xFF9CA7CC),
+        surfaceContainerLowest = Color(0xFF040712),
+        surfaceContainerLow = Color(0xFF0F152E),
+        surfaceContainer = Color(0xFF141B36),
+        surfaceContainerHigh = Color(0xFF1C2547),
+        surfaceContainerHighest = Color(0xFF25305B),
+        outline = Color(0xFFC8D2FF).copy(alpha = 0.24f),
+        outlineVariant = Color(0xFFC8D2FF).copy(alpha = 0.14f),
+        scrim = Color.Black,
+    )
+
+    fun meteorYumaColors(): YumaColorScheme = YumaColorScheme(
+        glassBackground = Color(0xFF141B36).copy(alpha = 0.58f),
+        glassBorder = Color(0xFFC8D2FF).copy(alpha = 0.24f),
+        cardBackgroundOpaque = Color(0xFF141B36),
+        textPrimary = Color(0xFFEEF1FF),
+        textSecondary = Color(0xFF9CA7CC),
+        rippleColor = Color(0xFF9DB4FF).copy(alpha = 0.20f),
+        chipSelectedBackground = Color(0xFF9DB4FF),
+        chipSelectedContent = Color(0xFF0A0F24),
+        chipUnselectedBackground = Color(0xFF141B36).copy(alpha = 0.62f),
+        chipUnselectedBorder = Color(0xFFC8D2FF).copy(alpha = 0.18f),
+        chipUnselectedContent = Color(0xFFEEF1FF),
+    )
+
+    // 3. ZYX FLOWING SMOKE (`presets.ts` `smoke` + `smokeTones.ts`: `#120905`, `#2C160B`, `#E8A862`)
+    val SmokeDarkScheme: ColorScheme = darkColorScheme(
+        primary = Color(0xFFE8A862),
+        onPrimary = Color(0xFF1A0E06),
+        primaryContainer = Color(0xFF422310),
+        onPrimaryContainer = Color(0xFFFFE9CF),
+        secondary = Color(0xFFD9B38C),
+        onSecondary = Color(0xFF241409),
+        secondaryContainer = Color(0xFF331B0E),
+        onSecondaryContainer = Color(0xFFFBF4EC),
+        tertiary = Color(0xFFFF8099),
+        onTertiary = Color(0xFF2B0710),
+        background = Color(0xFF120905),
+        onBackground = Color(0xFFFBF4EC),
+        surface = Color(0xFF1C0E08),
+        onSurface = Color(0xFFFBF4EC),
+        surfaceVariant = Color(0xFF2C160B),
+        onSurfaceVariant = Color(0xFFC9B5A4),
+        surfaceContainerLowest = Color(0xFF0B0503),
+        surfaceContainerLow = Color(0xFF221109),
+        surfaceContainer = Color(0xFF2C160B),
+        surfaceContainerHigh = Color(0xFF3A1E10),
+        surfaceContainerHighest = Color(0xFF4A2816),
+        outline = Color(0xFFFFF0E1).copy(alpha = 0.22f),
+        outlineVariant = Color(0xFFFFF0E1).copy(alpha = 0.13f),
+        scrim = Color.Black,
+    )
+
+    fun smokeYumaColors(): YumaColorScheme = YumaColorScheme(
+        glassBackground = Color(0xFF2C160B).copy(alpha = 0.56f),
+        glassBorder = Color(0xFFFFF0E1).copy(alpha = 0.22f),
+        cardBackgroundOpaque = Color(0xFF2C160B),
+        textPrimary = Color(0xFFFBF4EC),
+        textSecondary = Color(0xFFC9B5A4),
+        rippleColor = Color(0xFFE8A862).copy(alpha = 0.20f),
+        chipSelectedBackground = Color(0xFFE8A862),
+        chipSelectedContent = Color(0xFF1A0E06),
+        chipUnselectedBackground = Color(0xFF2C160B).copy(alpha = 0.60f),
+        chipUnselectedBorder = Color(0xFFFFF0E1).copy(alpha = 0.16f),
+        chipUnselectedContent = Color(0xFFFBF4EC),
+    )
+
+    // 4. ZYX SAKURA PETALS (`presets.ts` `sakura`: `#FCEFF3`, `#F8DCE5`, `#B83A62`, `#5A2A3C`)
+    val SakuraLightScheme: ColorScheme = lightColorScheme(
+        primary = Color(0xFFB83A62),
+        onPrimary = Color.White,
+        primaryContainer = Color(0xFFFAD1DF),
+        onPrimaryContainer = Color(0xFF421223),
+        secondary = Color(0xFF8C3B58),
+        onSecondary = Color.White,
+        secondaryContainer = Color(0xFFF8DCE5),
+        onSecondaryContainer = Color(0xFF5A2A3C),
+        tertiary = Color(0xFFD95B86),
+        onTertiary = Color.White,
+        background = Color(0xFFFCEFF3),
+        onBackground = Color(0xFF5A2A3C),
+        surface = Color(0xFFFBE6ED),
+        onSurface = Color(0xFF5A2A3C),
+        surfaceVariant = Color(0xFFF8DCE5),
+        onSurfaceVariant = Color(0xFF7A4860),
+        surfaceContainerLowest = Color(0xFFFFFFFF),
+        surfaceContainerLow = Color(0xFFFCEAF0),
+        surfaceContainer = Color(0xFFF8DCE5),
+        surfaceContainerHigh = Color(0xFFF3CFDB),
+        surfaceContainerHighest = Color(0xFFECBFD0),
+        outline = Color(0xFF5A2A3C).copy(alpha = 0.24f),
+        outlineVariant = Color(0xFF5A2A3C).copy(alpha = 0.14f),
+        scrim = Color.Black,
+    )
+
+    fun sakuraYumaColors(): YumaColorScheme = YumaColorScheme(
+        glassBackground = Color(0xFFFCECF1).copy(alpha = 0.68f),
+        glassBorder = Color(0xFFB83A62).copy(alpha = 0.22f),
+        cardBackgroundOpaque = Color(0xFFF8DCE5),
+        textPrimary = Color(0xFF5A2A3C),
+        textSecondary = Color(0xFF7A4860),
+        rippleColor = Color(0xFFB83A62).copy(alpha = 0.16f),
+        chipSelectedBackground = Color(0xFFB83A62),
+        chipSelectedContent = Color.White,
+        chipUnselectedBackground = Color(0xFFFCECF1).copy(alpha = 0.72f),
+        chipUnselectedBorder = Color(0xFF5A2A3C).copy(alpha = 0.16f),
+        chipUnselectedContent = Color(0xFF5A2A3C),
+    )
+
+    // 5. ZYX FOREST CANOPY (`presets.ts` `green`: `#1E321E`, `#284228`, `#7ACD57`, `#EAF6E6`)
+    val ForestDarkScheme: ColorScheme = darkColorScheme(
+        primary = Color(0xFF7ACD57),
+        onPrimary = Color(0xFF0D1F0B),
+        primaryContainer = Color(0xFF284A24),
+        onPrimaryContainer = Color(0xFFE3FBD8),
+        secondary = Color(0xFFA6E089),
+        onSecondary = Color(0xFF10240D),
+        secondaryContainer = Color(0xFF253E25),
+        onSecondaryContainer = Color(0xFFEAF6E6),
+        tertiary = Color(0xFF5CF2B0),
+        onTertiary = Color(0xFF042416),
+        background = Color(0xFF152615),
+        onBackground = Color(0xFFEAF6E6),
+        surface = Color(0xFF1E321E),
+        onSurface = Color(0xFFEAF6E6),
+        surfaceVariant = Color(0xFF284228),
+        onSurfaceVariant = Color(0xFFA6C4A0),
+        surfaceContainerLowest = Color(0xFF0F1B0F),
+        surfaceContainerLow = Color(0xFF1E321E),
+        surfaceContainer = Color(0xFF284228),
+        surfaceContainerHigh = Color(0xFF314F31),
+        surfaceContainerHighest = Color(0xFF3B5E3B),
+        outline = Color(0xFFC8F0BE).copy(alpha = 0.24f),
+        outlineVariant = Color(0xFFC8F0BE).copy(alpha = 0.14f),
+        scrim = Color.Black,
+    )
+
+    fun forestYumaColors(): YumaColorScheme = YumaColorScheme(
+        glassBackground = Color(0xFF284228).copy(alpha = 0.58f),
+        glassBorder = Color(0xFFC8F0BE).copy(alpha = 0.24f),
+        cardBackgroundOpaque = Color(0xFF284228),
+        textPrimary = Color(0xFFEAF6E6),
+        textSecondary = Color(0xFFA6C4A0),
+        rippleColor = Color(0xFF7ACD57).copy(alpha = 0.20f),
+        chipSelectedBackground = Color(0xFF7ACD57),
+        chipSelectedContent = Color(0xFF0D1F0B),
+        chipUnselectedBackground = Color(0xFF284228).copy(alpha = 0.62f),
+        chipUnselectedBorder = Color(0xFFC8F0BE).copy(alpha = 0.18f),
+        chipUnselectedContent = Color(0xFFEAF6E6),
+    )
+
+    // 6. ZYX NEO-POP STUDIO (`src/theme/pop.ts`: `night` `#161618` / `paper` `#FBFAF5`, `#D4F25A` Acid Lime,
+    //    `2.5dp` ink outline + `4dp` hard offset shadow!)
+    val PopDarkScheme: ColorScheme = darkColorScheme(
+        primary = Color(0xFFD4F25A),
+        onPrimary = Color(0xFF111111),
+        primaryContainer = Color(0xFF343B16),
+        onPrimaryContainer = Color(0xFFF4FCE0),
+        secondary = Color(0xFFA98BF5),
+        onSecondary = Color(0xFF111111),
+        secondaryContainer = Color(0xFF2C2442),
+        onSecondaryContainer = Color(0xFFF4F0FF),
+        tertiary = Color(0xFFFF9BD0),
+        onTertiary = Color(0xFF111111),
+        background = Color(0xFF161618),
+        onBackground = Color(0xFFF4F4F0),
+        surface = Color(0xFF222226),
+        onSurface = Color(0xFFF4F4F0),
+        surfaceVariant = Color(0xFF2A2A30),
+        onSurfaceVariant = Color(0xFFA4A4A0),
+        surfaceContainerLowest = Color(0xFF111113),
+        surfaceContainerLow = Color(0xFF1C1C20),
+        surfaceContainer = Color(0xFF222226),
+        surfaceContainerHigh = Color(0xFF2B2B30),
+        surfaceContainerHighest = Color(0xFF35353C),
+        outline = Color(0xFFF4F4F0),
+        outlineVariant = Color(0xFFF4F4F0).copy(alpha = 0.45f),
+        scrim = Color.Black,
+    )
+
+    val PopLightScheme: ColorScheme = lightColorScheme(
+        primary = Color(0xFF4D6600),
+        onPrimary = Color(0xFFFFFFFF),
+        primaryContainer = Color(0xFFD4F25A),
+        onPrimaryContainer = Color(0xFF111111),
+        secondary = Color(0xFFA98BF5),
+        onSecondary = Color(0xFF111111),
+        secondaryContainer = Color(0xFFEAE2FF),
+        onSecondaryContainer = Color(0xFF111111),
+        tertiary = Color(0xFFFF7A59),
+        onTertiary = Color(0xFF111111),
+        background = Color(0xFFFBFAF5),
+        onBackground = Color(0xFF111111),
+        surface = Color(0xFFFFFFFF),
+        onSurface = Color(0xFF111111),
+        surfaceVariant = Color(0xFFF2EFE4),
+        onSurfaceVariant = Color(0xFF5A5A5A),
+        surfaceContainerLowest = Color(0xFFFFFFFF),
+        surfaceContainerLow = Color(0xFFFFFFFF),
+        surfaceContainer = Color(0xFFFFFFFF),
+        surfaceContainerHigh = Color(0xFFF4F1E6),
+        surfaceContainerHighest = Color(0xFFE8E4D5),
+        outline = Color(0xFF111111),
+        outlineVariant = Color(0xFF111111),
+        scrim = Color.Black,
+    )
+
+    fun popYumaColors(darkTheme: Boolean): YumaColorScheme =
+        if (darkTheme) {
+            YumaColorScheme(
+                glassBackground = Color(0xFF222226),
+                glassBorder = Color(0xFFF4F4F0),
+                cardBackgroundOpaque = Color(0xFF222226),
+                textPrimary = Color(0xFFF4F4F0),
+                textSecondary = Color(0xFFA4A4A0),
+                rippleColor = Color(0xFFD4F25A).copy(alpha = 0.24f),
+                chipSelectedBackground = Color(0xFFD4F25A),
+                chipSelectedContent = Color(0xFF111111),
+                chipUnselectedBackground = Color(0xFF222226),
+                chipUnselectedBorder = Color(0xFFF4F4F0),
+                chipUnselectedContent = Color(0xFFF4F4F0),
+            )
+        } else {
+            YumaColorScheme(
+                glassBackground = Color(0xFFFFFFFF),
+                glassBorder = Color(0xFF111111),
+                cardBackgroundOpaque = Color(0xFFFFFFFF),
+                textPrimary = Color(0xFF111111),
+                textSecondary = Color(0xFF5A5A5A),
+                rippleColor = Color(0xFFD4F25A).copy(alpha = 0.32f),
+                chipSelectedBackground = Color(0xFFD4F25A),
+                chipSelectedContent = Color(0xFF111111),
+                chipUnselectedBackground = Color(0xFFFFFFFF),
+                chipUnselectedBorder = Color(0xFF111111),
+                chipUnselectedContent = Color(0xFF111111),
+            )
         }
 }
 
 val LocalAppThemePreset = staticCompositionLocalOf { AppThemePreset.NOCTYRA }
 
 val AllThemePresetDescriptors: List<ThemePresetDescriptor> = listOf(
+    // --- ZYX COMPLETE THEMES (Live Moving Background + Liquid Glass / Neo-Pop) ---
+    ThemePresetDescriptor(
+        preset = AppThemePreset.ZYX_AURORA,
+        title = "ZYX Polar Aurora",
+        familyBadge = "ZYX LIVE",
+        subtitle = "3-band aurora ribbons + twinkling stars & translucent emerald glass",
+        backgroundSwatch = Color(0xFF04101A),
+        surfaceSwatch = Color(0xFF0D1D2A),
+        accentSwatch = Color(0xFF5CF2B0),
+        secondarySwatch = Color(0xFF2BD9E8),
+    ),
+    ThemePresetDescriptor(
+        preset = AppThemePreset.ZYX_METEOR,
+        title = "ZYX Meteor Shower",
+        familyBadge = "ZYX LIVE",
+        subtitle = "Cross-sparkle starfield + shooting meteors & indigo liquid glass",
+        backgroundSwatch = Color(0xFF070B1A),
+        surfaceSwatch = Color(0xFF141B36),
+        accentSwatch = Color(0xFF9DB4FF),
+        secondarySwatch = Color(0xFFC49BFF),
+    ),
+    ThemePresetDescriptor(
+        preset = AppThemePreset.ZYX_SMOKE,
+        title = "ZYX Velvet Smoke",
+        familyBadge = "ZYX LIVE",
+        subtitle = "Swirling espresso-amber smoke sky & warm translucent glass",
+        backgroundSwatch = Color(0xFF120905),
+        surfaceSwatch = Color(0xFF2C160B),
+        accentSwatch = Color(0xFFE8A862),
+        secondarySwatch = Color(0xFFFF8099),
+    ),
+    ThemePresetDescriptor(
+        preset = AppThemePreset.ZYX_SAKURA,
+        title = "ZYX Sakura Drift",
+        familyBadge = "ZYX LIVE",
+        subtitle = "Drifting cherry blossom petals on frosted petal-pink glass",
+        backgroundSwatch = Color(0xFFFCEFF3),
+        surfaceSwatch = Color(0xFFF8DCE5),
+        accentSwatch = Color(0xFFB83A62),
+        secondarySwatch = Color(0xFFD95B86),
+    ),
+    ThemePresetDescriptor(
+        preset = AppThemePreset.ZYX_FOREST,
+        title = "ZYX Canopy Leaves",
+        familyBadge = "ZYX LIVE",
+        subtitle = "Deep woodland glass (#1E321E) with drifting leaves & #7ACD57 accent",
+        backgroundSwatch = Color(0xFF152615),
+        surfaceSwatch = Color(0xFF284228),
+        accentSwatch = Color(0xFF7ACD57),
+        secondarySwatch = Color(0xFF5CF2B0),
+    ),
+    ThemePresetDescriptor(
+        preset = AppThemePreset.ZYX_POP,
+        title = "ZYX Neo-Pop Studio",
+        familyBadge = "ZYX POP",
+        subtitle = "Bold Archivo type, 2.5dp ink outlines & 4dp hard offset comic shadows",
+        backgroundSwatch = Color(0xFF161618),
+        surfaceSwatch = Color(0xFF222226),
+        accentSwatch = Color(0xFFD4F25A),
+        secondarySwatch = Color(0xFFA98BF5),
+    ),
+    // --- MELO COMPLETE VISUAL SYSTEM ---
+    ThemePresetDescriptor(
+        preset = AppThemePreset.MELO,
+        title = "Melo Monochrome",
+        familyBadge = "MELO",
+        subtitle = "Doto dot-matrix headers, tight neo-grotesk type & iOS/Nothing monochrome",
+        backgroundSwatch = Color(0xFF000000),
+        surfaceSwatch = Color(0xFF1C1C1E),
+        accentSwatch = Color(0xFFFAFAFA),
+        secondarySwatch = Color(0xFF34C77B),
+    ),
+    // --- MOCHY COMPLETE SKINS ---
     ThemePresetDescriptor(
         preset = AppThemePreset.MOCHY,
         title = "Mochy Graphite",
@@ -858,7 +1173,7 @@ val AllThemePresetDescriptors: List<ThemePresetDescriptor> = listOf(
         preset = AppThemePreset.MOCHY_TERMINAL,
         title = "Mochy Terminal TTY0",
         familyBadge = "MOCHY",
-        subtitle = "P1 green CRT phosphor (#5CFF8A), 0dp square corners & monospace",
+        subtitle = "P1 green CRT phosphor (#5CFF8A), 0dp square corners & Space Mono",
         backgroundSwatch = Color(0xFF030805),
         surfaceSwatch = Color(0xFF07110B),
         accentSwatch = Color(0xFF5CFF8A),
@@ -868,7 +1183,7 @@ val AllThemePresetDescriptors: List<ThemePresetDescriptor> = listOf(
         preset = AppThemePreset.MOCHY_AMBER,
         title = "Mochy Amber CRT",
         familyBadge = "MOCHY",
-        subtitle = "Warm P3 amber phosphor (#FFB340), 0dp square corners & monospace",
+        subtitle = "Warm P3 amber phosphor (#FFB340), 0dp square corners & Space Mono",
         backgroundSwatch = Color(0xFF090602),
         surfaceSwatch = Color(0xFF130C04),
         accentSwatch = Color(0xFFFFB340),
@@ -908,12 +1223,13 @@ val AllThemePresetDescriptors: List<ThemePresetDescriptor> = listOf(
         preset = AppThemePreset.MOCHY_PAPER,
         title = "Mochy Warm Bone",
         familyBadge = "MOCHY",
-        subtitle = "Warm parchment bone ink (#F3EDE2) on espresso charcoal",
+        subtitle = "Editorial parchment bone (#F3EDE2) & espresso charcoal",
         backgroundSwatch = Color(0xFF0A0908),
         surfaceSwatch = Color(0xFF151311),
         accentSwatch = Color(0xFFF3EDE2),
         secondarySwatch = Color(0xFFE5B887),
     ),
+    // --- NOCTYRA / BITCHORD / DYNAMIC ---
     ThemePresetDescriptor(
         preset = AppThemePreset.NOCTYRA,
         title = "Noctyra Amethyst",
@@ -935,16 +1251,6 @@ val AllThemePresetDescriptors: List<ThemePresetDescriptor> = listOf(
         secondarySwatch = Color(0xFFFF6482),
     ),
     ThemePresetDescriptor(
-        preset = AppThemePreset.MELO,
-        title = "Melo Mint Glass",
-        familyBadge = "MELO",
-        subtitle = "Cool obsidian glass (#0B0B0C) with #8FE3BC luminous emerald-mint",
-        backgroundSwatch = Color(0xFF0B0B0C),
-        surfaceSwatch = Color(0xFF181C1F),
-        accentSwatch = Color(0xFF8FE3BC),
-        secondarySwatch = Color(0xFF9AD9E8),
-    ),
-    ThemePresetDescriptor(
         preset = AppThemePreset.DYNAMIC,
         title = "Dynamic You",
         familyBadge = "M3",
@@ -962,36 +1268,56 @@ fun AppThemePreset.descriptor(): ThemePresetDescriptor =
 fun resolvePresetColorScheme(
     preset: AppThemePreset,
     darkTheme: Boolean,
-): ColorScheme? = when (preset) {
-    AppThemePreset.NOCTYRA -> if (darkTheme) NoctyraPalette.DarkColorScheme else NoctyraPalette.LightColorScheme
-    AppThemePreset.MOCHY -> if (darkTheme) MochyPalette.DarkColorScheme else MochyPalette.LightColorScheme
-    AppThemePreset.MOCHY_OUTLINE -> if (darkTheme) MochyOutlinePalette.DarkColorScheme else MochyOutlinePalette.LightColorScheme
-    AppThemePreset.MOCHY_TERMINAL -> MochyTerminalPalette.DarkColorScheme
-    AppThemePreset.MOCHY_AMBER -> MochyAmberPalette.DarkColorScheme
-    AppThemePreset.MOCHY_MIXIT -> if (darkTheme) MochyMixItPalette.DarkColorScheme else MochyPalette.LightColorScheme
-    AppThemePreset.MOCHY_IPOD -> if (darkTheme) MochyIpodPalette.DarkColorScheme else MochyIpodPalette.LightColorScheme
-    AppThemePreset.MOCHY_BLUSH -> if (darkTheme) MochyBlushPalette.DarkColorScheme else MochyPalette.LightColorScheme
-    AppThemePreset.MOCHY_PAPER -> if (darkTheme) MochyPaperPalette.DarkColorScheme else MochyPaperPalette.LightColorScheme
-    AppThemePreset.BITCHORD -> if (darkTheme) BitChordPalette.DarkColorScheme else BitChordPalette.LightColorScheme
-    AppThemePreset.MELO -> if (darkTheme) MeloPalette.DarkColorScheme else MeloPalette.LightColorScheme
-    AppThemePreset.DYNAMIC -> null
+): ColorScheme? {
+    val effectiveDark = preset.resolveEffectiveDarkTheme(darkTheme)
+    return when (preset) {
+        AppThemePreset.NOCTYRA -> if (effectiveDark) NoctyraPalette.DarkColorScheme else NoctyraPalette.LightColorScheme
+        AppThemePreset.MOCHY -> MochyPalette.DarkColorScheme
+        AppThemePreset.MOCHY_OUTLINE -> MochyOutlinePalette.DarkColorScheme
+        AppThemePreset.MOCHY_TERMINAL -> MochyTerminalPalette.DarkColorScheme
+        AppThemePreset.MOCHY_AMBER -> MochyAmberPalette.DarkColorScheme
+        AppThemePreset.MOCHY_MIXIT -> MochyMixItPalette.DarkColorScheme
+        AppThemePreset.MOCHY_IPOD -> MochyIpodPalette.DarkColorScheme
+        AppThemePreset.MOCHY_BLUSH -> MochyBlushPalette.DarkColorScheme
+        AppThemePreset.MOCHY_PAPER -> if (effectiveDark) MochyPaperPalette.DarkColorScheme else MochyPaperPalette.LightColorScheme
+        AppThemePreset.MELO -> if (effectiveDark) MeloPalette.DarkColorScheme else MeloPalette.LightColorScheme
+        AppThemePreset.ZYX_AURORA -> ZyxPalettes.AuroraDarkScheme
+        AppThemePreset.ZYX_METEOR -> ZyxPalettes.MeteorDarkScheme
+        AppThemePreset.ZYX_SMOKE -> ZyxPalettes.SmokeDarkScheme
+        AppThemePreset.ZYX_SAKURA -> ZyxPalettes.SakuraLightScheme
+        AppThemePreset.ZYX_FOREST -> ZyxPalettes.ForestDarkScheme
+        AppThemePreset.ZYX_POP -> if (effectiveDark) ZyxPalettes.PopDarkScheme else ZyxPalettes.PopLightScheme
+        AppThemePreset.BITCHORD -> if (effectiveDark) BitChordPalette.DarkColorScheme else BitChordPalette.LightColorScheme
+        AppThemePreset.DYNAMIC -> null
+    }
 }
 
 fun resolvePresetYumaColors(
     preset: AppThemePreset,
     darkTheme: Boolean,
     colorScheme: ColorScheme,
-): YumaColorScheme = when (preset) {
-    AppThemePreset.NOCTYRA -> NoctyraPalette.yumaColors(darkTheme, colorScheme)
-    AppThemePreset.MOCHY -> MochyPalette.yumaColors(darkTheme, colorScheme)
-    AppThemePreset.MOCHY_OUTLINE -> MochyOutlinePalette.yumaColors(darkTheme, colorScheme)
-    AppThemePreset.MOCHY_TERMINAL -> MochyTerminalPalette.yumaColors()
-    AppThemePreset.MOCHY_AMBER -> MochyAmberPalette.yumaColors()
-    AppThemePreset.MOCHY_MIXIT -> MochyMixItPalette.yumaColors(darkTheme, colorScheme)
-    AppThemePreset.MOCHY_IPOD -> MochyIpodPalette.yumaColors(darkTheme, colorScheme)
-    AppThemePreset.MOCHY_BLUSH -> MochyBlushPalette.yumaColors(darkTheme, colorScheme)
-    AppThemePreset.MOCHY_PAPER -> MochyPaperPalette.yumaColors(darkTheme, colorScheme)
-    AppThemePreset.BITCHORD -> BitChordPalette.yumaColors(darkTheme, colorScheme)
-    AppThemePreset.MELO -> MeloPalette.yumaColors(darkTheme, colorScheme)
-    AppThemePreset.DYNAMIC -> if (darkTheme) darkYumaColorScheme(colorScheme) else lightYumaColorScheme(colorScheme)
+): YumaColorScheme {
+    val effectiveDark = preset.resolveEffectiveDarkTheme(darkTheme)
+    return when (preset) {
+        AppThemePreset.NOCTYRA -> NoctyraPalette.yumaColors(effectiveDark, colorScheme)
+        AppThemePreset.MOCHY -> MochyPalette.yumaColors()
+        AppThemePreset.MOCHY_OUTLINE -> MochyOutlinePalette.yumaColors()
+        AppThemePreset.MOCHY_TERMINAL -> MochyTerminalPalette.yumaColors()
+        AppThemePreset.MOCHY_AMBER -> MochyAmberPalette.yumaColors()
+        AppThemePreset.MOCHY_MIXIT -> MochyMixItPalette.yumaColors()
+        AppThemePreset.MOCHY_IPOD -> MochyIpodPalette.yumaColors()
+        AppThemePreset.MOCHY_BLUSH -> MochyBlushPalette.yumaColors()
+        AppThemePreset.MOCHY_PAPER -> MochyPaperPalette.yumaColors(effectiveDark, colorScheme)
+        AppThemePreset.MELO -> MeloPalette.yumaColors(effectiveDark, colorScheme)
+        AppThemePreset.ZYX_AURORA -> ZyxPalettes.auroraYumaColors()
+        AppThemePreset.ZYX_METEOR -> ZyxPalettes.meteorYumaColors()
+        AppThemePreset.ZYX_SMOKE -> ZyxPalettes.smokeYumaColors()
+        AppThemePreset.ZYX_SAKURA -> ZyxPalettes.sakuraYumaColors()
+        AppThemePreset.ZYX_FOREST -> ZyxPalettes.forestYumaColors()
+        AppThemePreset.ZYX_POP -> ZyxPalettes.popYumaColors(effectiveDark)
+        AppThemePreset.BITCHORD -> BitChordPalette.yumaColors(effectiveDark, colorScheme)
+        AppThemePreset.DYNAMIC ->
+            if (colorScheme.background.luminance() < 0.45f) darkYumaColorScheme(colorScheme)
+            else lightYumaColorScheme(colorScheme)
+    }
 }

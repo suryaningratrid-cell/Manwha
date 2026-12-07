@@ -43,9 +43,11 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
+import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
@@ -133,15 +135,16 @@ internal fun NetherFlowExtendedDeckStage(
             ) {
                 prevLine?.takeIf { !it.isInstrumental && it.text.isNotBlank() }?.let { prev ->
                     Text(
-                        text = formatNetherText(prev.text, fontSpec),
+                        text = if (fontSpec.accentItalic) prev.text else formatNetherText(prev.text, fontSpec),
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
                         textAlign = TextAlign.Center,
                         style = TextStyle(
-                            fontFamily = fontSpec.family,
-                            fontWeight = fontSpec.weight,
-                            fontSize = (baseFontSp.value * 0.50f).sp,
-                            color = palette.ink.copy(alpha = 0.24f),
+                            fontFamily = fontSpec.accentFamily,
+                            fontWeight = fontSpec.accentWeight,
+                            fontStyle = if (fontSpec.accentItalic) FontStyle.Italic else FontStyle.Normal,
+                            fontSize = (baseFontSp.value * 0.56f).sp,
+                            color = palette.ink.copy(alpha = 0.34f),
                         ),
                         modifier = Modifier.clickable { onSeek(prev.timeMs) },
                     )
@@ -151,8 +154,8 @@ internal fun NetherFlowExtendedDeckStage(
                     verticalArrangement = Arrangement.spacedBy(6.dp),
                     modifier = Modifier.fillMaxWidth(),
                 ) {
-                    words.forEach { w ->
-                        NetherFlowDeckWordChip(w, posMs, baseFontSp, palette, fontSpec, darkBlockInk)
+                    words.forEachIndexed { idx, w ->
+                        NetherFlowDeckWordChip(w, posMs, baseFontSp, palette, fontSpec, darkBlockInk, idx, words.size)
                     }
                 }
                 NetherFlowTranslationCaption(line = line, textColor = palette.ink, centered = true)
@@ -180,6 +183,7 @@ internal fun NetherFlowExtendedDeckStage(
                 verticalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterVertically),
                 modifier = Modifier.fillMaxWidth(),
             ) {
+                var globalCursor = 0
                 words.chunked(2).forEachIndexed { rowIdx, pair ->
                     val dir = if (rowIdx % 2 == 0) 1f else -1f
                     val driftX = sin(phase * 1.4f + rowIdx * 0.9f) * 18f * dir + (0.5f - lineFrac) * 26f * dir
@@ -188,7 +192,8 @@ internal fun NetherFlowExtendedDeckStage(
                         modifier = Modifier.offset { IntOffset(driftX.roundToInt(), 0) },
                     ) {
                         pair.forEach { w ->
-                            NetherFlowDeckWordChip(w, posMs, baseFontSp, palette, fontSpec, darkBlockInk)
+                            val idx = globalCursor++
+                            NetherFlowDeckWordChip(w, posMs, baseFontSp, palette, fontSpec, darkBlockInk, idx, words.size)
                         }
                     }
                 }
@@ -197,16 +202,30 @@ internal fun NetherFlowExtendedDeckStage(
         }
 
         NetherFlowSubEffect.FISHEYE, NetherFlowSubEffect.FISHEYE_EMOJI -> {
+            // Authentic NetherFlow `.la-fisheye`: vertical curved 3D barrel drum!
             val withEmoji = style == NetherFlowSubEffect.FISHEYE_EMOJI
+            val slats = remember(words) {
+                val out = mutableListOf<List<IndexedValue<YumaLyricsWord>>>()
+                var i = 0
+                while (i < words.size) {
+                    val take = if (i + 1 < words.size && words[i].text.length + words[i + 1].text.length <= 12) 2 else 1
+                    val sub = (0 until take).map { k -> IndexedValue(i + k, words[i + k]) }
+                    out += sub
+                    i += take
+                }
+                out
+            }
+            val activeSlatIdx = slats.indexOfFirst { slat -> slat.any { it.index == activeWordIdx } }.coerceAtLeast(0)
+
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically),
+                verticalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterVertically),
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 if (withEmoji) {
                     Text(
                         text = lyricEmojiFor(line.text),
-                        fontSize = 42.sp,
+                        fontSize = 40.sp,
                         modifier = Modifier.graphicsLayer {
                             val b = 1f + 0.14f * sin(phase * 3.5f)
                             scaleX = b
@@ -214,24 +233,48 @@ internal fun NetherFlowExtendedDeckStage(
                         },
                     )
                 }
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    words.forEachIndexed { idx, w ->
-                        val dist = abs(idx - activeWordIdx).toFloat()
-                        // Barrel lens magnification curve: 1.30x at optical center, tapering toward periphery
-                        val barrelScale = (1.30f / (1f + 0.28f * dist * dist)).coerceIn(0.66f, 1.30f)
-                        val tiltY = ((idx - activeWordIdx) * 8f).coerceIn(-28f, 28f)
-                        Box(
-                            modifier = Modifier.graphicsLayer {
-                                scaleX = barrelScale
-                                scaleY = barrelScale
-                                rotationY = tiltY
+
+                prevLine?.takeIf { !it.isInstrumental && it.text.isNotBlank() }?.let { prev ->
+                    Text(
+                        text = if (fontSpec.accentItalic) prev.text else formatNetherText(prev.text, fontSpec),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        textAlign = TextAlign.Center,
+                        style = TextStyle(
+                            fontFamily = fontSpec.accentFamily,
+                            fontWeight = fontSpec.accentWeight,
+                            fontStyle = if (fontSpec.accentItalic) FontStyle.Italic else FontStyle.Normal,
+                            fontSize = (baseFontSp.value * 0.54f).sp,
+                            color = palette.ink.copy(alpha = 0.24f),
+                        ),
+                        modifier = Modifier
+                            .graphicsLayer {
+                                rotationX = 42f
+                                scaleX = 0.78f
+                                scaleY = 0.72f
                                 cameraDistance = 12f * density
-                            },
-                        ) {
+                            }
+                            .clickable { onSeek(prev.timeMs) },
+                    )
+                }
+
+                slats.forEachIndexed { slatIdx, slatWords ->
+                    val dSlat = (slatIdx - activeSlatIdx).toFloat()
+                    val barrelScale = (1.24f / (1f + 0.24f * dSlat * dSlat)).coerceIn(0.64f, 1.24f)
+                    val drumTiltX = (-dSlat * 20f).coerceIn(-48f, 48f)
+                    val drumAlpha = (1f - 0.18f * abs(dSlat)).coerceIn(0.28f, 1f)
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally),
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.graphicsLayer {
+                            scaleX = barrelScale
+                            scaleY = barrelScale * cos((drumTiltX * PI / 180.0).toFloat()).coerceAtLeast(0.55f)
+                            rotationX = drumTiltX
+                            alpha = drumAlpha
+                            cameraDistance = 14f * density
+                        },
+                    ) {
+                        slatWords.forEach { (wIdx, w) ->
                             NetherFlowDeckWordChip(
                                 word = w,
                                 posMs = posMs,
@@ -239,10 +282,36 @@ internal fun NetherFlowExtendedDeckStage(
                                 palette = palette,
                                 fontSpec = fontSpec,
                                 darkBlockInk = darkBlockInk,
+                                wordIndex = wIdx,
+                                totalWords = words.size,
                             )
                         }
                     }
                 }
+
+                nextLine?.takeIf { !it.isInstrumental && it.text.isNotBlank() }?.let { nxt ->
+                    Text(
+                        text = formatNetherText(nxt.text, fontSpec),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        textAlign = TextAlign.Center,
+                        style = TextStyle(
+                            fontFamily = fontSpec.family,
+                            fontWeight = fontSpec.weight,
+                            fontSize = (baseFontSp.value * 0.50f).sp,
+                            color = palette.ink.copy(alpha = 0.26f),
+                        ),
+                        modifier = Modifier
+                            .graphicsLayer {
+                                rotationX = -42f
+                                scaleX = 0.78f
+                                scaleY = 0.72f
+                                cameraDistance = 12f * density
+                            }
+                            .clickable { onSeek(nxt.timeMs) },
+                    )
+                }
+
                 NetherFlowTranslationCaption(line = line, textColor = palette.ink, centered = true)
             }
         }
@@ -272,6 +341,8 @@ internal fun NetherFlowExtendedDeckStage(
                         palette = palette,
                         fontSpec = fontSpec,
                         darkBlockInk = darkBlockInk,
+                        wordIndex = idx,
+                        totalWords = words.size,
                     )
                 }
                 NetherFlowTranslationCaption(line = line, textColor = palette.ink, centered = true)
@@ -298,7 +369,7 @@ internal fun NetherFlowExtendedDeckStage(
                                 rotationZ = tiltZ
                             },
                         ) {
-                            NetherFlowDeckWordChip(w, posMs, baseFontSp, palette, fontSpec, darkBlockInk)
+                            NetherFlowDeckWordChip(w, posMs, baseFontSp, palette, fontSpec, darkBlockInk, idx, words.size)
                         }
                     }
                 }
@@ -338,7 +409,7 @@ internal fun NetherFlowExtendedDeckStage(
                                 alpha = (0.35f + 0.65f * assemble) * (1f - explode)
                             },
                         ) {
-                            NetherFlowDeckWordChip(w, posMs, baseFontSp, palette, fontSpec, darkBlockInk)
+                            NetherFlowDeckWordChip(w, posMs, baseFontSp, palette, fontSpec, darkBlockInk, idx, words.size)
                         }
                     }
                 }
@@ -380,8 +451,8 @@ internal fun NetherFlowExtendedDeckStage(
                         verticalArrangement = Arrangement.spacedBy(6.dp),
                         modifier = Modifier.fillMaxWidth(),
                     ) {
-                        words.forEach { w ->
-                            NetherFlowDeckWordChip(w, posMs, baseFontSp, palette, fontSpec, darkBlockInk)
+                        words.forEachIndexed { idx, w ->
+                            NetherFlowDeckWordChip(w, posMs, baseFontSp, palette, fontSpec, darkBlockInk, idx, words.size)
                         }
                     }
                     NetherFlowTranslationCaption(line = line, textColor = palette.ink, centered = true)
@@ -409,19 +480,20 @@ internal fun NetherFlowExtendedDeckStage(
                             .graphicsLayer {
                                 rotationX = 58f
                                 transformOrigin = TransformOrigin(0.5f, 1f)
-                                alpha = 0.30f
+                                alpha = 0.36f
                                 cameraDistance = 14f * density
                             }
                             .clickable { onSeek(prev.timeMs) },
                     ) {
                         Text(
-                            text = formatNetherText(prev.text, fontSpec),
+                            text = if (fontSpec.accentItalic) prev.text else formatNetherText(prev.text, fontSpec),
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                             style = TextStyle(
-                                fontFamily = fontSpec.family,
-                                fontWeight = fontSpec.weight,
-                                fontSize = (baseFontSp.value * 0.62f).sp,
+                                fontFamily = fontSpec.accentFamily,
+                                fontWeight = fontSpec.accentWeight,
+                                fontStyle = if (fontSpec.accentItalic) FontStyle.Italic else FontStyle.Normal,
+                                fontSize = (baseFontSp.value * 0.66f).sp,
                                 color = palette.ink,
                             ),
                         )
@@ -445,8 +517,8 @@ internal fun NetherFlowExtendedDeckStage(
                         verticalArrangement = Arrangement.spacedBy(6.dp),
                         modifier = Modifier.fillMaxWidth(),
                     ) {
-                        words.forEach { w ->
-                            NetherFlowDeckWordChip(w, posMs, baseFontSp, palette, fontSpec, darkBlockInk)
+                        words.forEachIndexed { idx, w ->
+                            NetherFlowDeckWordChip(w, posMs, baseFontSp, palette, fontSpec, darkBlockInk, idx, words.size)
                         }
                     }
                 }
@@ -488,18 +560,27 @@ internal fun NetherFlowDeckWordChip(
     palette: NetherFlowMoodPalette,
     fontSpec: NetherFlowFontSpec,
     darkBlockInk: Color,
+    wordIndex: Int = 0,
+    totalWords: Int = 1,
 ) {
     val dur = (word.endMs - word.startMs).coerceAtLeast(90L)
     val rawProgress = ((posMs - word.startMs).toFloat() / dur.toFloat()).coerceIn(0f, 1f)
     val isCurrentlySung = posMs >= word.startMs && posMs <= word.endMs + 140L
     val isPast = posMs > word.endMs + 140L
+    val isEmphasized = remember(word.text, wordIndex, totalWords) {
+        isNetherFlowEmphasizedWord(word.text, wordIndex, totalWords)
+    }
     val skewPath = remember { Path() }
 
     val displayColor = when {
         isCurrentlySung -> darkBlockInk
+        isPast && isEmphasized -> lerp(palette.ink, palette.a, 0.28f)
         isPast -> palette.ink
-        else -> palette.ink.copy(alpha = 0.32f)
+        else -> palette.ink.copy(alpha = 0.34f)
     }
+
+    val renderedText = if (isEmphasized && fontSpec.accentItalic) word.text else formatNetherText(word.text, fontSpec)
+    val effectiveFontSize = if (isEmphasized) (fontSize.value * fontSpec.accentScale).sp else fontSize
 
     Box(
         modifier = Modifier
@@ -528,15 +609,16 @@ internal fun NetherFlowDeckWordChip(
             .padding(horizontal = 3.dp, vertical = 1.dp),
     ) {
         Text(
-            text = formatNetherText(word.text, fontSpec),
+            text = renderedText,
             maxLines = 1,
             softWrap = false,
             style = TextStyle(
-                fontFamily = fontSpec.family,
-                fontWeight = fontSpec.weight,
-                fontSize = fontSize,
-                lineHeight = (fontSize.value * 1.04f).sp,
-                letterSpacing = if (fontSpec.name == "Mono") 0.sp else (-0.7).sp,
+                fontFamily = if (isEmphasized) fontSpec.accentFamily else fontSpec.family,
+                fontWeight = if (isEmphasized) fontSpec.accentWeight else fontSpec.weight,
+                fontStyle = if (isEmphasized && fontSpec.accentItalic) FontStyle.Italic else FontStyle.Normal,
+                fontSize = effectiveFontSize,
+                lineHeight = (effectiveFontSize.value * 1.05f).sp,
+                letterSpacing = if (isEmphasized) 0.sp else fontSpec.letterSpacingSp.sp,
                 color = displayColor,
             ),
         )
@@ -548,6 +630,7 @@ private data class ParametricGlyph(
     val wordIdx: Int,
     val charIndexInLine: Int,
     val s: Float,
+    val advancePx: Float,
     val startMs: Long,
     val endMs: Long,
     val homeX: Float,
@@ -558,6 +641,7 @@ private data class ParametricGlyph(
     val orbitIncl: Float,
     val orbitAzim: Float,
     val spin: Float,
+    val layout: TextLayoutResult,
 )
 
 private data class DrawableItem3D(
@@ -590,6 +674,7 @@ internal fun NetherFlowParametricStage(
     modifier: Modifier = Modifier,
 ) {
     val measurer = rememberTextMeasurer()
+    val density = LocalDensity.current
     var smoothOff by remember(line.timeMs, style) { mutableFloatStateOf(0f) }
     var elapsedSec by remember(style) { mutableFloatStateOf(0f) }
 
@@ -603,13 +688,20 @@ internal fun NetherFlowParametricStage(
         }
     }
 
+    val fontWidthAdj = when (fontSpec.name) {
+        "Arcade" -> 0.72f
+        "Disco" -> 0.84f
+        "Vinyl", "Cyber" -> 0.90f
+        else -> 1.0f
+    }
+
     val glyphFontSp = when (style) {
         NetherFlowSubEffect.CYLINDER,
         NetherFlowSubEffect.ORBIT,
-        NetherFlowSubEffect.ATOM -> 26.sp
+        NetherFlowSubEffect.ATOM -> (26f * fontWidthAdj).sp
         NetherFlowSubEffect.FIREWORKS,
-        NetherFlowSubEffect.SWARM -> 27.sp
-        else -> 24.sp
+        NetherFlowSubEffect.SWARM -> (26f * fontWidthAdj).sp
+        else -> (24f * fontWidthAdj).sp
     }
 
     val baseTextStyle = remember(fontSpec, glyphFontSp) {
@@ -617,75 +709,171 @@ internal fun NetherFlowParametricStage(
             fontFamily = fontSpec.family,
             fontWeight = fontSpec.weight,
             fontSize = glyphFontSp,
+            letterSpacing = fontSpec.letterSpacingSp.sp,
         )
     }
-    val centerOrbStyle = remember(fontSpec) {
+    val accentWordStyle = remember(fontSpec, glyphFontSp) {
+        TextStyle(
+            fontFamily = fontSpec.accentFamily,
+            fontWeight = fontSpec.accentWeight,
+            fontStyle = if (fontSpec.accentItalic) FontStyle.Italic else FontStyle.Normal,
+            fontSize = (glyphFontSp.value * fontSpec.accentScale).sp,
+        )
+    }
+    val centerOrbStyle = remember(fontSpec, fontWidthAdj) {
         TextStyle(
             fontFamily = fontSpec.family,
-            fontWeight = FontWeight.Black,
-            fontSize = 36.sp,
+            fontWeight = fontSpec.weight,
+            fontSize = (36f * fontWidthAdj).sp,
+            letterSpacing = fontSpec.letterSpacingSp.sp,
+        )
+    }
+    val centerOrbAccentStyle = remember(fontSpec, fontWidthAdj) {
+        TextStyle(
+            fontFamily = fontSpec.accentFamily,
+            fontWeight = fontSpec.accentWeight,
+            fontStyle = if (fontSpec.accentItalic) FontStyle.Italic else FontStyle.Normal,
+            fontSize = (36f * fontWidthAdj * fontSpec.accentScale).sp,
         )
     }
 
-    // Pre-build character stream & word stream with home positions & deterministic orbital seeds
-    val glyphs = remember(line, words, fontSpec) {
-        val list = ArrayList<ParametricGlyph>()
-        val stepPx = 22f
-        val perRow = 14
+    // Pre-build character stream & word stream with real measured pixel widths + density-aware home positions
+    val glyphs = remember(line, words, fontSpec, baseTextStyle, density) {
+        val minCharAdvPx = with(density) { 14.dp.toPx() }
+        val spaceAdvPx = with(density) { 13.dp.toPx() }
+        val trackingPadPx = with(density) { 3.5.dp.toPx() }
+        val maxRowWidthPx = with(density) { 300.dp.toPx() }
+        val rowHeightPx = with(density) { 36.dp.toPx() }
+
+        data class RawGlyph(
+            val ch: Char,
+            val wIdx: Int,
+            val charIdx: Int,
+            val s: Float,
+            val adv: Float,
+            val startMs: Long,
+            val endMs: Long,
+            val layout: TextLayoutResult,
+        )
+
+        val rawList = ArrayList<RawGlyph>()
+        val rows = ArrayList<MutableList<Int>>()
+        var currentRow = mutableListOf<Int>()
+        var currentRowW = 0f
         var cursorS = 0f
         var charCounter = 0
+
         words.forEachIndexed { wIdx, w ->
             val formatted = formatNetherText(w.text, fontSpec)
-            val chars = if (wIdx < words.lastIndex) "$formatted " else formatted
+            val wordMeasure = formatted.map { ch ->
+                val lay = measurer.measure(ch.toString(), baseTextStyle)
+                val adv = lay.size.width.toFloat().coerceAtLeast(minCharAdvPx) + trackingPadPx
+                Triple(ch, lay, adv)
+            }
+            val wordWidthPx = wordMeasure.sumOf { it.third.toDouble() }.toFloat()
+            if (currentRow.isNotEmpty() && currentRowW + wordWidthPx > maxRowWidthPx) {
+                rows += currentRow
+                currentRow = mutableListOf()
+                currentRowW = 0f
+            }
+
+            val totalChars = formatted.length + (if (wIdx < words.lastIndex) 1 else 0)
             val dur = (w.endMs - w.startMs).coerceAtLeast(80L)
-            chars.forEachIndexed { cIdx, ch ->
-                val row = charCounter / perRow
-                val col = charCounter % perRow
-                val hx = (col - (perRow - 1) * 0.5f) * stepPx
-                val hy = (row - 1f) * 36f
-                val seed = (charCounter * 131 + wIdx * 37 + 17)
-                val cStart = w.startMs + (dur * cIdx) / chars.length.coerceAtLeast(1)
-                val cEnd = w.startMs + (dur * (cIdx + 1)) / chars.length.coerceAtLeast(1)
-                list += ParametricGlyph(
-                    charText = ch.toString(),
-                    wordIdx = wIdx,
-                    charIndexInLine = charCounter,
-                    s = cursorS,
-                    startMs = cStart,
-                    endMs = cEnd,
-                    homeX = hx,
-                    homeY = hy,
-                    orbitPhase = (seed % 628) / 100f,
-                    orbitSpeed = 0.75f + (seed % 90) / 100f,
-                    orbitRadius = 95f + (seed % 140).toFloat(),
-                    orbitIncl = -1.1f + (seed % 220) / 100f,
-                    orbitAzim = (seed % 314) / 100f,
-                    spin = (if (seed % 2 == 0) 1f else -1f) * (1.2f + (seed % 180) / 100f),
-                )
-                cursorS += if (ch == ' ') stepPx * 0.65f else stepPx
+
+            wordMeasure.forEachIndexed { cIdx, (ch, lay, adv) ->
+                val cStart = w.startMs + (dur * cIdx) / totalChars.coerceAtLeast(1)
+                val cEnd = w.startMs + (dur * (cIdx + 1)) / totalChars.coerceAtLeast(1)
+                val gIndex = rawList.size
+                rawList += RawGlyph(ch, wIdx, charCounter, cursorS, adv, cStart, cEnd, lay)
+                currentRow += gIndex
+                currentRowW += adv
+                cursorS += adv
+                charCounter++
+            }
+
+            if (wIdx < words.lastIndex) {
+                val spaceLay = measurer.measure(" ", baseTextStyle)
+                val cStart = w.startMs + (dur * formatted.length) / totalChars.coerceAtLeast(1)
+                val gIndex = rawList.size
+                rawList += RawGlyph(' ', wIdx, charCounter, cursorS, spaceAdvPx, cStart, w.endMs, spaceLay)
+                currentRow += gIndex
+                currentRowW += spaceAdvPx
+                cursorS += spaceAdvPx
                 charCounter++
             }
         }
-        list
+        if (currentRow.isNotEmpty()) rows += currentRow
+
+        val homeCoords = Array(rawList.size) { 0f to 0f }
+        val midRow = (rows.size - 1) * 0.5f
+        rows.forEachIndexed { rIdx, indices ->
+            val trimmed = if (indices.isNotEmpty() && rawList[indices.last()].ch == ' ') {
+                indices.dropLast(1)
+            } else {
+                indices
+            }
+            val rowW = trimmed.sumOf { rawList[it].adv.toDouble() }.toFloat()
+            var xCursor = -rowW * 0.5f
+            val hy = (rIdx - midRow) * rowHeightPx
+            indices.forEach { gIdx ->
+                val adv = rawList[gIdx].adv
+                homeCoords[gIdx] = (xCursor + adv * 0.5f) to hy
+                xCursor += adv
+            }
+        }
+
+        rawList.mapIndexed { idx, rg ->
+            val (hx, hy) = homeCoords[idx]
+            val seed = (rg.charIdx * 131 + rg.wIdx * 37 + 17)
+            ParametricGlyph(
+                charText = rg.ch.toString(),
+                wordIdx = rg.wIdx,
+                charIndexInLine = rg.charIdx,
+                s = rg.s,
+                advancePx = rg.adv,
+                startMs = rg.startMs,
+                endMs = rg.endMs,
+                homeX = hx,
+                homeY = hy,
+                orbitPhase = (seed % 628) / 100f,
+                orbitSpeed = 0.75f + (seed % 90) / 100f,
+                orbitRadius = 95f + (seed % 140).toFloat(),
+                orbitIncl = -1.1f + (seed % 220) / 100f,
+                orbitAzim = (seed % 314) / 100f,
+                spin = (if (seed % 2 == 0) 1f else -1f) * (1.2f + (seed % 180) / 100f),
+                layout = rg.layout,
+            )
+        }
     }
 
-    val nextGlyphs = remember(nextLine, fontSpec) {
+    val nextGlyphs = remember(nextLine, fontSpec, baseTextStyle, density) {
         val nxt = nextLine?.takeIf { !it.isInstrumental && it.text.isNotBlank() }?.text ?: return@remember emptyList()
-        val formatted = formatNetherText(nxt, fontSpec)
-        formatted.take(42).mapIndexed { idx, ch -> idx * 22f to ch.toString() }
+        val formatted = formatNetherText(nxt, fontSpec).take(42)
+        val subStyle = baseTextStyle.copy(fontSize = (glyphFontSp.value * 0.78f).sp)
+        val minNextAdv = with(density) { 11.dp.toPx() }
+        val padPx = with(density) { 2.5.dp.toPx() }
+        var cur = 0f
+        formatted.map { ch ->
+            val lay = measurer.measure(ch.toString(), subStyle)
+            val sPos = cur
+            cur += if (ch == ' ') minNextAdv * 0.8f else (lay.size.width.toFloat().coerceAtLeast(minNextAdv) + padPx)
+            sPos to lay
+        }
     }
 
-    val glyphLayouts = remember(glyphs, baseTextStyle) {
-        glyphs.map { g -> measurer.measure(g.charText, baseTextStyle) }
+    val wordLayouts = remember(words, fontSpec, baseTextStyle, accentWordStyle) {
+        words.mapIndexed { idx, w ->
+            val em = isNetherFlowEmphasizedWord(w.text, idx, words.size)
+            val txt = if (em && fontSpec.accentItalic) w.text else formatNetherText(w.text, fontSpec)
+            measurer.measure(txt, if (em) accentWordStyle else baseTextStyle)
+        }
     }
-    val nextGlyphLayouts = remember(nextGlyphs, baseTextStyle) {
-        nextGlyphs.map { (_, ch) -> measurer.measure(ch, baseTextStyle.copy(fontSize = 19.sp)) }
-    }
-    val wordLayouts = remember(words, fontSpec, baseTextStyle) {
-        words.map { w -> measurer.measure(formatNetherText(w.text, fontSpec), baseTextStyle) }
-    }
-    val centerWordLayouts = remember(words, fontSpec, centerOrbStyle) {
-        words.map { w -> measurer.measure(formatNetherText(w.text, fontSpec), centerOrbStyle) }
+    val centerWordLayouts = remember(words, fontSpec, centerOrbStyle, centerOrbAccentStyle) {
+        words.mapIndexed { idx, w ->
+            val em = isNetherFlowEmphasizedWord(w.text, idx, words.size)
+            val txt = if (em && fontSpec.accentItalic) w.text else formatNetherText(w.text, fontSpec)
+            measurer.measure(txt, if (em) centerOrbAccentStyle else centerOrbStyle)
+        }
     }
 
     Box(modifier = modifier.fillMaxSize()) {
@@ -696,16 +884,16 @@ internal fun NetherFlowParametricStage(
             val cy = size.height * 0.46f
             val minDim = size.minDimension
             val R = minDim * 0.32f
-            val eye = 980f
+            val eye = (minDim * 2.5f).coerceAtLeast(800f)
 
             // Compute sung arc-length target (`sungTo(s)`)
             var targetOff = 0f
             for (g in glyphs) {
                 if (posMs >= g.endMs) {
-                    targetOff = g.s
+                    targetOff = g.s + g.advancePx
                 } else if (posMs >= g.startMs) {
                     val f = ((posMs - g.startMs).toFloat() / (g.endMs - g.startMs).coerceAtLeast(1L)).coerceIn(0f, 1f)
-                    targetOff = g.s + f * 22f
+                    targetOff = g.s + f * g.advancePx
                     break
                 } else {
                     break
@@ -721,8 +909,8 @@ internal fun NetherFlowParametricStage(
                     val spiralB = 0.155f
                     val kStep = R * 0.42f
                     val leanDeg = (atan(spiralB) * 180f / PI.toFloat())
-                    glyphs.forEachIndexed { idx, g ->
-                        if (g.charText.isBlank()) return@forEachIndexed
+                    glyphs.forEach { g ->
+                        if (g.charText.isBlank()) return@forEach
                         val a = (g.s - smoothOff) / kStep.coerceAtLeast(1f)
                         val sc = exp(-spiralB * a).coerceIn(0.04f, 2.2f)
                         val r = R * 0.92f * sc
@@ -741,32 +929,32 @@ internal fun NetherFlowParametricStage(
                                 alpha = op,
                                 lit = posMs >= g.startMs,
                                 active = posMs in g.startMs..(g.endMs + 120L),
-                                layout = glyphLayouts[idx],
+                                layout = g.layout,
                             )
                         }
                     }
                 }
 
                 NetherFlowSubEffect.SWARM -> {
-                    // Upstream `PLACE.Swarm`: tilted 3D orbits snapping via `backOut` into home line positions
-                    glyphs.forEachIndexed { idx, g ->
-                        if (g.charText.isBlank()) return@forEachIndexed
+                    // Upstream `PLACE.Swarm`: tilted 3D orbits snapping via `backOut` into measured home line positions
+                    glyphs.forEach { g ->
+                        if (g.charText.isBlank()) return@forEach
                         val a = g.orbitPhase + tSec * g.orbitSpeed
                         val r = g.orbitRadius * (minDim / 420f)
                         val ox = cos(a) * r
                         val oy = sin(a) * r * cos(g.orbitIncl)
                         val oz = sin(a) * r * sin(g.orbitIncl)
-                        val k = eye / (eye - oz).coerceAtLeast(120f)
+                        val k = eye / (eye - oz).coerceAtLeast(eye * 0.15f)
                         val fx = (ox * cos(g.orbitAzim) - oy * sin(g.orbitAzim)) * k
                         val fy = (ox * sin(g.orbitAzim) + oy * cos(g.orbitAzim)) * k
                         val dtMs = (posMs - g.startMs).toFloat()
                         val snap = if (dtMs < 0f) 0f else backOutEase((dtMs / 560f).coerceIn(0f, 1f))
                         val tumbleDeg = ((g.spin * tSec * 52f) % 360f) * (1f - snap)
-                        val X = cx + fx + (g.homeX * (minDim / 360f) - fx) * snap
-                        val Y = cy + fy + (g.homeY * (minDim / 360f) - fy) * snap
+                        val X = cx + fx + (g.homeX - fx) * snap
+                        val Y = cy + fy + (g.homeY - fy) * snap
                         val sc = k * 0.62f + (1f - k * 0.62f) * snap
                         drawQueue += DrawableItem3D(
-                            z = oz + snap * 500f,
+                            z = oz + snap * (minDim * 0.6f),
                             x = X,
                             y = Y,
                             rotDeg = tumbleDeg,
@@ -775,7 +963,7 @@ internal fun NetherFlowParametricStage(
                             alpha = (0.38f + 0.62f * snap).coerceIn(0f, 1f),
                             lit = dtMs >= 0f,
                             active = posMs in g.startMs..(g.endMs + 140L),
-                            layout = glyphLayouts[idx],
+                            layout = g.layout,
                         )
                     }
                 }
@@ -783,23 +971,24 @@ internal fun NetherFlowParametricStage(
                 NetherFlowSubEffect.FIREWORKS -> {
                     // Upstream `PLACE.Fireworks`: rising rocket 450ms before each word + 14 gravity sparks + letter burst
                     val gravity = size.height * 0.95f
-                    val scaleHome = (minDim / 360f)
+                    val sparkScale = (minDim / 380f)
                     words.forEachIndexed { wIdx, w ->
                         val wGlyphs = glyphs.filter { it.wordIdx == wIdx && it.charText.isNotBlank() }
                         if (wGlyphs.isEmpty()) return@forEachIndexed
-                        val wHx = cx + wGlyphs.map { it.homeX }.average().toFloat() * scaleHome
-                        val wHy = cy + wGlyphs.first().homeY * scaleHome
+                        val wHx = cx + wGlyphs.map { it.homeX }.average().toFloat()
+                        val wHy = cy + wGlyphs.first().homeY
                         val dtSec = (posMs - w.startMs) / 1000f
                         // Rising rocket
                         if (dtSec in -0.45f..0f) {
                             val e = 1f - (-dtSec / 0.45f).pow(2)
                             val ry = size.height * 0.86f + (wHy - size.height * 0.86f) * e
-                            val rx = wHx + sin(e * 9f) * 5f
+                            val rx = wHx + sin(e * 9f) * 5.dp.toPx()
+                            val tailLen = 36.dp.toPx()
                             drawCircle(palette.a, radius = 5.dp.toPx(), center = Offset(rx, ry))
                             drawLine(
-                                brush = Brush.verticalGradient(listOf(palette.a, Color.Transparent), ry, ry + 36f),
+                                brush = Brush.verticalGradient(listOf(palette.a, Color.Transparent), ry, ry + tailLen),
                                 start = Offset(rx, ry),
-                                end = Offset(rx, ry + 36f),
+                                end = Offset(rx, ry + tailLen),
                                 strokeWidth = 3.dp.toPx(),
                                 cap = StrokeCap.Round,
                             )
@@ -809,24 +998,23 @@ internal fun NetherFlowParametricStage(
                             val fade = (1f - dtSec / 1.45f).coerceIn(0f, 1f)
                             for (sp in 0 until 14) {
                                 val ang = (sp / 14f) * (2f * PI.toFloat()) + wIdx * 0.37f
-                                val spd = 95f + (sp % 3) * 48f
+                                val spd = (95f + (sp % 3) * 48f) * sparkScale
                                 val vx = cos(ang) * spd
-                                val vy = sin(ang) * spd - 65f
+                                val vy = sin(ang) * spd - 65f * sparkScale
                                 val sx = wHx + vx * dtSec * (1f - dtSec * 0.28f)
                                 val sy = wHy + vy * dtSec + 0.5f * gravity * dtSec * dtSec * 0.38f
                                 val col = if (sp % 2 == 0) palette.a else palette.b
-                                drawCircle(col.copy(alpha = fade), radius = (3.5f * fade + 1.2f), center = Offset(sx, sy))
+                                drawCircle(col.copy(alpha = fade), radius = (3.5.dp.toPx() * fade + 1.2.dp.toPx()), center = Offset(sx, sy))
                             }
                         }
                     }
-                    glyphs.forEachIndexed { idx, g ->
-                        if (g.charText.isBlank()) return@forEachIndexed
-                        val w = words.getOrNull(g.wordIdx) ?: return@forEachIndexed
+                    glyphs.forEach { g ->
+                        if (g.charText.isBlank()) return@forEach
+                        val w = words.getOrNull(g.wordIdx) ?: return@forEach
                         val dtSec = (posMs - w.startMs) / 1000f
                         val burst = if (dtSec < 0f) 0f else backOutEase((dtSec / 0.48f).coerceIn(0f, 1f))
-                        val scaleHome2 = (minDim / 360f)
-                        val hx = cx + g.homeX * scaleHome2
-                        val hy = cy + g.homeY * scaleHome2
+                        val hx = cx + g.homeX
+                        val hy = cy + g.homeY
                         val sc = if (dtSec < 0f) 0.90f else (0.35f + 0.65f * burst)
                         val rot = if (dtSec < 0f) 0f else g.spin * 22f * (1f - burst)
                         val op = if (dtSec < 0f) 0.36f else (0.55f + dtSec * 3.2f).coerceIn(0f, 1f)
@@ -840,7 +1028,7 @@ internal fun NetherFlowParametricStage(
                             alpha = op,
                             lit = dtSec >= 0f,
                             active = posMs in w.startMs..(w.endMs + 140L),
-                            layout = glyphLayouts[idx],
+                            layout = g.layout,
                         )
                     }
                 }
@@ -880,14 +1068,14 @@ internal fun NetherFlowParametricStage(
                         radius = rh * 1.32f,
                         center = Offset(cx, cy),
                     )
-                    glyphs.forEachIndexed { idx, g ->
-                        if (g.charText.isBlank()) return@forEachIndexed
+                    glyphs.forEach { g ->
+                        if (g.charText.isBlank()) return@forEach
                         val ph = (g.s - smoothOff) / (R * 0.62f).coerceAtLeast(1f)
                         val r = R * exp(0.24f * ph).coerceIn(0.08f, 2.2f)
                         val sn = sin(ph)
                         val cs = cos(ph)
                         val z = cs * r
-                        val k = 1200f / (1200f - z * ce).coerceAtLeast(200f)
+                        val k = eye / (eye - z * ce).coerceAtLeast(eye * 0.20f)
                         val X = cx + sn * r * k
                         val Y = cy + z * se * k
                         val sc = min(1.45f, r / R)
@@ -909,7 +1097,7 @@ internal fun NetherFlowParametricStage(
                                 alpha = op.coerceIn(0f, 1f),
                                 lit = posMs >= g.startMs,
                                 active = posMs in g.startMs..(g.endMs + 120L),
-                                layout = glyphLayouts[idx],
+                                layout = g.layout,
                             )
                         }
                     }
@@ -926,14 +1114,15 @@ internal fun NetherFlowParametricStage(
                     val stepAng = (2f * PI.toFloat() / maxOf(n, 6)).coerceAtMost(0.68f)
                     val centerAng = (activeW + wFrac * 0.65f) * stepAng
                     val drumR = minDim * 0.38f
+                    val rowPitchPx = 10.dp.toPx()
                     words.forEachIndexed { idx, w ->
                         val a = idx * stepAng - centerAng
                         val c = cos(a)
                         if (c > -0.15f) {
                             val depth = (1f - c) * drumR
-                            val k = 1100f / (1100f + depth)
+                            val k = eye / (eye + depth)
                             val X = cx + sin(a) * drumR * k
-                            val Y = cy - depth * 0.16f * k + (idx - activeW) * 10f * k
+                            val Y = cy - depth * 0.16f * k + (idx - activeW) * rowPitchPx * k
                             val op = if (c > 0f) (0.16f + 0.84f * c.pow(1.4f)) else 0.08f
                             drawQueue += DrawableItem3D(
                                 z = c * 100f,
@@ -972,13 +1161,13 @@ internal fun NetherFlowParametricStage(
                         style = Stroke(width = 1.5.dp.toPx()),
                     )
                     val topLat = 0.68f
-                    val drop = 0.0018f
+                    val drop = 0.24f / globeR.coerceAtLeast(1f)
                     val lat0 = (topLat - smoothOff * drop).coerceIn(-0.85f, 0.85f)
                     val lon0 = smoothOff / (globeR * cos(lat0).coerceAtLeast(0.25f)) - sin(tSec * 0.6f) * 0.12f
                     val ca = cos(lat0)
                     val sa = sin(lat0)
-                    glyphs.forEachIndexed { idx, g ->
-                        if (g.charText.isBlank()) return@forEachIndexed
+                    glyphs.forEach { g ->
+                        if (g.charText.isBlank()) return@forEach
                         val lat = (topLat - g.s * drop).coerceIn(-1.2f, 1.2f)
                         val lon = g.s / (globeR * cos(lat).coerceAtLeast(0.25f)) - lon0
                         val cl = cos(lat)
@@ -988,7 +1177,7 @@ internal fun NetherFlowParametricStage(
                         val x = cl * so
                         val y = sl * ca - cl * co * sa
                         val z = sl * sa + cl * co * ca
-                        val k = 1300f / (1300f - z * globeR)
+                        val k = eye / (eye - z * globeR)
                         val op = if (z > 0f) (0.25f + 0.75f * z) else (0.08f + 0.06f * z).coerceAtLeast(0f)
                         if (op > 0.04f) {
                             drawQueue += DrawableItem3D(
@@ -1001,14 +1190,14 @@ internal fun NetherFlowParametricStage(
                                 alpha = op.coerceIn(0f, 1f),
                                 lit = posMs >= g.startMs,
                                 active = posMs in g.startMs..(g.endMs + 120L),
-                                layout = glyphLayouts[idx],
+                                layout = g.layout,
                             )
                         }
                     }
                 }
 
                 NetherFlowSubEffect.HELIX, NetherFlowSubEffect.DNA -> {
-                    // Upstream `PLACE.Helix` & `PLACE.DNA` (dual antipodal strands + 22 rotating rungs!)
+                    // Upstream `PLACE.Helix` & `PLACE.DNA` (dual antipodal strands + rotating rungs!)
                     val helixR = minDim * 0.30f
                     val pitch = 0.34f
                     fun helixPoint(u: Float, phaseShift: Float): Triple<Offset, Float, Float> {
@@ -1017,14 +1206,14 @@ internal fun NetherFlowParametricStage(
                         val sn = sin(ang)
                         val cs = cos(ang)
                         val z = cs * helixR
-                        val k = 1050f / (1050f - z)
+                        val k = eye / (eye - z)
                         val px = cx + sn * helixR * k
                         val py = cy + du * pitch * k
                         return Triple(Offset(px, py), cs, k)
                     }
 
                     if (style == NetherFlowSubEffect.DNA) {
-                        val gap = 28f
+                        val gap = 26.dp.toPx()
                         val baseU = (smoothOff / gap).roundToInt() * gap
                         for (j in -10..10) {
                             val u = baseU + j * gap
@@ -1044,7 +1233,7 @@ internal fun NetherFlowParametricStage(
                                 drawCircle(palette.b.copy(alpha = 0.55f * vis), 3.dp.toPx(), bPt)
                             }
                         }
-                        nextGlyphs.forEachIndexed { nIdx, (uNext, _) ->
+                        nextGlyphs.forEach { (uNext, nextLay) ->
                             val (pt, cs, k) = helixPoint(uNext, PI.toFloat())
                             val yFade = (1f - abs(pt.y - cy) / (size.height * 0.46f)).coerceIn(0f, 1f)
                             val op = (if (cs > 0f) 0.22f + 0.46f * cs else 0.10f) * yFade
@@ -1059,14 +1248,14 @@ internal fun NetherFlowParametricStage(
                                     alpha = op,
                                     lit = false,
                                     active = false,
-                                    layout = nextGlyphLayouts[nIdx],
+                                    layout = nextLay,
                                 )
                             }
                         }
                     }
 
-                    glyphs.forEachIndexed { idx, g ->
-                        if (g.charText.isBlank()) return@forEachIndexed
+                    glyphs.forEach { g ->
+                        if (g.charText.isBlank()) return@forEach
                         val (pt, cs, k) = helixPoint(g.s, 0f)
                         val yFade = (1f - abs(pt.y - cy) / (size.height * 0.46f)).coerceIn(0f, 1f)
                         val op = (if (cs > 0f) 0.30f + 0.70f * cs else 0.12f) * yFade
@@ -1081,7 +1270,7 @@ internal fun NetherFlowParametricStage(
                                 alpha = op.coerceIn(0f, 1f),
                                 lit = posMs >= g.startMs,
                                 active = posMs in g.startMs..(g.endMs + 120L),
-                                layout = glyphLayouts[idx],
+                                layout = g.layout,
                             )
                         }
                     }
@@ -1093,15 +1282,15 @@ internal fun NetherFlowParametricStage(
                     val sway = sin(tSec * 0.85f) * 0.12f
                     val cw = cos(sway)
                     val sw = sin(sway)
-                    val pitch = 115f
-                    glyphs.forEachIndexed { idx, g ->
-                        if (g.charText.isBlank()) return@forEachIndexed
+                    val pitch = minDim * 0.28f
+                    glyphs.forEach { g ->
+                        if (g.charText.isBlank()) return@forEach
                         val turns = (g.s - smoothOff) / (2f * PI.toFloat() * R0 * 0.55f).coerceAtLeast(1f)
-                        val r = (R0 * exp(-turns * 0.45f)).coerceIn(14f, R0 * 1.7f)
+                        val r = (R0 * exp(-turns * 0.45f)).coerceIn(14.dp.toPx(), R0 * 1.7f)
                         val th = (2f * PI.toFloat() / 0.45f) * (exp(turns * 0.45f) - 1f) +
                             sign(turns) * tSec * 1.6f * (1f - exp(-abs(turns) * 1.4f))
                         val cz = cos(th)
-                        val k = 1000f / (1000f + (1f - cz) * r)
+                        val k = eye / (eye + (1f - cz) * r)
                         val x = sin(th) * r * k
                         val y = turns * pitch * k
                         val X = cx + (x * cw - y * sw)
@@ -1120,7 +1309,7 @@ internal fun NetherFlowParametricStage(
                                 alpha = op.coerceIn(0f, 1f),
                                 lit = posMs >= g.startMs,
                                 active = posMs in g.startMs..(g.endMs + 120L),
-                                layout = glyphLayouts[idx],
+                                layout = g.layout,
                             )
                         }
                     }
@@ -1160,7 +1349,7 @@ internal fun NetherFlowParametricStage(
                     fun project3D(pt: Triple<Float, Float, Float>): Pair<Offset, Float> {
                         val rx = if (style == NetherFlowSubEffect.RIBBON) pt.first else (pt.first * cyRot + pt.third * syRot)
                         val rz = if (style == NetherFlowSubEffect.RIBBON) pt.third else (-pt.first * syRot + pt.third * cyRot)
-                        val k = 1050f / (1050f - rz).coerceAtLeast(220f)
+                        val k = eye / (eye - rz).coerceAtLeast(eye * 0.22f)
                         return Offset(cx + rx * k, cy + pt.second * k) to rz
                     }
 
@@ -1182,19 +1371,19 @@ internal fun NetherFlowParametricStage(
                         prevPt = scr
                     }
 
-                    glyphs.forEachIndexed { idx, g ->
-                        if (g.charText.isBlank()) return@forEachIndexed
+                    glyphs.forEach { g ->
+                        if (g.charText.isBlank()) return@forEach
                         val ds = (g.s - smoothOff)
                         val u = if (style == NetherFlowSubEffect.RIBBON) {
                             ds / (minDim * 0.36f).coerceAtLeast(1f)
                         } else {
                             ds / (minDim * 0.42f).coerceAtLeast(1f)
                         }
-                        if (style == NetherFlowSubEffect.RIBBON && abs(u) > 2.1f) return@forEachIndexed
+                        if (style == NetherFlowSubEffect.RIBBON && abs(u) > 2.1f) return@forEach
                         val (scr, rz) = project3D(curve3D(u))
                         val (scrAhead, _) = project3D(curve3D(u + 0.05f))
                         val tangDeg = atan2(scrAhead.y - scr.y, scrAhead.x - scr.x) * 180f / PI.toFloat()
-                        val k = 1050f / (1050f - rz).coerceAtLeast(220f)
+                        val k = eye / (eye - rz).coerceAtLeast(eye * 0.22f)
                         val op = (if (rz >= 0f) 0.88f else 0.42f) * (1f - (abs(ds) / (minDim * 2.1f)).coerceIn(0f, 0.85f))
                         drawQueue += DrawableItem3D(
                             z = rz,
@@ -1206,7 +1395,7 @@ internal fun NetherFlowParametricStage(
                             alpha = op.coerceIn(0f, 1f),
                             lit = posMs >= g.startMs,
                             active = posMs in g.startMs..(g.endMs + 120L),
-                            layout = glyphLayouts[idx],
+                            layout = g.layout,
                         )
                     }
                 }
@@ -1246,7 +1435,7 @@ internal fun NetherFlowParametricStage(
                         val lz = sin(ang) * ringR * 0.6f
                         val rx = lx * cos(tiltRad) - ly * sin(tiltRad)
                         val ry = lx * sin(tiltRad) + ly * cos(tiltRad)
-                        val k = 1100f / (1100f - lz)
+                        val k = eye / (eye - lz)
                         drawQueue += DrawableItem3D(
                             z = lz,
                             x = cx + rx * k,
@@ -1275,7 +1464,7 @@ internal fun NetherFlowParametricStage(
                             center = Offset(cx, cy),
                         )
                         drawQueue += DrawableItem3D(
-                            z = 999f,
+                            z = minDim,
                             x = cx,
                             y = cy,
                             rotDeg = 0f,

@@ -24,14 +24,22 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.drawOutline
+import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
+import moe.rukamori.archivetune.constants.AppThemePreset
 import moe.rukamori.archivetune.ui.haptics.LocalYumaHaptics
 import moe.rukamori.archivetune.ui.settings.SettingsAnimations
 import moe.rukamori.archivetune.ui.settings.SettingsDimensions
@@ -132,6 +140,92 @@ fun Modifier.pseudoGlass(
     shape: Shape = RoundedCornerShape(SettingsDimensions.GlassCornerRadius),
     pseudoBlur: PseudoBlur = PseudoBlur.default(),
 ): Modifier {
+    val preset = LocalAppThemePreset.current
+    val yumaColors = LocalYumaColors.current
+
+    if (preset.isTerminalLook) {
+        return this
+            .clip(RectangleShape)
+            .background(pseudoBlur.backgroundColor, RectangleShape)
+            .border(
+                width = 1.dp,
+                color = yumaColors.glassBorder.copy(alpha = 0.85f),
+                shape = RectangleShape,
+            )
+    }
+
+    if (preset.isPureOutlineLook) {
+        val outlineShape = RoundedCornerShape(10.dp)
+        return this
+            .clip(outlineShape)
+            .background(pseudoBlur.backgroundColor, outlineShape)
+            .border(
+                width = 1.2.dp,
+                color = yumaColors.glassBorder.copy(alpha = 0.92f),
+                shape = outlineShape,
+            )
+    }
+
+    if (preset.isZyxPopLook) {
+        // Authentic `zyx/src/theme/pop.ts` Neo-Brutalist card:
+        // 14dp rounded corners, 2.2dp solid ink stroke, +3.5dp zero-blur hard offset shadow
+        val popShape = RoundedCornerShape(14.dp)
+        val inkColor = yumaColors.glassBorder
+        return this
+            .drawBehind {
+                val shadowOffset = 3.5.dp.toPx()
+                val outline = popShape.createOutline(size, layoutDirection, this)
+                translate(left = shadowOffset, top = shadowOffset) {
+                    drawOutline(outline = outline, color = inkColor)
+                }
+            }
+            .clip(popShape)
+            .background(pseudoBlur.backgroundColor, popShape)
+            .border(
+                width = 2.2.dp,
+                color = inkColor,
+                shape = popShape,
+            )
+    }
+
+    if (preset.isMeloLook) {
+        // Authentic `aarush-io/melo` monochrome surface:
+        // Clean 12dp flat/frosted surface, zero colored specular sheen, 0.6dp separator hairline
+        val meloShape = RoundedCornerShape(12.dp)
+        return this
+            .clip(meloShape)
+            .background(pseudoBlur.backgroundColor, meloShape)
+            .border(
+                width = 0.6.dp,
+                color = yumaColors.glassBorder.copy(alpha = 0.65f),
+                shape = meloShape,
+            )
+    }
+
+    if (preset.isZyxLiquidGlass) {
+        // Authentic `zyx/src/theme/themes.ts` Liquid Glass:
+        // Translucent frosted tint + bright specular top-rim highlight over live ZYX moving backdrop
+        val zyxSpecularBrush = remember {
+            Brush.verticalGradient(
+                0.0f to Color.White.copy(alpha = 0.12f),
+                0.35f to Color.White.copy(alpha = 0.02f),
+                1.0f to Color.Black.copy(alpha = 0.08f),
+            )
+        }
+        return this
+            .clip(shape)
+            .background(pseudoBlur.backgroundColor, shape)
+            .background(zyxSpecularBrush, shape)
+            .glassStroke(
+                shape = shape,
+                strokeWidth = 1.dp,
+                topAlpha = 0.28f,
+                bottomAlpha = 0.10f,
+                topColor = yumaColors.glassBorder,
+                bottomColor = pseudoBlur.shadowColor,
+            )
+    }
+
     val specularBrush = remember {
         Brush.verticalGradient(
             0.0f to Color.White.copy(alpha = 0.06f),

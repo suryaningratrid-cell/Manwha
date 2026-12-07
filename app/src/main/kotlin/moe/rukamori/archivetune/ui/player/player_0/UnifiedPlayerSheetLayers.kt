@@ -14,16 +14,20 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import kotlinx.coroutines.flow.StateFlow
 import moe.rukamori.archivetune.constants.FloatingToolbarHorizontalPadding
 import moe.rukamori.archivetune.ui.component.LikeBurstState
+import moe.rukamori.archivetune.ui.main.LocalPlayerConnection
 import moe.rukamori.archivetune.ui.player.player_0.buttons.PlayerAction
 import moe.rukamori.archivetune.ui.player.player_0.scoped.FullPlayerVisualState
 import moe.rukamori.archivetune.ui.player.player_0.scoped.SheetVerticalDragGestureHandler
 import moe.rukamori.archivetune.ui.player.player_0.sett.PlayerMenuScreen
+import moe.rukamori.archivetune.ui.player.video.FullscreenMusicVideoOverlay
+import moe.rukamori.archivetune.ui.player.video.MusicVideoQualityBottomSheet
 import moe.rukamori.archivetune.ui.state.PlayerUiState
 import moe.rukamori.archivetune.ui.state.QueueUiState
 import moe.rukamori.archivetune.ui.state.UpdateState
@@ -203,6 +207,16 @@ internal fun UnifiedPlayerSheetLayers(
                     dragHandler = dragHandler,
                 )
             }
+
+            val playerConn = LocalPlayerConnection.current
+            FullscreenMusicVideoOverlay(
+                primaryPlayer = playerConn?.player,
+                trackId = state.trackUrl,
+                title = state.title,
+                artist = state.artist,
+                accentColor = Color(state.vibrantColor),
+            )
+            MusicVideoQualityBottomSheet()
         }
     }
 }

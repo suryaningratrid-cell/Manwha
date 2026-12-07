@@ -35,19 +35,27 @@ import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
 import kotlin.math.abs
 import moe.rukamori.archivetune.constants.HomeBackgroundStyle
+import moe.rukamori.archivetune.constants.MusicVideoMaxHeightKey
+import moe.rukamori.archivetune.constants.MusicVideoModeEnabledKey
 import moe.rukamori.archivetune.constants.NoctyraVisualizerType
 import moe.rukamori.archivetune.constants.NowPlayingAmbientSceneKey
 import moe.rukamori.archivetune.constants.PlayerVisualizerTypeKey
+import moe.rukamori.archivetune.home.effects.LocalHomeBackgroundStyle
 import moe.rukamori.archivetune.home.effects.ZyxAmbientBackground
 import moe.rukamori.archivetune.ui.component.LikeBurstState
+import moe.rukamori.archivetune.ui.main.LocalPlayerConnection
 import moe.rukamori.archivetune.ui.player.ambient.AmbientBackdrop
 import moe.rukamori.archivetune.ui.player.ambient.FollowPicture
 import moe.rukamori.archivetune.ui.player.ambient.rememberAmbientColors
 import moe.rukamori.archivetune.ui.player.player_0.buttons.PlayerAction
+import moe.rukamori.archivetune.ui.player.video.MusicVideoSurface
 import moe.rukamori.archivetune.ui.player.visualizer.NoctyraVisualizerOverlay
 import moe.rukamori.archivetune.ui.player.visualizer.rememberAudioVisualizerState
 import moe.rukamori.archivetune.ui.state.PlayerUiState
+import moe.rukamori.archivetune.ui.theme.LocalAppThemePreset
+import moe.rukamori.archivetune.ui.theme.MeloPalette
 import moe.rukamori.archivetune.utils.rememberEnumPreference
+import moe.rukamori.archivetune.utils.rememberPreference
 
 @Composable
 fun PlayerBackgroundLayers(
@@ -124,8 +132,18 @@ fun PlayerBackgroundLayers(
         )
     }
 
+    val themePreset = LocalAppThemePreset.current
+    val effectiveGradientColor = remember(gradientColor, themePreset) {
+        when {
+            themePreset.isMeloLook -> MeloPalette.playerBackdropFromSeed(gradientColor)
+            themePreset.isTerminalLook -> Color(0xFF030804)
+            themePreset.isPureOutlineLook -> Color.Black
+            else -> gradientColor
+        }
+    }
+
     val animatedBgColor by animateColorAsState(
-        targetValue = gradientColor,
+        targetValue = effectiveGradientColor,
         animationSpec = tween(durationMillis = 650, easing = FastOutSlowInEasing),
         label = "VibrantGradientColor"
     )
@@ -201,10 +219,30 @@ fun PlayerBackgroundLayers(
             NowPlayingAmbientSceneKey,
             defaultValue = HomeBackgroundStyle.OFF,
         )
-        if (nowPlayingAmbientScene != HomeBackgroundStyle.OFF) {
+        val homeAmbient = LocalHomeBackgroundStyle.current
+        val inheritedZyxScene = remember(nowPlayingAmbientScene, homeAmbient.style) {
+            if (nowPlayingAmbientScene != HomeBackgroundStyle.OFF) {
+                nowPlayingAmbientScene
+            } else if (
+                homeAmbient.style in setOf(
+                    HomeBackgroundStyle.AURORA,
+                    HomeBackgroundStyle.STARRY_METEOR,
+                    HomeBackgroundStyle.SMOKE_NEBULA,
+                    HomeBackgroundStyle.SAKURA,
+                    HomeBackgroundStyle.AUTUMN_LEAVES,
+                    HomeBackgroundStyle.OCEAN_RIPPLE,
+                    HomeBackgroundStyle.RAIN_NEON,
+                )
+            ) {
+                homeAmbient.style
+            } else {
+                HomeBackgroundStyle.OFF
+            }
+        }
+        if (inheritedZyxScene != HomeBackgroundStyle.OFF) {
             ZyxAmbientBackground(
-                style = nowPlayingAmbientScene,
-                brightness = 0.88f,
+                style = inheritedZyxScene,
+                brightness = if (nowPlayingAmbientScene != HomeBackgroundStyle.OFF) 0.92f else (0.76f * homeAmbient.brightness),
                 isVisible = isLayerOnScreen,
                 tintOverride = Color(state.vibrantColor),
                 modifier = Modifier.fillMaxSize(),
@@ -314,6 +352,29 @@ fun PlayerBackgroundLayers(
                         .align(Alignment.TopCenter)
                         .artworkBottomFade(immersiveTransitionAlpha * queueArtworkFade)
                 )
+            }
+
+            val (musicVideoEnabled) = rememberPreference(MusicVideoModeEnabledKey, defaultValue = false)
+            val (musicVideoMaxHeight) = rememberPreference(MusicVideoMaxHeightKey, defaultValue = 720)
+            val playerConn = LocalPlayerConnection.current
+            if (musicVideoEnabled && state.isImmersiveEnabled && state.trackUrl.isNotBlank()) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .aspectRatio(0.75f)
+                        .align(Alignment.TopCenter)
+                        .artworkBottomFade(immersiveTransitionAlpha * queueArtworkFade),
+                ) {
+                    MusicVideoSurface(
+                        primaryPlayer = playerConn?.player,
+                        enabled = true,
+                        trackId = state.trackUrl,
+                        title = state.title,
+                        artist = state.artist,
+                        maxHeight = musicVideoMaxHeight,
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                }
             }
         }
     }

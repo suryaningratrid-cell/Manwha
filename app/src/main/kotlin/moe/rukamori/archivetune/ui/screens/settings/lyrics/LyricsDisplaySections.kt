@@ -49,6 +49,7 @@ import moe.rukamori.archivetune.ui.component.ListPreference
 import moe.rukamori.archivetune.ui.component.PreferenceEntry
 import moe.rukamori.archivetune.ui.component.PreferenceGroup
 import moe.rukamori.archivetune.ui.component.SwitchPreference
+import moe.rukamori.archivetune.ui.component.lyrics.NetherFlowFontPairNames
 import moe.rukamori.archivetune.utils.rememberEnumPreference
 import moe.rukamori.archivetune.utils.rememberPreference
 
@@ -292,14 +293,26 @@ internal fun LyricsDisplaySection(
         }
 
         item {
-            val fontOptions = listOf("Editorial", "Clean", "Serif", "Mono", "Heavy")
-            val (fontPair, onFontPairChange) = rememberPreference(NetherFlowFontPairKey, "Editorial")
+            val (fontPair, onFontPairChange) = rememberPreference(NetherFlowFontPairKey, "Poster")
             ListPreference(
                 title = { Text("NetherFlow Font Pair") },
                 icon = { Icon(painterResource(R.drawable.lyrics), null) },
                 selectedValue = fontPair,
-                values = fontOptions,
-                valueText = { it },
+                values = NetherFlowFontPairNames,
+                valueText = { name ->
+                    when (name) {
+                        "Poster" -> "Poster · Anton + Instrument Serif"
+                        "Vogue" -> "Vogue · Abril Fatface + Playfair"
+                        "Vinyl" -> "Vinyl · Space Mono + DM Serif"
+                        "Cyber" -> "Cyber · Orbitron + Chakra Petch"
+                        "Arcade" -> "Arcade · Press Start 2P + VT323"
+                        "Disco" -> "Disco · Unbounded + Kaushan Script"
+                        "Deco" -> "Deco · Limelight + Playfair"
+                        "Dot" -> "Dot · Monoton + Space Mono"
+                        "Clean" -> "Clean · Plus Jakarta + Instrument Serif"
+                        else -> name
+                    }
+                },
                 onValueSelected = onFontPairChange,
             )
         }

@@ -116,6 +116,7 @@ import moe.rukamori.archivetune.ui.component.MarqueeText
 import moe.rukamori.archivetune.ui.haptics.rememberYumaHaptics
 import moe.rukamori.archivetune.ui.player.player_0.buttons.PlayerAction
 import moe.rukamori.archivetune.ui.state.PlayerUiState
+import moe.rukamori.archivetune.ui.theme.LocalAppThemePreset
 import moe.rukamori.archivetune.ui.theme.SoftTextShadow
 
 // Mochy FrostedGlass 64x64 anti-banding grain brush (`FrostGrainAlpha = 0.035f`)
@@ -199,7 +200,24 @@ internal fun NoctyraMiniPlayer(
     val swipeThresholdPx = with(density) { 68.dp.toPx() }
     val maxVisualDragPx = with(density) { 46.dp.toPx() }
 
-    val cornerRadiusDp = miniPlayerCollapsedCornerDp(designStyle)
+    val appThemePreset = LocalAppThemePreset.current
+    val effectiveDesignStyle = remember(designStyle, appThemePreset) {
+        if (designStyle == MiniPlayerDesignStyle.NOCTYRA_CAPSULE) {
+            when {
+                appThemePreset.isTerminalLook -> MiniPlayerDesignStyle.MOCHY_TERMINAL
+                appThemePreset.isPureOutlineLook -> MiniPlayerDesignStyle.MOCHY_OUTLINE
+                else -> designStyle
+            }
+        } else {
+            designStyle
+        }
+    }
+
+    val cornerRadiusDp = when {
+        effectiveDesignStyle == MiniPlayerDesignStyle.NOCTYRA_CAPSULE && appThemePreset.isZyxPopLook -> 14.dp
+        effectiveDesignStyle == MiniPlayerDesignStyle.NOCTYRA_CAPSULE && appThemePreset.isMeloLook -> 12.dp
+        else -> miniPlayerCollapsedCornerDp(effectiveDesignStyle)
+    }
     val capsuleShape = remember(cornerRadiusDp) { RoundedCornerShape(cornerRadiusDp) }
 
     val progressFraction by remember(state.durationMs) {
@@ -271,7 +289,7 @@ internal fun NoctyraMiniPlayer(
         )
     }
 
-    when (designStyle) {
+    when (effectiveDesignStyle) {
         // ─────────────────────────────────────────────────────────────────────
         // 1. MOCHY TERMINAL TTY0 BAR (`SkinTheme.kt` Terminal + `SquareShapes`)
         // ─────────────────────────────────────────────────────────────────────
@@ -1154,49 +1172,92 @@ internal fun NoctyraMiniPlayer(
         MiniPlayerDesignStyle.MOCHY_OUTLINE,
         MiniPlayerDesignStyle.COMPACT_GLASS,
         -> {
-            val isPureOutline = designStyle == MiniPlayerDesignStyle.MOCHY_OUTLINE
+            val isPureOutline = effectiveDesignStyle == MiniPlayerDesignStyle.MOCHY_OUTLINE
+            val isZyxPop = effectiveDesignStyle == MiniPlayerDesignStyle.NOCTYRA_CAPSULE && appThemePreset.isZyxPopLook
+            val isMelo = effectiveDesignStyle == MiniPlayerDesignStyle.NOCTYRA_CAPSULE && appThemePreset.isMeloLook
             Box(
                 modifier = modifier
                     .fillMaxWidth()
                     .height(MiniPlayerHeight)
+                    .then(
+                        if (isZyxPop) {
+                            Modifier.drawBehind {
+                                val off = 3.5.dp.toPx()
+                                val r = cornerRadiusDp.toPx()
+                                drawRoundRect(
+                                    color = Color(0xFF111111),
+                                    topLeft = Offset(off, off),
+                                    size = size,
+                                    cornerRadius = CornerRadius(r, r),
+                                )
+                            }
+                        } else {
+                            Modifier
+                        }
+                    )
                     .clip(capsuleShape)
                     .drawBehind {
                         val radiusPx = cornerRadiusDp.toPx()
-                        if (isPureOutline) {
-                            drawRoundRect(
-                                color = Color.Black,
-                                cornerRadius = CornerRadius(radiusPx, radiusPx),
-                            )
-                            drawRoundRect(
-                                color = Color(0xFFF4F4F6).copy(alpha = 0.72f),
-                                cornerRadius = CornerRadius(radiusPx, radiusPx),
-                                style = Stroke(width = 1.3.dp.toPx()),
-                            )
-                        } else {
-                            drawRoundRect(
-                                brush = Brush.horizontalGradient(
-                                    0.0f to darkenedCoverWash.copy(alpha = if (designStyle == MiniPlayerDesignStyle.COMPACT_GLASS) 0.36f else 0.56f),
-                                    0.55f to Color(0xFF131313).copy(alpha = 0.28f),
-                                    1.0f to vibrantAccent.copy(alpha = 0.14f),
-                                ),
-                                cornerRadius = CornerRadius(radiusPx, radiusPx),
-                            )
-                            drawRoundRect(
-                                brush = MochyFrostGrainBrush,
-                                alpha = MochyFrostGrainAlpha,
-                                cornerRadius = CornerRadius(radiusPx, radiusPx),
-                            )
-                            drawRoundRect(
-                                brush = Brush.verticalGradient(
-                                    0.0f to Color.White.copy(alpha = 0.16f),
-                                    0.5f to Color.White.copy(alpha = 0.05f),
-                                    1.0f to Color.White.copy(alpha = 0.03f),
-                                ),
-                                topLeft = Offset(1f, 1f),
-                                size = Size((size.width - 2f).coerceAtLeast(0f), (size.height - 2f).coerceAtLeast(0f)),
-                                cornerRadius = CornerRadius(radiusPx, radiusPx),
-                                style = Stroke(width = 2f),
-                            )
+                        when {
+                            isPureOutline -> {
+                                drawRoundRect(
+                                    color = Color.Black,
+                                    cornerRadius = CornerRadius(radiusPx, radiusPx),
+                                )
+                                drawRoundRect(
+                                    color = Color(0xFFF4F4F6).copy(alpha = 0.72f),
+                                    cornerRadius = CornerRadius(radiusPx, radiusPx),
+                                    style = Stroke(width = 1.3.dp.toPx()),
+                                )
+                            }
+                            isZyxPop -> {
+                                drawRoundRect(
+                                    color = Color(0xFF181920),
+                                    cornerRadius = CornerRadius(radiusPx, radiusPx),
+                                )
+                                drawRoundRect(
+                                    color = Color(0xFFF4F4F0),
+                                    cornerRadius = CornerRadius(radiusPx, radiusPx),
+                                    style = Stroke(width = 2.2.dp.toPx()),
+                                )
+                            }
+                            isMelo -> {
+                                drawRoundRect(
+                                    color = Color(0xFF1C1C1E).copy(alpha = 0.92f),
+                                    cornerRadius = CornerRadius(radiusPx, radiusPx),
+                                )
+                                drawRoundRect(
+                                    color = Color(0xFF38383A),
+                                    cornerRadius = CornerRadius(radiusPx, radiusPx),
+                                    style = Stroke(width = 0.7.dp.toPx()),
+                                )
+                            }
+                            else -> {
+                                drawRoundRect(
+                                    brush = Brush.horizontalGradient(
+                                        0.0f to darkenedCoverWash.copy(alpha = if (effectiveDesignStyle == MiniPlayerDesignStyle.COMPACT_GLASS) 0.36f else 0.56f),
+                                        0.55f to Color(0xFF131313).copy(alpha = 0.28f),
+                                        1.0f to vibrantAccent.copy(alpha = 0.14f),
+                                    ),
+                                    cornerRadius = CornerRadius(radiusPx, radiusPx),
+                                )
+                                drawRoundRect(
+                                    brush = MochyFrostGrainBrush,
+                                    alpha = MochyFrostGrainAlpha,
+                                    cornerRadius = CornerRadius(radiusPx, radiusPx),
+                                )
+                                drawRoundRect(
+                                    brush = Brush.verticalGradient(
+                                        0.0f to Color.White.copy(alpha = if (appThemePreset.isZyxLiquidGlass) 0.28f else 0.16f),
+                                        0.5f to Color.White.copy(alpha = 0.06f),
+                                        1.0f to Color.White.copy(alpha = 0.03f),
+                                    ),
+                                    topLeft = Offset(1f, 1f),
+                                    size = Size((size.width - 2f).coerceAtLeast(0f), (size.height - 2f).coerceAtLeast(0f)),
+                                    cornerRadius = CornerRadius(radiusPx, radiusPx),
+                                    style = Stroke(width = 2f),
+                                )
+                            }
                         }
                     }
                     .then(swipeGestureModifier),

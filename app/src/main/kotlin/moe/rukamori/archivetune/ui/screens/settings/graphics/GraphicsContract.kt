@@ -73,7 +73,7 @@ enum class GpuLoadTier(
 data class GraphicsSettingsUiState(
     val blurNavBar: Boolean = true,
     val blurRadius: Float = SettingsDimensions.BlurRadiusDefault,
-    val homeBackgroundStyle: HomeBackgroundStyle = HomeBackgroundStyle.TONAL,
+    val homeBackgroundStyle: HomeBackgroundStyle = HomeBackgroundStyle.AURORA,
     val randomHomeBackgroundOnStartup: Boolean = false,
     val homeBackgroundParallaxEnabled: Boolean = true,
     val homeBackgroundParallaxStrength: Float = 0.6f,

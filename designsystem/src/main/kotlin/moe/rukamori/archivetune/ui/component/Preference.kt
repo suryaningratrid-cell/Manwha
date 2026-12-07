@@ -1234,9 +1234,41 @@ fun PreferenceGroupTitle(
     title: String,
     modifier: Modifier = Modifier,
 ) {
+    val preset = moe.rukamori.archivetune.ui.theme.LocalAppThemePreset.current
+    val displayTitle = when {
+        preset.isTerminalLook -> "[ ${title.uppercase()} ]"
+        preset.isMeloLook -> title.uppercase()
+        preset.isZyxFamily -> title.uppercase()
+        else -> title
+    }
+    val style = when {
+        preset.isMeloLook -> MaterialTheme.typography.titleSmall.copy(
+            fontFamily = moe.rukamori.archivetune.ui.theme.MeloDotMatrixFontFamily,
+            fontWeight = FontWeight.Bold,
+            letterSpacing = androidx.compose.ui.unit.TextUnit(1.4f, androidx.compose.ui.unit.TextUnitType.Sp),
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        preset.isTerminalLook -> MaterialTheme.typography.titleSmall.copy(
+            fontFamily = moe.rukamori.archivetune.ui.theme.MochyTerminalFontFamily,
+            fontWeight = FontWeight.Bold,
+            letterSpacing = androidx.compose.ui.unit.TextUnit(1.2f, androidx.compose.ui.unit.TextUnitType.Sp),
+            color = MaterialTheme.colorScheme.primary,
+        )
+        preset.isZyxFamily -> MaterialTheme.typography.titleSmall.copy(
+            fontFamily = moe.rukamori.archivetune.ui.theme.ZyxCondensedFontFamily,
+            fontWeight = FontWeight.Bold,
+            letterSpacing = androidx.compose.ui.unit.TextUnit(1.1f, androidx.compose.ui.unit.TextUnitType.Sp),
+            color = MaterialTheme.colorScheme.primary,
+        )
+        else -> MaterialTheme.typography.titleSmall.copy(
+            fontWeight = FontWeight.SemiBold,
+            color = MaterialTheme.colorScheme.primary,
+        )
+    }
+
     MarqueeText(
-        text = title,
-        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.primary),
+        text = displayTitle,
+        style = style,
         maxLines = 1,
         modifier = modifier.padding(
             horizontal = SettingsDimensions.SectionHeaderHorizontalPadding,

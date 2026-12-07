@@ -21,9 +21,13 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import moe.rukamori.archivetune.designsystem.R as DesignSystemR
+import java.util.Locale
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
@@ -60,24 +64,177 @@ internal val NetherFlowMoods: List<NetherFlowMoodPalette> = listOf(
     NetherFlowMoodPalette("Mono", Color(0xFF070707), Color(0xFFFFFFFF), Color(0xFF6E6E6E), Color(0xFFF2F2F2)),
 )
 
-internal val NetherFlowFontPairNames = listOf("Editorial", "Clean", "Serif", "Mono", "Heavy")
+// Authentic 8 dual-font pairs from `volodya-rua/NetherFlow` (`FONT_PAIRS`) + Clean
+internal val NetherFlowFontPairNames = listOf(
+    "Poster",
+    "Vogue",
+    "Vinyl",
+    "Cyber",
+    "Arcade",
+    "Disco",
+    "Deco",
+    "Dot",
+    "Clean",
+)
 internal val NetherFlowEdgeStyleNames = listOf("Rim", "Wave", "Bars", "Neon", "Aurora", "Spikes", "Dots", "Frame", "Ripple", "Off")
 internal val NetherFlowBackdropNames = listOf("Aurora", "Lava", "Plasma", "Starfield", "Tunnel", "Off")
+
+private val NfAntonFamily = FontFamily(Font(DesignSystemR.font.nf_anton, FontWeight.Normal))
+private val NfInstrumentSerifItalicFamily = FontFamily(
+    Font(DesignSystemR.font.nf_instrument_serif, FontWeight.Normal, FontStyle.Normal),
+    Font(DesignSystemR.font.nf_instrument_serif_italic, FontWeight.Normal, FontStyle.Italic),
+)
+private val NfAbrilFatfaceFamily = FontFamily(Font(DesignSystemR.font.nf_abril_fatface, FontWeight.Normal))
+private val NfPlayfairItalicFamily = FontFamily(Font(DesignSystemR.font.nf_playfair_italic, FontWeight.Bold, FontStyle.Italic))
+private val NfUnboundedFamily = FontFamily(Font(DesignSystemR.font.nf_unbounded, FontWeight.Bold))
+private val NfDmSerifItalicFamily = FontFamily(Font(DesignSystemR.font.nf_dm_serif_italic, FontWeight.Normal, FontStyle.Italic))
+private val NfOrbitronFamily = FontFamily(Font(DesignSystemR.font.nf_orbitron, FontWeight.Bold))
+private val NfChakraBoldItalicFamily = FontFamily(Font(DesignSystemR.font.nf_chakra_petch_bold_italic, FontWeight.Bold, FontStyle.Italic))
+private val NfPressStartFamily = FontFamily(Font(DesignSystemR.font.nf_press_start_2p, FontWeight.Normal))
+private val NfVt323Family = FontFamily(Font(DesignSystemR.font.nf_vt323, FontWeight.Normal))
+private val NfMonotonFamily = FontFamily(Font(DesignSystemR.font.nf_monoton, FontWeight.Normal))
+private val NfKaushanScriptFamily = FontFamily(Font(DesignSystemR.font.nf_kaushan_script, FontWeight.Normal, FontStyle.Italic))
+private val NfLimelightFamily = FontFamily(Font(DesignSystemR.font.nf_limelight, FontWeight.Normal))
+private val NfDotoFamily = FontFamily(Font(DesignSystemR.font.melo_doto, FontWeight.Bold))
+private val NfSpaceMonoBoldFamily = FontFamily(Font(DesignSystemR.font.nf_space_mono_bold, FontWeight.Bold))
+private val NfJakartaCleanFamily = FontFamily(Font(DesignSystemR.font.melo_jakarta_sans, FontWeight.ExtraBold))
 
 @Immutable
 internal data class NetherFlowFontSpec(
     val name: String,
     val family: FontFamily,
     val weight: FontWeight,
-    val uppercase: Boolean,
+    val accentFamily: FontFamily,
+    val accentWeight: FontWeight = FontWeight.Normal,
+    val accentItalic: Boolean = true,
+    val accentScale: Float = 1.08f,
+    val uppercase: Boolean = true,
+    val letterSpacingSp: Float = -0.3f,
 )
 
-internal fun resolveNetherFlowFont(name: String): NetherFlowFontSpec = when (name) {
-    "Clean" -> NetherFlowFontSpec("Clean", FontFamily.SansSerif, FontWeight.ExtraBold, uppercase = false)
-    "Serif" -> NetherFlowFontSpec("Serif", FontFamily.Serif, FontWeight.ExtraBold, uppercase = false)
-    "Mono" -> NetherFlowFontSpec("Mono", FontFamily.Monospace, FontWeight.Bold, uppercase = true)
-    "Heavy" -> NetherFlowFontSpec("Heavy", FontFamily.SansSerif, FontWeight.Black, uppercase = true)
-    else -> NetherFlowFontSpec("Editorial", FontFamily.SansSerif, FontWeight.Black, uppercase = true)
+internal fun resolveNetherFlowFont(name: String): NetherFlowFontSpec = when (name.trim().lowercase(Locale.ROOT)) {
+    "vogue", "serif" -> NetherFlowFontSpec(
+        name = "Vogue",
+        family = NfAbrilFatfaceFamily,
+        weight = FontWeight.Normal,
+        accentFamily = NfPlayfairItalicFamily,
+        accentWeight = FontWeight.Bold,
+        accentItalic = true,
+        accentScale = 1.08f,
+        uppercase = false,
+        letterSpacingSp = -0.2f,
+    )
+    "vinyl", "heavy" -> NetherFlowFontSpec(
+        name = "Vinyl",
+        family = NfUnboundedFamily,
+        weight = FontWeight.Bold,
+        accentFamily = NfDmSerifItalicFamily,
+        accentWeight = FontWeight.Normal,
+        accentItalic = true,
+        accentScale = 1.12f,
+        uppercase = true,
+        letterSpacingSp = -0.5f,
+    )
+    "cyber" -> NetherFlowFontSpec(
+        name = "Cyber",
+        family = NfOrbitronFamily,
+        weight = FontWeight.Bold,
+        accentFamily = NfChakraBoldItalicFamily,
+        accentWeight = FontWeight.Bold,
+        accentItalic = true,
+        accentScale = 1.06f,
+        uppercase = true,
+        letterSpacingSp = 0.6f,
+    )
+    "arcade" -> NetherFlowFontSpec(
+        name = "Arcade",
+        family = NfPressStartFamily,
+        weight = FontWeight.Normal,
+        accentFamily = NfVt323Family,
+        accentWeight = FontWeight.Normal,
+        accentItalic = false,
+        accentScale = 1.48f,
+        uppercase = true,
+        letterSpacingSp = 0.4f,
+    )
+    "disco" -> NetherFlowFontSpec(
+        name = "Disco",
+        family = NfMonotonFamily,
+        weight = FontWeight.Normal,
+        accentFamily = NfKaushanScriptFamily,
+        accentWeight = FontWeight.Normal,
+        accentItalic = true,
+        accentScale = 1.16f,
+        uppercase = true,
+        letterSpacingSp = 0.5f,
+    )
+    "deco" -> NetherFlowFontSpec(
+        name = "Deco",
+        family = NfLimelightFamily,
+        weight = FontWeight.Normal,
+        accentFamily = NfPlayfairItalicFamily,
+        accentWeight = FontWeight.Bold,
+        accentItalic = true,
+        accentScale = 1.08f,
+        uppercase = true,
+        letterSpacingSp = 0.3f,
+    )
+    "dot", "mono" -> NetherFlowFontSpec(
+        name = "Dot",
+        family = NfDotoFamily,
+        weight = FontWeight.Bold,
+        accentFamily = NfSpaceMonoBoldFamily,
+        accentWeight = FontWeight.Bold,
+        accentItalic = false,
+        accentScale = 0.94f,
+        uppercase = true,
+        letterSpacingSp = 0.8f,
+    )
+    "clean" -> NetherFlowFontSpec(
+        name = "Clean",
+        family = NfJakartaCleanFamily,
+        weight = FontWeight.ExtraBold,
+        accentFamily = NfInstrumentSerifItalicFamily,
+        accentWeight = FontWeight.Normal,
+        accentItalic = true,
+        accentScale = 1.14f,
+        uppercase = false,
+        letterSpacingSp = -0.3f,
+    )
+    else -> NetherFlowFontSpec(
+        // Default: NetherFlow's flagship "Poster" (`Anton` + `Instrument Serif Italic`)
+        name = "Poster",
+        family = NfAntonFamily,
+        weight = FontWeight.Normal,
+        accentFamily = NfInstrumentSerifItalicFamily,
+        accentWeight = FontWeight.Normal,
+        accentItalic = true,
+        accentScale = 1.14f,
+        uppercase = true,
+        letterSpacingSp = 0.2f,
+    )
+}
+
+private val NetherStopWords = setOf(
+    "the", "and", "for", "that", "with", "you", "your", "are", "was", "but", "not",
+    "this", "from", "its", "it's", "i'm", "can", "will", "just", "into", "out", "all",
+    "yang", "dan", "aku", "kau", "ini", "itu", "tak", "ada", "dari", "untuk",
+)
+
+/**
+ * Deterministic NetherFlow `.w.em` editorial contrast picker:
+ * Highlights ~1 content word per 3–4 words in the paired italic serif/script font (`accentFamily`)!
+ */
+internal fun isNetherFlowEmphasizedWord(
+    rawText: String,
+    wordIndex: Int,
+    totalWords: Int,
+): Boolean {
+    if (totalWords < 2) return false
+    val cleaned = rawText.trim { !it.isLetterOrDigit() && it != '\'' }.lowercase(Locale.ROOT)
+    if (cleaned.length < 4 || cleaned in NetherStopWords) return false
+    if (totalWords in 2..3) return wordIndex == totalWords - 1
+    return (wordIndex + (cleaned.hashCode() and 1)) % 3 == 1
 }
 
 internal fun resolveNetherFlowMood(name: String, autoAccent: Color): NetherFlowMoodPalette {
