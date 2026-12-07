@@ -67,11 +67,12 @@ import androidx.compose.ui.graphics.BlurEffect
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.PathMeasure
 import androidx.compose.ui.graphics.PointMode
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.TileMode
+import androidx.compose.ui.graphics.asAndroidPath
+import androidx.compose.ui.graphics.asComposePath
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.scale
@@ -746,17 +747,19 @@ private fun ValenSungLineItem(
             }
         }
 
-        if (!line.romanizedText.isNullOrBlank()) {
+        val rom = line.romanizedText?.takeIf { it.isNotBlank() }
+        if (rom != null) {
             Text(
-                text = line.romanizedText,
+                text = rom,
                 color = textColor.copy(alpha = if (isCurrentLine) 0.66f else 0.36f),
                 fontSize = (baseFontSizeSp * 0.52f).coerceIn(12f, 17f).sp,
                 fontWeight = FontWeight.Medium,
             )
         }
-        if (!line.translationText.isNullOrBlank()) {
+        val trans = line.translationText?.takeIf { it.isNotBlank() }
+        if (trans != null) {
             Text(
-                text = line.translationText,
+                text = trans,
                 color = lerp(textColor, accentColor, 0.22f).copy(alpha = if (isCurrentLine) 0.76f else 0.40f),
                 fontSize = (baseFontSizeSp * 0.54f).coerceIn(12.5f, 18f).sp,
                 fontWeight = FontWeight.SemiBold,
@@ -958,40 +961,37 @@ private fun DrawScope.drawValenScribbleStroke(
         }
     }
 
-    // Progressive PathMeasure reveal across contour(s)
-    val measure = PathMeasure()
-    measure.setPath(fullPath, false)
-    val contours = mutableListOf<Pair<Path, Float>>()
+    // Progressive android.graphics.PathMeasure reveal across all contours
+    val measure = android.graphics.PathMeasure(fullPath.asAndroidPath(), false)
+    val contourLengths = mutableListOf<Float>()
     do {
         val len = measure.length
-        if (len > 0.5f) {
-            val cPath = Path()
-            measure.getSegment(0f, len, cPath, true)
-            contours.add(cPath to len)
-        }
+        if (len > 0.5f) contourLengths.add(len)
     } while (measure.nextContour())
 
-    val totalLength = contours.sumOf { it.second.toDouble() }.toFloat().coerceAtLeast(1f)
+    val totalLength = contourLengths.sumOf { it.toDouble() }.toFloat().coerceAtLeast(1f)
     var remaining = totalLength * progress.coerceIn(0f, 1f)
-    val revealMeasure = PathMeasure()
+    val revealMeasure = android.graphics.PathMeasure(fullPath.asAndroidPath(), false)
 
-    for ((contourPath, contourLen) in contours) {
+    do {
         if (remaining <= 0.2f) break
-        val take = remaining.coerceAtMost(contourLen)
-        val seg = Path()
-        revealMeasure.setPath(contourPath, false)
-        revealMeasure.getSegment(0f, take, seg, true)
-        drawPath(
-            path = seg,
-            color = color.copy(alpha = strokeAlpha),
-            style = Stroke(
-                width = strokePx,
-                cap = StrokeCap.Round,
-                join = StrokeJoin.Round,
-            ),
-        )
-        remaining -= take
-    }
+        val contourLen = revealMeasure.length
+        if (contourLen > 0.5f) {
+            val take = remaining.coerceAtMost(contourLen)
+            val androidSeg = android.graphics.Path()
+            revealMeasure.getSegment(0f, take, androidSeg, true)
+            remaining -= take
+            drawPath(
+                path = androidSeg.asComposePath(),
+                color = color.copy(alpha = strokeAlpha),
+                style = Stroke(
+                    width = strokePx,
+                    cap = StrokeCap.Round,
+                    join = StrokeJoin.Round,
+                ),
+            )
+        }
+    } while (revealMeasure.nextContour())
 
     // Valen wet paint drip (`Motion.DripMs = 900`) on marker underlines
     if (kind == ValenScribbleKind.UNDERLINE && dripProgress > 0.02f) {

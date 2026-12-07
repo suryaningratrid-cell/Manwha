@@ -296,7 +296,7 @@ internal fun LyricsDisplaySection(
         item {
             val (scribbleIntensity, onScribbleIntensityChange) = rememberEnumPreference(
                 moe.rukamori.archivetune.constants.ValenScribbleIntensityKey,
-                defaultValue = moe.rukamori.archivetune.constants.ValenScribbleIntensity.BALANCED,
+                defaultValue = moe.rukamori.archivetune.constants.ValenScribbleIntensity.EXPRESSIVE,
             )
             EnumListPreference(
                 title = { Text(stringResource(R.string.valen_scribble_intensity)) },
@@ -309,10 +309,10 @@ internal fun LyricsDisplaySection(
                             stringResource(R.string.valen_scribble_off)
                         moe.rukamori.archivetune.constants.ValenScribbleIntensity.SUBTLE ->
                             stringResource(R.string.valen_scribble_subtle)
-                        moe.rukamori.archivetune.constants.ValenScribbleIntensity.BALANCED ->
-                            stringResource(R.string.valen_scribble_balanced)
                         moe.rukamori.archivetune.constants.ValenScribbleIntensity.EXPRESSIVE ->
                             stringResource(R.string.valen_scribble_expressive)
+                        moe.rukamori.archivetune.constants.ValenScribbleIntensity.WILD ->
+                            stringResource(R.string.valen_scribble_wild)
                     }
                 },
             )

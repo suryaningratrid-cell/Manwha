@@ -75,12 +75,10 @@ internal fun resolveMiniPlayerCornerDp(
         effectiveStyle == MiniPlayerDesignStyle.NOCTYRA_CAPSULE -> 20.dp
         effectiveStyle == MiniPlayerDesignStyle.VALEN_GLASS -> 22.dp
         effectiveStyle == MiniPlayerDesignStyle.COMPACT_GLASS -> 22.dp
-        effectiveStyle == MiniPlayerDesignStyle.MOCHY_BUBBLE,
-        effectiveStyle == MiniPlayerDesignStyle.AETHER_LIQUID,
-        -> 34.dp
-        effectiveStyle == MiniPlayerDesignStyle.NZIK_DOCK,
-        effectiveStyle == MiniPlayerDesignStyle.NOMATUNE_PALETTE,
-        -> 26.dp
+        effectiveStyle == MiniPlayerDesignStyle.MOCHY_BUBBLE ||
+            effectiveStyle == MiniPlayerDesignStyle.AETHER_LIQUID -> 34.dp
+        effectiveStyle == MiniPlayerDesignStyle.NZIK_DOCK ||
+            effectiveStyle == MiniPlayerDesignStyle.NOMATUNE_PALETTE -> 26.dp
         else -> 20.dp
     }
 
