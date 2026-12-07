@@ -12,8 +12,11 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
@@ -59,9 +62,20 @@ internal fun LyricsDisplayView(
     bottomOverlayPadding: Dp = 0.dp,
     modifier: Modifier = Modifier,
 ) {
+    val (lyricsMode, onLyricsModeChange) = rememberEnumPreference(
+        LyricsAnimationModeKey,
+        defaultValue = LyricsAnimationMode.AETHER,
+    )
+    val isFullBleedStage =
+        isSynced &&
+            yumaDocument.lines.isNotEmpty() &&
+            (lyricsMode == LyricsAnimationMode.NETHER_FLOW || lyricsMode == LyricsAnimationMode.VALEN)
+
     Box(
         contentAlignment = Alignment.TopCenter,
-        modifier = modifier.fillMaxSize().padding(bottom = 12.dp),
+        modifier = modifier
+            .fillMaxSize()
+            .then(if (isFullBleedStage) Modifier else Modifier.padding(bottom = 12.dp)),
     ) {
         when {
             lyrics == LYRICS_NOT_FOUND -> {
@@ -115,11 +129,10 @@ internal fun LyricsDisplayView(
             }
 
             else -> {
-                val (lyricsMode, onLyricsModeChange) = rememberEnumPreference(
-                    LyricsAnimationModeKey,
-                    defaultValue = LyricsAnimationMode.AETHER,
-                )
                 val accentColor = MaterialTheme.colorScheme.primary
+                val hudController = LocalLyricsHudController.current
+                val statusBarTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+                val switcherAlpha = if (isFullBleedStage && hudController?.hudVisible == false) 0f else 1f
 
                 Box(modifier = Modifier.fillMaxSize()) {
                     when (lyricsMode) {
@@ -167,43 +180,67 @@ internal fun LyricsDisplayView(
                                 modifier = Modifier.fillMaxSize(),
                             )
                         }
+
+                        LyricsAnimationMode.VALEN -> {
+                            ValenLyricsView(
+                                document = yumaDocument,
+                                positionMsProvider = yumaPositionMsProvider,
+                                listState = listState,
+                                autoScrollEnabled = autoScrollEnabled,
+                                accentColor = accentColor,
+                                textColor = textColor,
+                                bottomOverlayPadding = bottomOverlayPadding,
+                                onSeek = onYumaSeek,
+                                onLineLongPress = onYumaLineLongPress,
+                                modifier = Modifier.fillMaxSize(),
+                            )
+                        }
                     }
 
-                    // Inline Lyrics Engine Switcher Pill (`Aether` · `NetherFlow` · `Standard`)
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(3.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier
-                            .align(Alignment.TopEnd)
-                            .padding(end = 14.dp, top = 10.dp)
-                            .clip(CircleShape)
-                            .background(Color.Black.copy(alpha = 0.44f))
-                            .border(0.8.dp, Color.White.copy(alpha = 0.14f), CircleShape)
-                            .padding(horizontal = 5.dp, vertical = 4.dp),
-                    ) {
-                        listOf(
-                            LyricsAnimationMode.AETHER to "Aether",
-                            LyricsAnimationMode.NETHER_FLOW to "Nether",
-                            LyricsAnimationMode.STANDARD to "Classic",
-                        ).forEach { (mode, label) ->
-                            val selected = mode == lyricsMode
-                            Box(
-                                modifier = Modifier
-                                    .clip(CircleShape)
-                                    .background(
-                                        if (selected) accentColor.copy(alpha = 0.34f)
-                                        else Color.Transparent,
-                                    )
-                                    .clickable { onLyricsModeChange(mode) }
-                                    .padding(horizontal = 8.dp, vertical = 4.dp),
-                            ) {
-                                Text(
-                                    text = label,
-                                    style = MaterialTheme.typography.labelSmall.copy(
-                                        fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-                                        color = if (selected) Color.White else Color.White.copy(alpha = 0.65f),
-                                    ),
+                    // Inline Lyrics Engine Switcher Pill (`Aether` · `Valen` · `Nether` · `Classic`)
+                    if (switcherAlpha > 0.02f) {
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(2.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier
+                                .align(Alignment.TopEnd)
+                                .padding(
+                                    end = 12.dp,
+                                    top = if (isFullBleedStage) statusBarTop + 68.dp else 10.dp,
                                 )
+                                .clip(CircleShape)
+                                .background(Color.Black.copy(alpha = 0.48f))
+                                .border(0.8.dp, Color.White.copy(alpha = 0.14f), CircleShape)
+                                .padding(horizontal = 4.dp, vertical = 3.dp),
+                        ) {
+                            listOf(
+                                LyricsAnimationMode.AETHER to "Aether",
+                                LyricsAnimationMode.VALEN to "Valen",
+                                LyricsAnimationMode.NETHER_FLOW to "Nether",
+                                LyricsAnimationMode.STANDARD to "Classic",
+                            ).forEach { (mode, label) ->
+                                val selected = mode == lyricsMode
+                                Box(
+                                    modifier = Modifier
+                                        .clip(CircleShape)
+                                        .background(
+                                            if (selected) accentColor.copy(alpha = 0.36f)
+                                            else Color.Transparent,
+                                        )
+                                        .clickable {
+                                            hudController?.showHudAndBump()
+                                            onLyricsModeChange(mode)
+                                        }
+                                        .padding(horizontal = 7.dp, vertical = 4.dp),
+                                ) {
+                                    Text(
+                                        text = label,
+                                        style = MaterialTheme.typography.labelSmall.copy(
+                                            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                                            color = if (selected) Color.White else Color.White.copy(alpha = 0.65f),
+                                        ),
+                                    )
+                                }
                             }
                         }
                     }

@@ -867,6 +867,13 @@ class MusicService :
             }
         playerInitialized.value = true
         crossmixDirector = CrossmixDirector(scope = scope, host = CrossmixHost())
+        moe.rukamori.archivetune.floating.FloatingLyricsController.attachMusicService(
+            service = this,
+            scope = scope,
+            database = database,
+            dataStore = dataStore,
+            lyricsHelper = lyricsHelper,
+        )
         observeTransitionSettings()
         queueManager
         widgetUpdater =
@@ -1360,6 +1367,7 @@ class MusicService :
         moe.rukamori.archivetune.playback.discord.createTransientSongFromMedia(media)
 
     override fun onDestroy() {
+        moe.rukamori.archivetune.floating.FloatingLyricsController.detachMusicService(this)
         if (::crossmixDirector.isInitialized) {
             crossmixDirector.release()
         }

@@ -276,11 +276,23 @@ fun AppearanceThemeSection(
         rememberPreference(HomeBackgroundBrightnessKey, defaultValue = 1f)
     val (randomHomeBgOnStartup, onRandomHomeBgOnStartupChange) =
         rememberPreference(RandomHomeBackgroundOnStartupKey, defaultValue = false)
+    val (_, onMiniPlayerDesignStyleChange) = rememberEnumPreference(
+        moe.rukamori.archivetune.constants.MiniPlayerDesignStyleKey,
+        defaultValue = moe.rukamori.archivetune.constants.MiniPlayerDesignStyle.NOCTYRA_CAPSULE,
+    )
 
     val handleSelectPreset: (AppThemePreset) -> Unit = { nextPreset ->
         onThemePresetChange(nextPreset)
         defaultZyxMovingSceneFor(nextPreset)?.let { pairedScene ->
             onHomeBackgroundStyleChange(pairedScene)
+        }
+        when {
+            nextPreset == AppThemePreset.MOCHY_TERMINAL ->
+                onMiniPlayerDesignStyleChange(moe.rukamori.archivetune.constants.MiniPlayerDesignStyle.MOCHY_TERMINAL)
+            nextPreset == AppThemePreset.MOCHY_OUTLINE ->
+                onMiniPlayerDesignStyleChange(moe.rukamori.archivetune.constants.MiniPlayerDesignStyle.MOCHY_OUTLINE)
+            nextPreset.isMochyFamily ->
+                onMiniPlayerDesignStyleChange(moe.rukamori.archivetune.constants.MiniPlayerDesignStyle.NOCTYRA_CAPSULE)
         }
     }
 

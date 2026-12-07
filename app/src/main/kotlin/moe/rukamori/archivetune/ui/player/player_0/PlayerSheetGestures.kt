@@ -94,7 +94,10 @@ internal fun rememberPlayerSheetGestures(
             },
             onCollapseQueue = {
                 motionScope.onCloseQueueClick()
-            }
+            },
+            onDismissCollapsed = {
+                currentOnAction(PlayerAction.Dismiss)
+            },
         )
     }
 

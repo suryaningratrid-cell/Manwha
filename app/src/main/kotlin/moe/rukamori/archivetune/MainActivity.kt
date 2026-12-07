@@ -79,9 +79,16 @@ class MainActivity : ComponentActivity() {
     override fun onStart() {
         super.onStart()
         musicServiceBinding.onStart()
+        moe.rukamori.archivetune.floating.FloatingLyricsController.onAppForegroundChanged(this, inForeground = true)
+    }
+
+    override fun onResume() {
+        super.onResume()
+        moe.rukamori.archivetune.floating.FloatingLyricsController.onActivityResumed(this)
     }
 
     override fun onStop() {
+        moe.rukamori.archivetune.floating.FloatingLyricsController.onAppForegroundChanged(this, inForeground = false)
         musicServiceBinding.onStop()
         super.onStop()
     }

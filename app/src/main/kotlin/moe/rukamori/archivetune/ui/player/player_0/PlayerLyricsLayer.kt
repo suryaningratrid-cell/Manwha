@@ -1,25 +1,35 @@
 /*
  * YumaPlayer (2026) | Original work by MuwMix
- * https://github.com/MuwMx/YumaPlayer
+ * Noctyra Music (2026) | Full-bleed edge-to-edge stage & Cinema HUD auto-hide
  * GPL-3.0 License | Contributors: see git history
  */
 
 package moe.rukamori.archivetune.ui.player.player_0
 
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.layout.layout
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.StateFlow
+import moe.rukamori.archivetune.constants.LyricsAnimationMode
+import moe.rukamori.archivetune.constants.LyricsAnimationModeKey
+import moe.rukamori.archivetune.ui.component.lyrics.LocalLyricsHudController
 import moe.rukamori.archivetune.ui.component.lyrics.LocalYumaLyricsScrollState
+import moe.rukamori.archivetune.ui.component.lyrics.LyricsHudController
 import moe.rukamori.archivetune.ui.component.lyrics.YumaLyricsScrollState
 import moe.rukamori.archivetune.ui.haptics.rememberYumaHaptics
 import moe.rukamori.archivetune.ui.player.lyrics_0.LyricsColumn
@@ -28,6 +38,7 @@ import moe.rukamori.archivetune.ui.player.player_0.buttons.PlayerAction
 import moe.rukamori.archivetune.ui.player.player_0.scoped.ActiveDragSheet
 import moe.rukamori.archivetune.ui.player.player_0.scoped.SheetVerticalDragGestureHandler
 import moe.rukamori.archivetune.ui.state.PlayerUiState
+import moe.rukamori.archivetune.utils.rememberEnumPreference
 
 @Composable
 internal fun PlayerLyricsLayer(
@@ -44,78 +55,139 @@ internal fun PlayerLyricsLayer(
     dragHandler: SheetVerticalDragGestureHandler? = null,
 ) {
     val haptics = rememberYumaHaptics()
+    val (lyricsMode) = rememberEnumPreference(
+        LyricsAnimationModeKey,
+        defaultValue = LyricsAnimationMode.AETHER,
+    )
+    val isFullBleedStage =
+        lyricsMode == LyricsAnimationMode.NETHER_FLOW ||
+            lyricsMode == LyricsAnimationMode.VALEN
+
+    val hudController = remember { LyricsHudController(initialVisible = true) }
+
+    // Reset HUD visibility whenever user switches lyrics engine or opens lyrics sheet
+    LaunchedEffect(lyricsMode) {
+        hudController.showHudAndBump()
+    }
+
+    // Cinema Full-Screen Auto-Hide for NetherFlow while playing
+    LaunchedEffect(
+        lyricsMode,
+        state.isPlaying,
+        hudController.hudVisible,
+        hudController.interactionEpoch,
+        hudController.keepHudPinned,
+    ) {
+        if (
+            lyricsMode == LyricsAnimationMode.NETHER_FLOW &&
+            state.isPlaying &&
+            hudController.hudVisible &&
+            !hudController.keepHudPinned
+        ) {
+            delay(4_800L)
+            hudController.autoHideNow()
+        }
+    }
+
+    val hudAlpha by animateFloatAsState(
+        targetValue = if (!isFullBleedStage || hudController.hudVisible) 1f else 0f,
+        animationSpec = tween(durationMillis = 280),
+        label = "LyricsStageHudAlpha",
+    )
 
     val lyricsListState = rememberLazyListState()
     val yumaScrollState = remember { YumaLyricsScrollState() }
-    val canDragLyrics by remember(lyricsListState, yumaScrollState) {
+    val canDragLyrics by remember(lyricsListState, yumaScrollState, lyricsMode) {
         derivedStateOf {
             lyricsFractionProvider() > 0.05f &&
-                    lyricsListState.firstVisibleItemIndex == 0 &&
-                    lyricsListState.firstVisibleItemScrollOffset == 0 &&
-                    yumaScrollState.isAtTop
+                (lyricsMode == LyricsAnimationMode.NETHER_FLOW ||
+                    (lyricsListState.firstVisibleItemIndex == 0 &&
+                        lyricsListState.firstVisibleItemScrollOffset == 0 &&
+                        yumaScrollState.isAtTop))
         }
     }
     val lyricsNestedScrollConnection = remember(dragHandler) {
         dragHandler?.createNestedScrollConnection(
             canDragProvider = { canDragLyrics },
-            targetSheet = ActiveDragSheet.LYRICS
+            targetSheet = ActiveDragSheet.LYRICS,
         )
     }
 
+    val stageBackgroundColor = when (lyricsMode) {
+        LyricsAnimationMode.NETHER_FLOW -> Color(0xFF050507)
+        LyricsAnimationMode.VALEN -> Color(0xFF090A0E)
+        else -> Color.Transparent
+    }
 
+    CompositionLocalProvider(LocalLyricsHudController provides hudController) {
+        PlayerOverlaySheet(
+            fractionProvider = lyricsFractionProvider,
+            backgroundColor = stageBackgroundColor,
+            fullBleed = isFullBleedStage,
+            modifier = modifier,
+            showDragHandle = false,
+            dragHandler = dragHandler,
+            headerContent = {
+                val isHeaderVisible by remember {
+                    derivedStateOf { lyricsFractionProvider() > 0.05f }
+                }
 
-    PlayerOverlaySheet(
-        fractionProvider = lyricsFractionProvider,
-        backgroundColor = Color.Transparent,
-        modifier = modifier,
-        showDragHandle = false,
-        dragHandler = dragHandler,
-        headerContent = {
-            val isHeaderVisible by remember {
-                derivedStateOf { lyricsFractionProvider() > 0.05f }
-            }
-
-            if (isHeaderVisible) {
-                LyricsHeader(
-                    state = state,
-                    animateProgressProvider = lyricsFractionProvider,
-                    onCloseClick = onCloseLyricsClick,
-                    onMoreClick = {
-                        haptics.click()
-                        onMoreLyricsClick()
-                    },
-                    isVisible = true,
-                    modifier = Modifier.align(Alignment.TopCenter),
-                )
-            }
-        },
-    ) {
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .then(
-                    if (lyricsNestedScrollConnection != null) {
-                        Modifier.nestedScroll(lyricsNestedScrollConnection)
-                    } else {
-                        Modifier
-                    }
-                )
+                if (isHeaderVisible && hudAlpha > 0.02f) {
+                    LyricsHeader(
+                        state = state,
+                        animateProgressProvider = lyricsFractionProvider,
+                        onCloseClick = onCloseLyricsClick,
+                        onMoreClick = {
+                            haptics.click()
+                            hudController.showHudAndBump()
+                            onMoreLyricsClick()
+                        },
+                        isVisible = true,
+                        modifier = Modifier
+                            .align(Alignment.TopCenter)
+                            .layout { measurable, constraints ->
+                                if (hudAlpha < 0.05f) {
+                                    layout(0, 0) {}
+                                } else {
+                                    val p = measurable.measure(constraints)
+                                    layout(p.width, p.height) { p.placeRelative(0, 0) }
+                                }
+                            }
+                            .graphicsLayer {
+                                alpha = hudAlpha
+                                translationY = -(1f - hudAlpha) * 24f
+                            },
+                    )
+                }
+            },
         ) {
-            CompositionLocalProvider(LocalYumaLyricsScrollState provides yumaScrollState) {
-                LyricsColumn(
-                    state = state,
-                    animateProgressProvider = lyricsFractionProvider,
-                    playbackProgress = playbackProgress,
-                    onCloseClick = onCloseLyricsClick,
-                    onMoreClick = onMoreLyricsClick,
-                    onSearchClick = onSearchLyricsClick,
-                    lazyListState = lyricsListState,
-                    onAction = onAction,
-                    onLineClick = { timeMs -> onSeek(timeMs.toFloat()) },
-                    onSeek = onSeek,
-                    onSeekStarted = onSeekStarted,
-                    modifier = Modifier.fillMaxSize(),
-                )
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .then(
+                        if (lyricsNestedScrollConnection != null) {
+                            Modifier.nestedScroll(lyricsNestedScrollConnection)
+                        } else {
+                            Modifier
+                        },
+                    ),
+            ) {
+                CompositionLocalProvider(LocalYumaLyricsScrollState provides yumaScrollState) {
+                    LyricsColumn(
+                        state = state,
+                        animateProgressProvider = lyricsFractionProvider,
+                        playbackProgress = playbackProgress,
+                        onCloseClick = onCloseLyricsClick,
+                        onMoreClick = onMoreLyricsClick,
+                        onSearchClick = onSearchLyricsClick,
+                        lazyListState = lyricsListState,
+                        onAction = onAction,
+                        onLineClick = { timeMs -> onSeek(timeMs.toFloat()) },
+                        onSeek = onSeek,
+                        onSeekStarted = onSeekStarted,
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                }
             }
         }
     }

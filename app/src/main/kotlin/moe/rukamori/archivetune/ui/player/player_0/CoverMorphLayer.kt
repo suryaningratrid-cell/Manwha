@@ -135,7 +135,7 @@ internal class CoverMorphState(
 
     fun isMorphActive(): Boolean {
         val p = expansionFraction()
-        return p in 0.001f..0.999f && hasValidAnchors()
+        return p in 0.045f..0.995f && hasValidAnchors()
     }
 }
 
@@ -160,9 +160,9 @@ internal fun rememberCoverMorphState(
         density,
     ) {
         val safeW = screenWidthPx.coerceAtLeast(1f)
-        val miniSizePx = with(density) { 40.dp.toPx() }
-        val miniLeftPx = collapsedHorizontalInsetPx + with(density) { 16.dp.toPx() }
-        val miniTopInsetPx = with(density) { 12.dp.toPx() }
+        val miniSizePx = with(density) { 46.dp.toPx() }
+        val miniLeftPx = collapsedHorizontalInsetPx + with(density) { 10.dp.toPx() }
+        val miniTopInsetPx = with(density) { 9.dp.toPx() }
         val cardHorizontalPaddingPx = with(density) { 22.dp.toPx() }
         val cardWidthPx = (safeW - cardHorizontalPaddingPx * 2f).coerceAtLeast(1f)
         val cardDefaultTopPx = statusBarTopPx + with(density) { 72.dp.toPx() }
@@ -351,7 +351,7 @@ internal fun CoverMorphLayer(
                     val t = p
 
                     val start = morphState.miniRect()
-                    val startRadius = min(start.width, start.height) / 2f
+                    val startRadius = 12.dp.toPx().coerceAtMost(min(start.width, start.height) / 2f)
                     val midTargetRadius = if (immersive) midImmersiveRadiusPx else cardCornerRadiusPx
                     val targetRadius = if (immersive) 0f else cardCornerRadiusPx
                     val midRadius = lerp(startRadius, midTargetRadius, t)
@@ -360,12 +360,7 @@ internal fun CoverMorphLayer(
 
                     shape = morphShape
                     clip = true
-
-                    val angle = morphState.vinylRotationDeg()
-                    val norm = ((angle % 360f) + 540f) % 360f - 180f
-                    val alignT = (p / 0.30f).coerceIn(0f, 1f)
-                    val easedAlign = FastOutSlowInEasing.transform(alignT)
-                    rotationZ = norm * (1f - easedAlign)
+                    rotationZ = 0f
 
                     val sideFade = sideEdgeFade(p)
                     val bottomFade = if (immersive) ((p - 0.5f) / 0.45f).coerceIn(0f, 1f) else 0f

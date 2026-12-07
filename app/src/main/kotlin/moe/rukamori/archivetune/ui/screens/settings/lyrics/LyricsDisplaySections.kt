@@ -218,10 +218,117 @@ internal fun LyricsDisplaySection(
                 valueText = { mode ->
                     when (mode) {
                         LyricsAnimationMode.STANDARD -> stringResource(R.string.lyrics_mode_standard)
+                        LyricsAnimationMode.VALEN -> stringResource(R.string.lyrics_mode_valen)
                         LyricsAnimationMode.NETHER_FLOW -> stringResource(R.string.lyrics_mode_netherflow)
                         LyricsAnimationMode.AETHER -> stringResource(R.string.lyrics_mode_aether)
                     }
                 },
+            )
+        }
+
+        item {
+            val context = androidx.compose.ui.platform.LocalContext.current
+            val (floatingEnabled) = rememberPreference(
+                moe.rukamori.archivetune.constants.FloatingLyricsEnabledKey,
+                defaultValue = false,
+            )
+            SwitchPreference(
+                title = { Text(stringResource(R.string.floating_lyrics_enable)) },
+                description = stringResource(R.string.floating_lyrics_enable_desc),
+                icon = { Icon(painterResource(R.drawable.lyrics), null) },
+                checked = floatingEnabled,
+                onCheckedChange = { enabled ->
+                    moe.rukamori.archivetune.floating.FloatingLyricsController
+                        .setFloatingLyricsEnabled(context, enabled)
+                },
+            )
+        }
+
+        item {
+            val (floatingStyle, onFloatingStyleChange) = rememberEnumPreference(
+                moe.rukamori.archivetune.constants.FloatingLyricsStyleKey,
+                defaultValue = moe.rukamori.archivetune.constants.FloatingLyricsStyle.MOCHY_BUBBLE,
+            )
+            EnumListPreference(
+                title = { Text(stringResource(R.string.floating_lyrics_style)) },
+                icon = { Icon(painterResource(R.drawable.ic_palette), null) },
+                selectedValue = floatingStyle,
+                onValueSelected = onFloatingStyleChange,
+                valueText = { style ->
+                    when (style) {
+                        moe.rukamori.archivetune.constants.FloatingLyricsStyle.MOCHY_BUBBLE ->
+                            stringResource(R.string.floating_lyrics_style_bubble)
+                        moe.rukamori.archivetune.constants.FloatingLyricsStyle.CINEMA_GLASS ->
+                            stringResource(R.string.floating_lyrics_style_glass)
+                    }
+                },
+            )
+        }
+
+        item {
+            val (showInApp, onShowInAppChange) = rememberPreference(
+                moe.rukamori.archivetune.constants.FloatingLyricsShowInAppKey,
+                defaultValue = true,
+            )
+            SwitchPreference(
+                title = { Text(stringResource(R.string.floating_lyrics_show_in_app)) },
+                description = stringResource(R.string.floating_lyrics_show_in_app_desc),
+                icon = { Icon(painterResource(R.drawable.lyrics), null) },
+                checked = showInApp,
+                onCheckedChange = onShowInAppChange,
+            )
+        }
+
+        item {
+            val (touchLock, onTouchLockChange) = rememberPreference(
+                moe.rukamori.archivetune.constants.FloatingLyricsTouchLockKey,
+                defaultValue = false,
+            )
+            SwitchPreference(
+                title = { Text(stringResource(R.string.floating_lyrics_touch_lock)) },
+                description = stringResource(R.string.floating_lyrics_touch_lock_desc),
+                icon = { Icon(painterResource(R.drawable.lyrics), null) },
+                checked = touchLock,
+                onCheckedChange = onTouchLockChange,
+            )
+        }
+
+        item {
+            val (scribbleIntensity, onScribbleIntensityChange) = rememberEnumPreference(
+                moe.rukamori.archivetune.constants.ValenScribbleIntensityKey,
+                defaultValue = moe.rukamori.archivetune.constants.ValenScribbleIntensity.BALANCED,
+            )
+            EnumListPreference(
+                title = { Text(stringResource(R.string.valen_scribble_intensity)) },
+                icon = { Icon(painterResource(R.drawable.auto_awesome), null) },
+                selectedValue = scribbleIntensity,
+                onValueSelected = onScribbleIntensityChange,
+                valueText = { mode ->
+                    when (mode) {
+                        moe.rukamori.archivetune.constants.ValenScribbleIntensity.OFF ->
+                            stringResource(R.string.valen_scribble_off)
+                        moe.rukamori.archivetune.constants.ValenScribbleIntensity.SUBTLE ->
+                            stringResource(R.string.valen_scribble_subtle)
+                        moe.rukamori.archivetune.constants.ValenScribbleIntensity.BALANCED ->
+                            stringResource(R.string.valen_scribble_balanced)
+                        moe.rukamori.archivetune.constants.ValenScribbleIntensity.EXPRESSIVE ->
+                            stringResource(R.string.valen_scribble_expressive)
+                    }
+                },
+            )
+        }
+
+        item {
+            val (depthBlur, onDepthBlurChange) = rememberPreference(
+                moe.rukamori.archivetune.constants.ValenDepthBlurKey,
+                defaultValue = true,
+            )
+            SwitchPreference(
+                title = { Text(stringResource(R.string.valen_depth_blur)) },
+                description = stringResource(R.string.valen_depth_blur_desc),
+                icon = { Icon(painterResource(R.drawable.auto_awesome), null) },
+                checked = depthBlur,
+                onCheckedChange = onDepthBlurChange,
             )
         }
 

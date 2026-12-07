@@ -37,13 +37,52 @@ import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.blur.HazeBlurStyle
 import dev.chrisbanes.haze.blur.HazeColorEffect
 import dev.chrisbanes.haze.blur.hazeBlur
+import moe.rukamori.archivetune.constants.AppThemePreset
 import moe.rukamori.archivetune.constants.BlurNavBarKey
 import moe.rukamori.archivetune.constants.DisableBlurKey
 import moe.rukamori.archivetune.constants.MiniPlayerDesignStyle
 import moe.rukamori.archivetune.constants.MiniPlayerDesignStyleKey
 import moe.rukamori.archivetune.ui.settings.SettingsDimensions
+import moe.rukamori.archivetune.ui.theme.LocalAppThemePreset
 import moe.rukamori.archivetune.utils.rememberEnumPreference
 import moe.rukamori.archivetune.utils.rememberPreference
+
+internal fun resolveEffectiveMiniPlayerStyle(
+    designStyle: MiniPlayerDesignStyle,
+    themePreset: AppThemePreset,
+): MiniPlayerDesignStyle =
+    if (designStyle == MiniPlayerDesignStyle.NOCTYRA_CAPSULE) {
+        when {
+            themePreset.isTerminalLook -> MiniPlayerDesignStyle.MOCHY_TERMINAL
+            themePreset.isPureOutlineLook -> MiniPlayerDesignStyle.MOCHY_OUTLINE
+            else -> designStyle
+        }
+    } else {
+        designStyle
+    }
+
+internal fun resolveMiniPlayerCornerDp(
+    effectiveStyle: MiniPlayerDesignStyle,
+    themePreset: AppThemePreset = AppThemePreset.NOCTYRA,
+): androidx.compose.ui.unit.Dp =
+    when {
+        effectiveStyle == MiniPlayerDesignStyle.MOCHY_TERMINAL -> 0.dp
+        effectiveStyle == MiniPlayerDesignStyle.MOCHY_OUTLINE -> 10.dp
+        effectiveStyle == MiniPlayerDesignStyle.CLASSIC -> 12.dp
+        effectiveStyle == MiniPlayerDesignStyle.AURIS_SLIM -> 16.dp
+        effectiveStyle == MiniPlayerDesignStyle.NOCTYRA_CAPSULE && themePreset.isZyxPopLook -> 14.dp
+        effectiveStyle == MiniPlayerDesignStyle.NOCTYRA_CAPSULE && themePreset.isMeloLook -> 12.dp
+        effectiveStyle == MiniPlayerDesignStyle.NOCTYRA_CAPSULE -> 20.dp
+        effectiveStyle == MiniPlayerDesignStyle.VALEN_GLASS -> 22.dp
+        effectiveStyle == MiniPlayerDesignStyle.COMPACT_GLASS -> 22.dp
+        effectiveStyle == MiniPlayerDesignStyle.MOCHY_BUBBLE,
+        effectiveStyle == MiniPlayerDesignStyle.AETHER_LIQUID,
+        -> 34.dp
+        effectiveStyle == MiniPlayerDesignStyle.NZIK_DOCK,
+        effectiveStyle == MiniPlayerDesignStyle.NOMATUNE_PALETTE,
+        -> 26.dp
+        else -> 20.dp
+    }
 
 @Composable
 internal fun rememberMiniHazeStyle(
@@ -146,6 +185,10 @@ internal fun Modifier.playerSheetGlassBorder(
         MiniPlayerDesignStyleKey,
         defaultValue = MiniPlayerDesignStyle.NOCTYRA_CAPSULE,
     )
+    val themePreset = LocalAppThemePreset.current
+    val effectiveStyle = resolveEffectiveMiniPlayerStyle(designStyle, themePreset)
+    val collapsedCornerDp = resolveMiniPlayerCornerDp(effectiveStyle, themePreset)
+
     this.drawWithCache {
         val strokeWidthPx = SettingsDimensions.GlassBorderThickness.toPx()
         val halfStroke = strokeWidthPx / 2f
@@ -158,20 +201,17 @@ internal fun Modifier.playerSheetGlassBorder(
             val fraction = expansionFractionProvider()
             drawContent()
 
-            val styleDrawsOwnBorder =
-                designStyle == MiniPlayerDesignStyle.MOCHY_OUTLINE ||
-                    designStyle == MiniPlayerDesignStyle.MOCHY_TERMINAL ||
-                    designStyle == MiniPlayerDesignStyle.MOCHY_BUBBLE
-            if (!styleDrawsOwnBorder && fraction < SettingsDimensions.FullyExpandedThreshold) {
+            // All Noctyra/Mochy/Valen mini-player styles draw their own bespoke rim when collapsed,
+            // so only fade in the sheet transition border mid-drag (`0.08f..0.99f`).
+            if (fraction in 0.08f..SettingsDimensions.FullyExpandedThreshold) {
                 val borderFade = (1f - (fraction / SettingsDimensions.ExpansionThresholdFraction)).coerceIn(0f, 1f)
                 if (borderFade > 0f) {
-                    val collapsedCornerDp = miniPlayerCollapsedCornerDp(designStyle)
                     val radiusPx = with(density) {
                         androidx.compose.ui.unit.lerp(collapsedCornerDp, 0.dp, fraction.coerceIn(0f, 1f)).toPx()
                     }
                     drawRoundRect(
                         brush = borderBrush,
-                        alpha = borderFade,
+                        alpha = borderFade * 0.55f,
                         topLeft = Offset(halfStroke, halfStroke),
                         size = Size(size.width - strokeWidthPx, size.height - strokeWidthPx),
                         cornerRadius = CornerRadius(radiusPx, radiusPx),
@@ -184,20 +224,7 @@ internal fun Modifier.playerSheetGlassBorder(
 }
 
 internal fun miniPlayerCollapsedCornerDp(style: MiniPlayerDesignStyle): androidx.compose.ui.unit.Dp =
-    when (style) {
-        MiniPlayerDesignStyle.MOCHY_TERMINAL -> 0.dp
-        MiniPlayerDesignStyle.MOCHY_OUTLINE -> 8.dp
-        MiniPlayerDesignStyle.CLASSIC -> 12.dp
-        MiniPlayerDesignStyle.AURIS_SLIM -> 16.dp
-        MiniPlayerDesignStyle.COMPACT_GLASS -> 22.dp
-        MiniPlayerDesignStyle.MOCHY_BUBBLE,
-        MiniPlayerDesignStyle.AETHER_LIQUID,
-        -> 36.dp
-        MiniPlayerDesignStyle.NOCTYRA_CAPSULE,
-        MiniPlayerDesignStyle.NZIK_DOCK,
-        MiniPlayerDesignStyle.NOMATUNE_PALETTE,
-        -> 28.dp
-    }
+    resolveMiniPlayerCornerDp(style, AppThemePreset.NOCTYRA)
 
 @Composable
 internal fun rememberPlayerSheetPillShape(
@@ -209,7 +236,9 @@ internal fun rememberPlayerSheetPillShape(
         MiniPlayerDesignStyleKey,
         defaultValue = MiniPlayerDesignStyle.NOCTYRA_CAPSULE,
     )
-    val collapsedCornerDp = miniPlayerCollapsedCornerDp(designStyle)
+    val themePreset = LocalAppThemePreset.current
+    val effectiveStyle = resolveEffectiveMiniPlayerStyle(designStyle, themePreset)
+    val collapsedCornerDp = resolveMiniPlayerCornerDp(effectiveStyle, themePreset)
     return remember(density, isDocked, collapsedCornerDp) {
         object : Shape {
             override fun createOutline(

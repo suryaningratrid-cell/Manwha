@@ -109,8 +109,10 @@ import kotlin.math.roundToInt
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 import moe.rukamori.archivetune.R
+import moe.rukamori.archivetune.constants.AppThemePreset
 import moe.rukamori.archivetune.constants.MiniPlayerDesignStyle
 import moe.rukamori.archivetune.constants.MiniPlayerHeight
+import moe.rukamori.archivetune.constants.SwipeToSongKey
 import moe.rukamori.archivetune.lyrics.model.LyricsEntry
 import moe.rukamori.archivetune.ui.component.MarqueeText
 import moe.rukamori.archivetune.ui.haptics.rememberYumaHaptics
@@ -118,6 +120,7 @@ import moe.rukamori.archivetune.ui.player.player_0.buttons.PlayerAction
 import moe.rukamori.archivetune.ui.state.PlayerUiState
 import moe.rukamori.archivetune.ui.theme.LocalAppThemePreset
 import moe.rukamori.archivetune.ui.theme.SoftTextShadow
+import moe.rukamori.archivetune.utils.rememberPreference
 
 // Mochy FrostedGlass 64x64 anti-banding grain brush (`FrostGrainAlpha = 0.035f`)
 private const val MochyFrostGrainAlpha = 0.035f
@@ -197,26 +200,18 @@ internal fun NoctyraMiniPlayer(
 
     val dragOffsetX = remember { Animatable(0f) }
     var rawAccumulatedDrag by remember { mutableFloatStateOf(0f) }
-    val swipeThresholdPx = with(density) { 68.dp.toPx() }
-    val maxVisualDragPx = with(density) { 46.dp.toPx() }
+    val swipeThresholdPx = with(density) { 50.dp.toPx() }
+    val maxVisualDragPx = with(density) { 56.dp.toPx() }
+    val (swipeToSongEnabled) = rememberPreference(SwipeToSongKey, defaultValue = true)
+    val carousel = LocalSongCarousel.current
 
     val appThemePreset = LocalAppThemePreset.current
     val effectiveDesignStyle = remember(designStyle, appThemePreset) {
-        if (designStyle == MiniPlayerDesignStyle.NOCTYRA_CAPSULE) {
-            when {
-                appThemePreset.isTerminalLook -> MiniPlayerDesignStyle.MOCHY_TERMINAL
-                appThemePreset.isPureOutlineLook -> MiniPlayerDesignStyle.MOCHY_OUTLINE
-                else -> designStyle
-            }
-        } else {
-            designStyle
-        }
+        resolveEffectiveMiniPlayerStyle(designStyle, appThemePreset)
     }
 
-    val cornerRadiusDp = when {
-        effectiveDesignStyle == MiniPlayerDesignStyle.NOCTYRA_CAPSULE && appThemePreset.isZyxPopLook -> 14.dp
-        effectiveDesignStyle == MiniPlayerDesignStyle.NOCTYRA_CAPSULE && appThemePreset.isMeloLook -> 12.dp
-        else -> miniPlayerCollapsedCornerDp(effectiveDesignStyle)
+    val cornerRadiusDp = remember(effectiveDesignStyle, appThemePreset) {
+        resolveMiniPlayerCornerDp(effectiveDesignStyle, appThemePreset)
     }
     val capsuleShape = remember(cornerRadiusDp) { RoundedCornerShape(cornerRadiusDp) }
 
@@ -250,43 +245,98 @@ internal fun NoctyraMiniPlayer(
         animationSpec = infiniteRepeatable(tween(14000, easing = LinearEasing), RepeatMode.Restart),
         label = "VinylAngle",
     )
+    // Valen continuous 6400ms rim orbit light (`Motion.OrbitMs = 6400`)
+    val valenOrbitPhase by infiniteSpin.animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(tween(6400, easing = LinearEasing), RepeatMode.Restart),
+        label = "ValenOrbitPhase",
+    )
 
-    val swipeGestureModifier = Modifier.pointerInput(state.trackUrl) {
-        detectHorizontalDragGestures(
-            onDragStart = { rawAccumulatedDrag = 0f },
-            onHorizontalDrag = { change, dragAmount ->
-                change.consume()
-                rawAccumulatedDrag += dragAmount
-                val damped = (rawAccumulatedDrag * 0.52f).coerceIn(-maxVisualDragPx, maxVisualDragPx)
-                coroutineScope.launch { dragOffsetX.snapTo(damped) }
-            },
-            onDragEnd = {
-                when {
-                    rawAccumulatedDrag <= -swipeThresholdPx -> {
-                        haptics.gestureThresholdActivate()
-                        onAction(PlayerAction.Next)
+    // Valen track-change `gulp` jelly pulse + 1200ms diagonal glass light `sweep`
+    val valenGulp = remember { Animatable(0f) }
+    val valenSweep = remember { Animatable(1f) }
+    LaunchedEffect(state.trackUrl) {
+        if (state.trackUrl.isEmpty()) return@LaunchedEffect
+        launch {
+            valenGulp.snapTo(0f)
+            valenGulp.animateTo(1f, tween(130, easing = FastOutSlowInEasing))
+            valenGulp.animateTo(0f, spring(dampingRatio = 0.56f, stiffness = Spring.StiffnessMediumLow))
+        }
+        launch {
+            valenSweep.snapTo(0f)
+            valenSweep.animateTo(1f, tween(1200, easing = FastOutSlowInEasing))
+        }
+    }
+
+    // Mochy BottomSheet `PillPress` 3D perspective press tilt (`PillPressedScale = 0.97f`, `PillMaxTilt = 6f`)
+    val pillPressAmount = remember { Animatable(0f) }
+    var pillPressNormX by remember { mutableFloatStateOf(0f) }
+    var pillPressNormY by remember { mutableFloatStateOf(0f) }
+    val mochyPressTiltModifier = Modifier.pointerInput(Unit) {
+        awaitPointerEventScope {
+            while (true) {
+                val down = awaitPointerEvent(androidx.compose.ui.input.pointer.PointerEventPass.Initial)
+                    .changes.firstOrNull { it.pressed }
+                if (down != null) {
+                    val w = size.width.toFloat().coerceAtLeast(1f)
+                    val h = size.height.toFloat().coerceAtLeast(1f)
+                    pillPressNormX = ((down.position.x / w) * 2f - 1f).coerceIn(-1f, 1f)
+                    pillPressNormY = ((down.position.y / h) * 2f - 1f).coerceIn(-1f, 1f)
+                    coroutineScope.launch {
+                        pillPressAmount.animateTo(1f, spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = 420f))
                     }
-                    rawAccumulatedDrag >= swipeThresholdPx -> {
-                        haptics.gestureThresholdActivate()
-                        onAction(PlayerAction.SkipPrevious)
+                    do {
+                        val ev = awaitPointerEvent(androidx.compose.ui.input.pointer.PointerEventPass.Initial)
+                    } while (ev.changes.any { it.pressed })
+                    coroutineScope.launch {
+                        pillPressAmount.animateTo(0f, spring(dampingRatio = 0.72f, stiffness = 360f))
                     }
                 }
-                rawAccumulatedDrag = 0f
-                coroutineScope.launch {
-                    dragOffsetX.animateTo(
-                        targetValue = 0f,
-                        animationSpec = spring(
-                            dampingRatio = Spring.DampingRatioMediumBouncy,
-                            stiffness = Spring.StiffnessMediumLow,
-                        ),
-                    )
-                }
-            },
-            onDragCancel = {
-                rawAccumulatedDrag = 0f
-                coroutineScope.launch { dragOffsetX.animateTo(0f) }
-            },
-        )
+            }
+        }
+    }
+
+    val swipeGestureModifier = if (swipeToSongEnabled) {
+        Modifier.pointerInput(state.trackUrl) {
+            detectHorizontalDragGestures(
+                onDragStart = { rawAccumulatedDrag = 0f },
+                onHorizontalDrag = { change, dragAmount ->
+                    change.consume()
+                    rawAccumulatedDrag += dragAmount
+                    val damped = (rawAccumulatedDrag * 0.58f).coerceIn(-maxVisualDragPx, maxVisualDragPx)
+                    coroutineScope.launch { dragOffsetX.snapTo(damped) }
+                },
+                onDragEnd = {
+                    when {
+                        rawAccumulatedDrag <= -swipeThresholdPx -> {
+                            haptics.gestureThresholdActivate()
+                            onAction(PlayerAction.Next)
+                        }
+                        rawAccumulatedDrag >= swipeThresholdPx -> {
+                            haptics.gestureThresholdActivate()
+                            onAction(PlayerAction.SkipPrevious)
+                        }
+                    }
+                    rawAccumulatedDrag = 0f
+                    coroutineScope.launch {
+                        dragOffsetX.animateTo(
+                            targetValue = 0f,
+                            animationSpec = spring(
+                                dampingRatio = Spring.DampingRatioMediumBouncy,
+                                stiffness = Spring.StiffnessMediumLow,
+                            ),
+                        )
+                    }
+                },
+                onDragCancel = {
+                    rawAccumulatedDrag = 0f
+                    coroutineScope.launch { dragOffsetX.animateTo(0f) }
+                },
+            )
+        }
+    } else {
+        Modifier
     }
 
     when (effectiveDesignStyle) {
@@ -322,8 +372,7 @@ internal fun NoctyraMiniPlayer(
                             )
                             y += 4f
                         }
-                    }
-                    .then(swipeGestureModifier),
+                    },
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
@@ -344,6 +393,7 @@ internal fun NoctyraMiniPlayer(
                         verticalArrangement = Arrangement.Center,
                         modifier = Modifier
                             .weight(1f)
+                            .then(swipeGestureModifier)
                             .offset { IntOffset(dragOffsetX.value.roundToInt(), 0) }
                             .clickable(
                                 interactionSource = remember { MutableInteractionSource() },
@@ -436,8 +486,7 @@ internal fun NoctyraMiniPlayer(
                             ),
                         ),
                     )
-                    .border(1.dp, pillInk.copy(alpha = 0.16f), CircleShape)
-                    .then(swipeGestureModifier),
+                    .border(1.dp, pillInk.copy(alpha = 0.16f), CircleShape),
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
@@ -449,6 +498,7 @@ internal fun NoctyraMiniPlayer(
                         verticalAlignment = Alignment.CenterVertically,
                         modifier = Modifier
                             .weight(1f)
+                            .then(swipeGestureModifier)
                             .offset { IntOffset(dragOffsetX.value.roundToInt(), 0) }
                             .clickable(
                                 interactionSource = remember { MutableInteractionSource() },
@@ -1168,6 +1218,247 @@ internal fun NoctyraMiniPlayer(
         // ─────────────────────────────────────────────────────────────────────
         // 8, 9, 10. MOCHY FROSTED PILL / MOCHY PURE INK OUTLINE / PRISM GLASS
         // ─────────────────────────────────────────────────────────────────────
+        // VALEN GLASS MINI-PLAYER (`dodo986/valen` `MiniPlayer.kt` + `Glass.kt`)
+        // ArtworkTones (`chrome` + `bright`), `gulp` jelly pulse, 1200ms diagonal `sweep`,
+        // 6400ms continuous `orbit` rim light, rubber-band `MiniSwipe`, & glint rail!
+        // ─────────────────────────────────────────────────────────────────────
+        MiniPlayerDesignStyle.VALEN_GLASS -> {
+            val valenChrome = remember(darkenedCoverWash, vibrantAccent) {
+                lerp(Color(0xFF0E1017), darkenedCoverWash, 0.58f)
+            }
+            val valenBright = remember(vibrantAccent) {
+                lerp(vibrantAccent, Color.White, 0.26f)
+            }
+            val stretchFraction = (abs(dragOffsetX.value) / maxVisualDragPx.coerceAtLeast(1f)).coerceIn(0f, 1f)
+            val stretchAnchorX = if (dragOffsetX.value >= 0f) 0f else 1f
+
+            Box(
+                modifier = modifier
+                    .fillMaxWidth()
+                    .height(MiniPlayerHeight)
+                    .then(mochyPressTiltModifier)
+                    .graphicsLayer {
+                        val g = valenGulp.value
+                        val press = pillPressAmount.value
+                        val pressScale = 1f - 0.024f * press
+                        scaleX = (1f + 0.030f * g + 0.042f * stretchFraction) * pressScale
+                        scaleY = (1f - 0.095f * g - 0.015f * stretchFraction) * pressScale
+                        transformOrigin = TransformOrigin(stretchAnchorX, 0.5f)
+                    }
+                    .clip(capsuleShape)
+                    .drawBehind {
+                        val r = cornerRadiusDp.toPx()
+                        // 1. Base Valen GlassSurface + left-anchored `chrome` artwork tone pool
+                        drawRoundRect(
+                            color = Color(0xFF0B0C12).copy(alpha = 0.84f),
+                            cornerRadius = CornerRadius(r, r),
+                        )
+                        drawRoundRect(
+                            brush = Brush.radialGradient(
+                                colors = listOf(
+                                    valenChrome.copy(alpha = 0.72f),
+                                    valenBright.copy(alpha = 0.16f),
+                                    Color.Transparent,
+                                ),
+                                center = Offset(size.width * 0.18f, size.height * 0.5f),
+                                radius = size.width * 0.72f,
+                            ),
+                            cornerRadius = CornerRadius(r, r),
+                        )
+                        // 2. Fine 64x64 anti-banding dither grain (`Glass.kt`)
+                        drawRoundRect(
+                            brush = MochyFrostGrainBrush,
+                            alpha = 0.032f,
+                            cornerRadius = CornerRadius(r, r),
+                        )
+                        // 3. Track-change 1200ms diagonal specular light `sweep` (`Motion.SweepMs`)
+                        val sw = valenSweep.value
+                        if (sw < 0.995f) {
+                            val bandX = -size.width * 0.35f + size.width * 1.7f * sw
+                            drawRoundRect(
+                                brush = Brush.linearGradient(
+                                    colors = listOf(
+                                        Color.Transparent,
+                                        Color.White.copy(alpha = 0.22f * (1f - sw * 0.5f)),
+                                        valenBright.copy(alpha = 0.18f * (1f - sw * 0.5f)),
+                                        Color.Transparent,
+                                    ),
+                                    start = Offset(bandX - 70f, 0f),
+                                    end = Offset(bandX + 70f, size.height),
+                                ),
+                                cornerRadius = CornerRadius(r, r),
+                            )
+                        }
+                        // 4. 6400ms continuous `orbit` specular rim light while playing
+                        val orbitAngle = valenOrbitPhase * 2f * kotlin.math.PI.toFloat()
+                        val rimSpotX = size.width * (0.5f + 0.48f * kotlin.math.cos(orbitAngle))
+                        val rimSpotY = size.height * (0.5f + 0.48f * kotlin.math.sin(orbitAngle))
+                        drawRoundRect(
+                            brush = if (isAudible) {
+                                Brush.radialGradient(
+                                    colors = listOf(
+                                        valenBright.copy(alpha = 0.62f),
+                                        Color.White.copy(alpha = 0.20f),
+                                        Color.White.copy(alpha = 0.06f),
+                                    ),
+                                    center = Offset(rimSpotX, rimSpotY),
+                                    radius = size.width * 0.56f,
+                                )
+                            } else {
+                                Brush.verticalGradient(
+                                    listOf(Color.White.copy(alpha = 0.18f), Color.White.copy(alpha = 0.05f)),
+                                )
+                            },
+                            topLeft = Offset(0.75f, 0.75f),
+                            size = Size((size.width - 1.5f).coerceAtLeast(0f), (size.height - 1.5f).coerceAtLeast(0f)),
+                            cornerRadius = CornerRadius(r, r),
+                            style = Stroke(width = 1.2.dp.toPx()),
+                        )
+                    },
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(start = 10.dp, end = 8.dp),
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier
+                            .weight(1f)
+                            .then(swipeGestureModifier)
+                            .offset { IntOffset((dragOffsetX.value * 0.65f).roundToInt(), 0) }
+                            .clickable(
+                                interactionSource = remember { MutableInteractionSource() },
+                                indication = null,
+                                onClick = onMediaAreaClick,
+                            ),
+                    ) {
+                        Box(
+                            contentAlignment = Alignment.Center,
+                            modifier = Modifier
+                                .size(44.dp)
+                                .clip(RoundedCornerShape(9.dp))
+                                .background(Color.White.copy(alpha = 0.06f))
+                                .border(0.8.dp, Color.White.copy(alpha = 0.18f), RoundedCornerShape(9.dp)),
+                        ) {
+                            MiniArtworkSlot(
+                                coverImageRequest = coverImageRequest,
+                                placeholderResId = state.placeholderResId,
+                                hideForMorph = !state.isImmersiveEnabled && (coverMorphState?.isMorphActive() == true),
+                            )
+                        }
+
+                        Spacer(modifier = Modifier.width(12.dp))
+
+                        Column(
+                            verticalArrangement = Arrangement.Center,
+                            modifier = Modifier.weight(1f),
+                        ) {
+                            MarqueeText(
+                                text = state.title.ifEmpty { stringResource(R.string.app_name) },
+                                color = Color(0xFFF7F8FA),
+                                style = MaterialTheme.typography.bodyLarge.copy(
+                                    fontSize = 14.5.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    letterSpacing = (-0.2).sp,
+                                ),
+                            )
+                            Spacer(modifier = Modifier.height(1.dp))
+                            val lyricSnapshot = activeLyricState
+                            if (lyricSnapshot != null) {
+                                MochyMiniLyricsTicker(
+                                    lyricState = lyricSnapshot,
+                                    accentColor = valenBright,
+                                    fallbackArtist = state.artist,
+                                )
+                            } else {
+                                Text(
+                                    text = state.artist,
+                                    color = Color.White.copy(alpha = 0.62f),
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.Medium,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.width(4.dp))
+
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    ) {
+                        Box(
+                            contentAlignment = Alignment.Center,
+                            modifier = Modifier
+                                .size(40.dp)
+                                .clip(RoundedCornerShape(13.dp))
+                                .background(valenBright.copy(alpha = if (isAudible) 0.22f else 0.12f))
+                                .border(0.8.dp, valenBright.copy(alpha = 0.34f), RoundedCornerShape(13.dp))
+                                .clickable {
+                                    haptics.click()
+                                    onAction(PlayerAction.PlayPause)
+                                },
+                        ) {
+                            Icon(
+                                painter = painterResource(if (isAudible) R.drawable.pause else R.drawable.play),
+                                contentDescription = null,
+                                tint = Color.White,
+                                modifier = Modifier.size(20.dp),
+                            )
+                        }
+
+                        MochyMiniBounceButton(
+                            onClick = {
+                                haptics.click()
+                                onAction(PlayerAction.Next)
+                            },
+                            pureOutline = false,
+                            size = 36.dp,
+                        ) {
+                            Icon(
+                                painter = painterResource(R.drawable.skip_next),
+                                contentDescription = stringResource(R.string.next),
+                                tint = Color.White.copy(alpha = 0.86f),
+                                modifier = Modifier.size(20.dp),
+                            )
+                        }
+                    }
+                }
+
+                // Valen inset hairline bottom progress rail + luminous playhead glint
+                if (state.durationMs > 0L) {
+                    Box(
+                        modifier = Modifier
+                            .align(Alignment.BottomStart)
+                            .fillMaxWidth()
+                            .padding(horizontal = 20.dp, vertical = 1.dp)
+                            .height(2.dp)
+                            .clip(CircleShape)
+                            .background(Color.White.copy(alpha = 0.10f)),
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth(progressFraction)
+                                .height(2.dp)
+                                .background(
+                                    Brush.horizontalGradient(
+                                        listOf(valenBright.copy(alpha = 0.55f), valenBright, Color.White),
+                                    ),
+                                ),
+                        )
+                    }
+                }
+            }
+        }
+
+        // ─────────────────────────────────────────────────────────────────────
+        // MOCHY FROSTED PILL (`BottomSheet.kt` PillPress 3D Tilt + `MorphingCover` + `MiniLyricsTicker`)
+        // & MOCHY PURE INK OUTLINE & PRISM GLASS
+        // ─────────────────────────────────────────────────────────────────────
         MiniPlayerDesignStyle.NOCTYRA_CAPSULE,
         MiniPlayerDesignStyle.MOCHY_OUTLINE,
         MiniPlayerDesignStyle.COMPACT_GLASS,
@@ -1175,10 +1466,46 @@ internal fun NoctyraMiniPlayer(
             val isPureOutline = effectiveDesignStyle == MiniPlayerDesignStyle.MOCHY_OUTLINE
             val isZyxPop = effectiveDesignStyle == MiniPlayerDesignStyle.NOCTYRA_CAPSULE && appThemePreset.isZyxPopLook
             val isMelo = effectiveDesignStyle == MiniPlayerDesignStyle.NOCTYRA_CAPSULE && appThemePreset.isMeloLook
+            val isLightMochy = effectiveDesignStyle == MiniPlayerDesignStyle.NOCTYRA_CAPSULE &&
+                (appThemePreset == AppThemePreset.MOCHY_BLUSH || appThemePreset == AppThemePreset.MOCHY_PAPER)
+            val mochyLightBg = if (appThemePreset == AppThemePreset.MOCHY_BLUSH) Color(0xFFFDF2F6) else Color(0xFFF6F3EB)
+            val primaryInk = if (isLightMochy) Color(0xFF161518) else Color(0xFFF5F5F7)
+            val secondaryInk = if (isLightMochy) Color(0xFF525058) else Color.White.copy(alpha = if (isPureOutline) 0.75f else 0.62f)
+            val effectiveAccent = when {
+                appThemePreset == AppThemePreset.MOCHY_AMBER -> Color(0xFFFFB020)
+                appThemePreset == AppThemePreset.MOCHY_IPOD -> Color(0xFF60A5FA)
+                appThemePreset == AppThemePreset.MOCHY_MIXIT -> Color(0xFFE879F9)
+                appThemePreset == AppThemePreset.MOCHY_BLUSH -> Color(0xFFEC4899)
+                appThemePreset == AppThemePreset.MOCHY_PAPER -> Color(0xFFB45309)
+                else -> vibrantAccent
+            }
+
+            // Mochy SongCarousel horizontal swipe peek: preview next/prev song when dragged
+            val peekSlot = remember(carousel?.slots, carousel?.step, dragOffsetX.value) {
+                val c = carousel ?: return@remember null
+                when {
+                    dragOffsetX.value < -20f -> c.slots.firstOrNull { it.step == c.step + 1 }
+                    dragOffsetX.value > 20f -> c.slots.firstOrNull { it.step == c.step - 1 }
+                    else -> null
+                }
+            }
+
             Box(
                 modifier = modifier
                     .fillMaxWidth()
                     .height(MiniPlayerHeight)
+                    .then(mochyPressTiltModifier)
+                    .graphicsLayer {
+                        val t = pillPressAmount.value
+                        if (t > 0.001f) {
+                            val s = 1f - 0.03f * t
+                            scaleX = s
+                            scaleY = s
+                            rotationX = -pillPressNormY * 5.5f * t
+                            rotationY = pillPressNormX * 5.5f * t
+                            cameraDistance = 14f * density.density
+                        }
+                    }
                     .then(
                         if (isZyxPop) {
                             Modifier.drawBehind {
@@ -1205,9 +1532,25 @@ internal fun NoctyraMiniPlayer(
                                     cornerRadius = CornerRadius(radiusPx, radiusPx),
                                 )
                                 drawRoundRect(
-                                    color = Color(0xFFF4F4F6).copy(alpha = 0.72f),
+                                    color = Color(0xFFF4F4F6).copy(alpha = 0.76f),
                                     cornerRadius = CornerRadius(radiusPx, radiusPx),
-                                    style = Stroke(width = 1.3.dp.toPx()),
+                                    style = Stroke(width = 1.35.dp.toPx()),
+                                )
+                            }
+                            isLightMochy -> {
+                                drawRoundRect(
+                                    brush = Brush.horizontalGradient(
+                                        listOf(
+                                            lerp(mochyLightBg, effectiveAccent, 0.10f),
+                                            mochyLightBg,
+                                        ),
+                                    ),
+                                    cornerRadius = CornerRadius(radiusPx, radiusPx),
+                                )
+                                drawRoundRect(
+                                    color = primaryInk.copy(alpha = 0.14f),
+                                    cornerRadius = CornerRadius(radiusPx, radiusPx),
+                                    style = Stroke(width = 1.dp.toPx()),
                                 )
                             }
                             isZyxPop -> {
@@ -1233,11 +1576,16 @@ internal fun NoctyraMiniPlayer(
                                 )
                             }
                             else -> {
+                                // Authentic Mochy FrostedChromeGlass (`#131313` + darkened cover wash + 64x64 grain + 2px RoundedHighlight)
+                                drawRoundRect(
+                                    color = Color(0xFF131315).copy(alpha = if (effectiveDesignStyle == MiniPlayerDesignStyle.COMPACT_GLASS) 0.56f else 0.80f),
+                                    cornerRadius = CornerRadius(radiusPx, radiusPx),
+                                )
                                 drawRoundRect(
                                     brush = Brush.horizontalGradient(
-                                        0.0f to darkenedCoverWash.copy(alpha = if (effectiveDesignStyle == MiniPlayerDesignStyle.COMPACT_GLASS) 0.36f else 0.56f),
-                                        0.55f to Color(0xFF131313).copy(alpha = 0.28f),
-                                        1.0f to vibrantAccent.copy(alpha = 0.14f),
+                                        0.0f to darkenedCoverWash.copy(alpha = if (effectiveDesignStyle == MiniPlayerDesignStyle.COMPACT_GLASS) 0.40f else 0.64f),
+                                        0.58f to Color(0xFF131315).copy(alpha = 0.30f),
+                                        1.0f to effectiveAccent.copy(alpha = 0.18f),
                                     ),
                                     cornerRadius = CornerRadius(radiusPx, radiusPx),
                                 )
@@ -1248,8 +1596,8 @@ internal fun NoctyraMiniPlayer(
                                 )
                                 drawRoundRect(
                                     brush = Brush.verticalGradient(
-                                        0.0f to Color.White.copy(alpha = if (appThemePreset.isZyxLiquidGlass) 0.28f else 0.16f),
-                                        0.5f to Color.White.copy(alpha = 0.06f),
+                                        0.0f to Color.White.copy(alpha = if (appThemePreset.isZyxLiquidGlass) 0.28f else 0.18f),
+                                        0.5f to Color.White.copy(alpha = 0.07f),
                                         1.0f to Color.White.copy(alpha = 0.03f),
                                     ),
                                     topLeft = Offset(1f, 1f),
@@ -1259,8 +1607,7 @@ internal fun NoctyraMiniPlayer(
                                 )
                             }
                         }
-                    }
-                    .then(swipeGestureModifier),
+                    },
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
@@ -1272,6 +1619,7 @@ internal fun NoctyraMiniPlayer(
                         verticalAlignment = Alignment.CenterVertically,
                         modifier = Modifier
                             .weight(1f)
+                            .then(swipeGestureModifier)
                             .offset { IntOffset(dragOffsetX.value.roundToInt(), 0) }
                             .clickable(
                                 interactionSource = remember { MutableInteractionSource() },
@@ -1280,7 +1628,7 @@ internal fun NoctyraMiniPlayer(
                             ),
                     ) {
                         val thumbCorner = when {
-                            isPureOutline -> 5.dp
+                            isPureOutline -> 6.dp
                             designStyle == MiniPlayerDesignStyle.NOCTYRA_CAPSULE -> 12.dp
                             else -> 10.dp
                         }
@@ -1293,7 +1641,7 @@ internal fun NoctyraMiniPlayer(
                                     if (isPureOutline) {
                                         Modifier.border(1.dp, Color.White.copy(alpha = 0.65f), RoundedCornerShape(thumbCorner))
                                     } else {
-                                        Modifier.background(Color.White.copy(alpha = 0.06f))
+                                        Modifier.background(primaryInk.copy(alpha = 0.06f))
                                     },
                                 ),
                         ) {
@@ -1306,36 +1654,46 @@ internal fun NoctyraMiniPlayer(
                             verticalArrangement = Arrangement.Center,
                             modifier = Modifier.weight(1f),
                         ) {
+                            val shownTitle = peekSlot?.title?.takeIf { it.isNotBlank() }
+                                ?: state.title.ifEmpty { stringResource(R.string.app_name) }
                             MarqueeText(
-                                text = state.title.ifEmpty { stringResource(R.string.app_name) },
-                                color = Color(0xFFF5F5F7),
+                                text = shownTitle,
+                                color = primaryInk,
                                 style = MaterialTheme.typography.bodyLarge.copy(
                                     fontSize = 15.sp,
                                     fontWeight = FontWeight.SemiBold,
                                     letterSpacing = (-0.2).sp,
-                                    shadow = SoftTextShadow,
+                                    shadow = if (isLightMochy) null else SoftTextShadow,
                                 ),
                             )
 
                             Spacer(modifier = Modifier.height(1.dp))
 
                             val lyricSnapshot = activeLyricState
-                            if (lyricSnapshot != null) {
+                            if (peekSlot != null) {
+                                Text(
+                                    text = if (dragOffsetX.value < 0f) "Next · ${peekSlot.artist}" else "Prev · ${peekSlot.artist}",
+                                    color = effectiveAccent,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    style = TextStyle(fontSize = 12.sp, fontWeight = FontWeight.SemiBold),
+                                )
+                            } else if (lyricSnapshot != null && !isLightMochy) {
                                 MochyMiniLyricsTicker(
                                     lyricState = lyricSnapshot,
-                                    accentColor = if (isPureOutline) Color.White else vibrantAccent,
+                                    accentColor = if (isPureOutline) Color.White else effectiveAccent,
                                     fallbackArtist = state.artist,
                                 )
                             } else {
                                 Text(
-                                    text = state.artist,
-                                    color = Color.White.copy(alpha = if (isPureOutline) 0.75f else 0.60f),
+                                    text = lyricSnapshot?.lineText?.takeIf { it.isNotBlank() } ?: state.artist,
+                                    color = secondaryInk,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis,
                                     style = TextStyle(
                                         fontSize = 12.5.sp,
                                         fontWeight = FontWeight.Medium,
-                                        shadow = SoftTextShadow,
+                                        shadow = if (isLightMochy) null else SoftTextShadow,
                                     ),
                                 )
                             }
@@ -1361,7 +1719,7 @@ internal fun NoctyraMiniPlayer(
                                     if (state.isLiked) R.drawable.favorite else R.drawable.favorite_border,
                                 ),
                                 contentDescription = null,
-                                tint = if (state.isLiked) lerp(vibrantAccent, Color(0xFFFF6B8B), 0.45f) else Color.White.copy(alpha = 0.72f),
+                                tint = if (state.isLiked) lerp(effectiveAccent, Color(0xFFFF6B8B), 0.45f) else primaryInk.copy(alpha = 0.72f),
                                 modifier = Modifier.size(19.dp),
                             )
                         }
@@ -1373,7 +1731,7 @@ internal fun NoctyraMiniPlayer(
                             },
                             pureOutline = isPureOutline,
                             filledPill = !isPureOutline,
-                            accentColor = vibrantAccent,
+                            accentColor = effectiveAccent,
                             size = 42.dp,
                         ) {
                             AnimatedContent(
@@ -1390,7 +1748,7 @@ internal fun NoctyraMiniPlayer(
                                 Icon(
                                     painter = painterResource(if (playing) R.drawable.pause else R.drawable.play),
                                     contentDescription = null,
-                                    tint = Color.White,
+                                    tint = primaryInk,
                                     modifier = Modifier.size(22.dp),
                                 )
                             }
@@ -1407,7 +1765,7 @@ internal fun NoctyraMiniPlayer(
                             Icon(
                                 painter = painterResource(R.drawable.skip_next),
                                 contentDescription = stringResource(R.string.next),
-                                tint = Color.White.copy(alpha = 0.88f),
+                                tint = primaryInk.copy(alpha = 0.88f),
                                 modifier = Modifier.size(21.dp),
                             )
                         }
@@ -1419,10 +1777,10 @@ internal fun NoctyraMiniPlayer(
                         modifier = Modifier
                             .align(Alignment.BottomStart)
                             .fillMaxWidth()
-                            .padding(horizontal = if (isPureOutline) 8.dp else 22.dp)
+                            .padding(horizontal = if (isPureOutline) 8.dp else 18.dp)
                             .height(2.dp)
                             .clip(CircleShape)
-                            .background(Color.White.copy(alpha = if (isPureOutline) 0.16f else 0.08f)),
+                            .background(primaryInk.copy(alpha = if (isPureOutline) 0.16f else 0.09f)),
                     ) {
                         Box(
                             modifier = Modifier
@@ -1434,8 +1792,8 @@ internal fun NoctyraMiniPlayer(
                                     } else {
                                         Brush.horizontalGradient(
                                             colors = listOf(
-                                                vibrantAccent.copy(alpha = 0.55f),
-                                                lerp(vibrantAccent, Color.White, 0.35f),
+                                                effectiveAccent.copy(alpha = 0.58f),
+                                                lerp(effectiveAccent, primaryInk, 0.35f),
                                             ),
                                         )
                                     },

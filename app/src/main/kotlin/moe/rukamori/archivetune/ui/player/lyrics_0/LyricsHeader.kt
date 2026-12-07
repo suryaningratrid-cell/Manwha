@@ -173,7 +173,12 @@ fun LyricsHeader(
                 }
             }
 
-            // Live 1-tap Lyrics Animation Engine Switcher (Standard | NetherFlow | Aether)
+            // Live 1-tap Lyrics Animation Engine Switcher (Aether | Valen | NetherFlow | Standard)
+            val context = androidx.compose.ui.platform.LocalContext.current
+            val (floatingEnabled) = moe.rukamori.archivetune.utils.rememberPreference(
+                moe.rukamori.archivetune.constants.FloatingLyricsEnabledKey,
+                defaultValue = false,
+            )
             val (lyricsMode, onLyricsModeChange) = rememberEnumPreference(
                 LyricsAnimationModeKey,
                 defaultValue = LyricsAnimationMode.AETHER,
@@ -182,6 +187,7 @@ fun LyricsHeader(
                 LyricsAnimationMode.STANDARD -> "Karaoke"
                 LyricsAnimationMode.NETHER_FLOW -> "NetherFlow"
                 LyricsAnimationMode.AETHER -> "Aether"
+                LyricsAnimationMode.VALEN -> "Valen"
             }
             Box(
                 modifier = Modifier
@@ -193,7 +199,7 @@ fun LyricsHeader(
                         val nextIdx = (entries.indexOf(lyricsMode) + 1) % entries.size
                         onLyricsModeChange(entries[nextIdx])
                     }
-                    .padding(horizontal = 10.dp, vertical = 5.dp),
+                    .padding(horizontal = 9.dp, vertical = 5.dp),
                 contentAlignment = Alignment.Center,
             ) {
                 Text(
@@ -204,7 +210,36 @@ fun LyricsHeader(
                 )
             }
 
-            Spacer(modifier = Modifier.width(6.dp))
+            Spacer(modifier = Modifier.width(5.dp))
+
+            // 1-Tap System Floating Lyrics Pop-Out Toggle
+            Box(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(50))
+                    .background(
+                        if (floatingEnabled) Color(state.vibrantColor).copy(alpha = 0.45f)
+                        else Color.White.copy(alpha = 0.10f),
+                    )
+                    .border(
+                        width = 0.8.dp,
+                        color = if (floatingEnabled) Color.White.copy(alpha = 0.45f) else Color.White.copy(alpha = 0.16f),
+                        shape = RoundedCornerShape(50),
+                    )
+                    .clickable {
+                        moe.rukamori.archivetune.floating.FloatingLyricsController.toggleFloatingLyrics(context)
+                    }
+                    .padding(horizontal = 8.dp, vertical = 5.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    text = if (floatingEnabled) "● Float" else "Float",
+                    color = Color.White,
+                    fontSize = 10.5.sp,
+                    fontWeight = FontWeight.Bold,
+                )
+            }
+
+            Spacer(modifier = Modifier.width(4.dp))
 
             Box(
                 modifier = Modifier

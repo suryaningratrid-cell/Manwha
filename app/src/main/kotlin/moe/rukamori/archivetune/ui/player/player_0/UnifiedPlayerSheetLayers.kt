@@ -16,6 +16,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import kotlinx.coroutines.flow.StateFlow
@@ -136,6 +137,15 @@ internal fun UnifiedPlayerSheetLayers(
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
+                        .layout { measurable, constraints ->
+                            val placeable = measurable.measure(constraints)
+                            layout(placeable.width, placeable.height) {
+                                // Never place FullPlayer while collapsed in pill state so it cannot intercept mini-player touches
+                                if (expansionFractionProvider() > 0.005f) {
+                                    placeable.placeRelative(0, 0)
+                                }
+                            }
+                        }
                         .graphicsLayer {
                             val lyricsFraction = lyricsFractionProvider()
                             val expansionFraction = expansionFractionProvider()

@@ -725,6 +725,7 @@ val SeekBarVisualizerEnabledKey = booleanPreferencesKey("noctyra_seekbar_visuali
 
 enum class MiniPlayerDesignStyle {
     NOCTYRA_CAPSULE,
+    VALEN_GLASS,
     MOCHY_OUTLINE,
     MOCHY_BUBBLE,
     MOCHY_TERMINAL,
@@ -775,7 +776,31 @@ enum class LyricsAnimationMode {
     STANDARD,
     NETHER_FLOW,
     AETHER,
+    VALEN,
 }
+
+enum class ValenScribbleIntensity {
+    OFF,
+    SUBTLE,
+    EXPRESSIVE,
+    WILD,
+}
+
+val ValenScribbleIntensityKey = stringPreferencesKey("noctyra_valen_scribble_intensity")
+val ValenDepthBlurKey = booleanPreferencesKey("noctyra_valen_depth_blur")
+
+enum class FloatingLyricsStyle {
+    MOCHY_BUBBLE,
+    CINEMA_GLASS,
+}
+
+val FloatingLyricsEnabledKey = booleanPreferencesKey("noctyra_floating_lyrics_enabled")
+val FloatingLyricsStyleKey = stringPreferencesKey("noctyra_floating_lyrics_style")
+val FloatingLyricsShowInAppKey = booleanPreferencesKey("noctyra_floating_lyrics_show_in_app")
+val FloatingLyricsTouchLockKey = booleanPreferencesKey("noctyra_floating_lyrics_touch_lock")
+val FloatingLyricsFontScaleKey = floatPreferencesKey("noctyra_floating_lyrics_font_scale")
+val FloatingLyricsPosXKey = intPreferencesKey("noctyra_floating_lyrics_pos_x")
+val FloatingLyricsPosYKey = intPreferencesKey("noctyra_floating_lyrics_pos_y")
 
 enum class AetherSubMode {
     CONSTELLATIONS,

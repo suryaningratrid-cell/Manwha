@@ -54,7 +54,8 @@ internal class SheetVerticalDragGestureHandler(
     private val onExpandLyrics: () -> Unit,
     private val onCollapseLyrics: () -> Unit,
     private val onExpandQueue: () -> Unit = {},
-    private val onCollapseQueue: () -> Unit = {}
+    private val onCollapseQueue: () -> Unit = {},
+    private val onDismissCollapsed: () -> Unit = {},
 ) {
     private var initialFractionOnDragStart = 0f
     private var initialYOnDragStart = 0f
@@ -353,6 +354,28 @@ internal class SheetVerticalDragGestureHandler(
                 }
             }
         } else {
+            val collapsedDismissCommitPx = with(densityProvider()) { 48.dp.toPx() }
+            if (
+                initialFractionOnDragStart <= 0.02f &&
+                currentFraction <= 0.02f &&
+                accumulatedDragYSinceStart >= collapsedDismissCommitPx
+            ) {
+                accumulatedDragYSinceStart = 0f
+                onDismissCollapsed()
+                scope.launch {
+                    onAnimateSheet(
+                        false,
+                        spring(
+                            dampingRatio = Spring.DampingRatioNoBouncy,
+                            stiffness = Spring.StiffnessMediumLow,
+                        ),
+                        0f,
+                    )
+                    onCollapseSheetState()
+                }
+                return
+            }
+
             val targetState = resolveVerticalSheetTargetState(
                 currentSheetContentState = currentSheetStateProvider(),
                 accumulatedDragY = accumulatedDragYSinceStart,

@@ -135,6 +135,7 @@ private fun NoctyraVisualsSection() {
                 valueText = { s ->
                     when (s) {
                         MiniPlayerDesignStyle.NOCTYRA_CAPSULE -> "Mochy Frosted Pill"
+                        MiniPlayerDesignStyle.VALEN_GLASS -> stringResource(R.string.mini_player_style_valen_glass)
                         MiniPlayerDesignStyle.MOCHY_OUTLINE -> "Mochy Pure Ink Outline"
                         MiniPlayerDesignStyle.MOCHY_BUBBLE -> "Mochy PillLook Accent Bubble"
                         MiniPlayerDesignStyle.MOCHY_TERMINAL -> "Mochy TTY0 Phosphor Terminal"

@@ -42,6 +42,11 @@ internal fun PlayerSheetScaffold(
     dropState: MiniPlayerDropState = MiniPlayerDropState.Default,
     content: @Composable () -> Unit,
 ) {
+    val (swipeToSong) = moe.rukamori.archivetune.utils.rememberPreference(
+        moe.rukamori.archivetune.constants.SwipeToSongKey,
+        defaultValue = true,
+    )
+
     Box(
         modifier = modifier
             .fillMaxSize()
@@ -76,7 +81,7 @@ internal fun PlayerSheetScaffold(
                 }
                 .then(backdropModifier)
                 .miniPlayerDismissHorizontalGesture(
-                    enabled = currentSheetState == PlayerSheetState.COLLAPSED,
+                    enabled = currentSheetState == PlayerSheetState.COLLAPSED && !swipeToSong,
                     handler = miniDismissGestureHandler
                 )
                 .playerSheetVerticalDragGesture(

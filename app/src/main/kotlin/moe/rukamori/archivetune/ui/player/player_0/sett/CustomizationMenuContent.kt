@@ -84,6 +84,11 @@ fun CustomizationMenuContent(
         HomeBackgroundStyleKey,
         defaultValue = HomeBackgroundStyle.AURORA,
     )
+    val (floatingLyricsEnabled) = rememberPreference(
+        moe.rukamori.archivetune.constants.FloatingLyricsEnabledKey,
+        defaultValue = false,
+    )
+    val localContext = androidx.compose.ui.platform.LocalContext.current
 
     Column(modifier = Modifier.fillMaxWidth()) {
         Text(
@@ -122,13 +127,15 @@ fun CustomizationMenuContent(
             selected = themePreset,
             onSelect = { next ->
                 onThemePresetChange(next)
-                when (next) {
-                    AppThemePreset.ZYX_AURORA -> onHomeBackgroundStyleChange(HomeBackgroundStyle.AURORA)
-                    AppThemePreset.ZYX_METEOR -> onHomeBackgroundStyleChange(HomeBackgroundStyle.STARRY_METEOR)
-                    AppThemePreset.ZYX_SMOKE -> onHomeBackgroundStyleChange(HomeBackgroundStyle.SMOKE_NEBULA)
-                    AppThemePreset.ZYX_SAKURA -> onHomeBackgroundStyleChange(HomeBackgroundStyle.SAKURA)
-                    AppThemePreset.ZYX_FOREST -> onHomeBackgroundStyleChange(HomeBackgroundStyle.AUTUMN_LEAVES)
-                    else -> Unit
+                when {
+                    next == AppThemePreset.ZYX_AURORA -> onHomeBackgroundStyleChange(HomeBackgroundStyle.AURORA)
+                    next == AppThemePreset.ZYX_METEOR -> onHomeBackgroundStyleChange(HomeBackgroundStyle.STARRY_METEOR)
+                    next == AppThemePreset.ZYX_SMOKE -> onHomeBackgroundStyleChange(HomeBackgroundStyle.SMOKE_NEBULA)
+                    next == AppThemePreset.ZYX_SAKURA -> onHomeBackgroundStyleChange(HomeBackgroundStyle.SAKURA)
+                    next == AppThemePreset.ZYX_FOREST -> onHomeBackgroundStyleChange(HomeBackgroundStyle.AUTUMN_LEAVES)
+                    next == AppThemePreset.MOCHY_TERMINAL -> onMiniStyleChange(MiniPlayerDesignStyle.MOCHY_TERMINAL)
+                    next == AppThemePreset.MOCHY_OUTLINE -> onMiniStyleChange(MiniPlayerDesignStyle.MOCHY_OUTLINE)
+                    next.isMochyFamily -> onMiniStyleChange(MiniPlayerDesignStyle.NOCTYRA_CAPSULE)
                 }
             },
         )
@@ -177,13 +184,14 @@ fun CustomizationMenuContent(
 
         Spacer(modifier = Modifier.height(12.dp))
 
-        // 2. Lyrics Animation Engine Quick Picker (AETHER / NetherFlow / Classic)
+        // 2. Lyrics Animation Engine Quick Picker (Aether / Valen / NetherFlow / Classic)
         NoctyraQuickChipGroup(
             title = "Lyrics Animation Engine",
             accent = vibrant,
             items = listOf(
                 LyricsAnimationMode.AETHER to "✦ Aether (Sky/Verse/Line)",
-                LyricsAnimationMode.NETHER_FLOW to "▣ NetherFlow (27 Modes)",
+                LyricsAnimationMode.VALEN to "✒ Valen (Stage + 17 Scribbles)",
+                LyricsAnimationMode.NETHER_FLOW to "▣ NetherFlow Fullscreen (27)",
                 LyricsAnimationMode.STANDARD to "Classic Karaoke",
             ),
             selected = lyricsMode,
@@ -192,12 +200,13 @@ fun CustomizationMenuContent(
 
         Spacer(modifier = Modifier.height(12.dp))
 
-        // 3. All 10 Mini Player Designs
+        // 3. All 11 Mini Player Designs (including Valen Glass & Mochy Suite)
         NoctyraQuickChipGroup(
-            title = "Mini Player Gallery (10 Styles)",
+            title = "Mini Player Gallery (11 Styles)",
             accent = vibrant,
             items = listOf(
                 MiniPlayerDesignStyle.NOCTYRA_CAPSULE to "Mochy Pill",
+                MiniPlayerDesignStyle.VALEN_GLASS to "Valen Glass",
                 MiniPlayerDesignStyle.MOCHY_OUTLINE to "Mochy Outline",
                 MiniPlayerDesignStyle.MOCHY_BUBBLE to "Mochy Bubble",
                 MiniPlayerDesignStyle.MOCHY_TERMINAL to "Mochy TTY0",
@@ -213,6 +222,21 @@ fun CustomizationMenuContent(
         )
 
         Spacer(modifier = Modifier.height(14.dp))
+
+        SettingsSwitchRow(
+            title = stringResource(R.string.floating_lyrics_enable),
+            subtitle = stringResource(R.string.floating_lyrics_enable_desc),
+            checked = floatingLyricsEnabled,
+            onCheckedChange = { enabled ->
+                moe.rukamori.archivetune.floating.FloatingLyricsController
+                    .setFloatingLyricsEnabled(localContext, enabled)
+            },
+            vibrantColor = vibrant,
+            index = 0,
+            count = count,
+        )
+
+        Spacer(modifier = Modifier.height(SettingsDimensions.SegmentedItemGap))
 
         SettingsSwitchRow(
             title = "BitChord Official Music Video Mode",

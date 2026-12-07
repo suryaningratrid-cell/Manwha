@@ -22,6 +22,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.layout
@@ -37,52 +38,60 @@ internal fun PlayerOverlaySheet(
     backgroundColor: Color,
     modifier: Modifier = Modifier,
     cardShape: Shape = RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp),
+    fullBleed: Boolean = false,
     showDragHandle: Boolean = false,
     dragHandler: SheetVerticalDragGestureHandler? = null,
     headerContent: (@Composable BoxScope.() -> Unit)? = null,
     content: @Composable BoxScope.() -> Unit,
 ) {
+    val effectiveShape = if (fullBleed) RectangleShape else cardShape
+
     Box(modifier = modifier.fillMaxSize()) {
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(top = CapsuleDefaults.totalHeaderHeight())
+                .then(
+                    if (fullBleed) Modifier
+                    else Modifier.padding(top = CapsuleDefaults.totalHeaderHeight())
+                )
                 .graphicsLayer {
                     val fraction = fractionProvider().coerceIn(0f, 1f)
 
                     alpha = 1f
                     translationY = (1f - fraction) * size.height
 
-                    shape = cardShape
-                    clip = true
+                    shape = effectiveShape
+                    clip = !fullBleed || fraction < 0.999f
                 }
-                .background(backgroundColor, cardShape)
+                .background(backgroundColor, effectiveShape)
         ) {
-            Box(
-                modifier = Modifier
-                    .matchParentSize()
-                    .layout { measurable, constraints ->
-                        val inset = 1.dp.roundToPx()
-                        val width = constraints.maxWidth + inset * 2
+            if (!fullBleed) {
+                Box(
+                    modifier = Modifier
+                        .matchParentSize()
+                        .layout { measurable, constraints ->
+                            val inset = 1.dp.roundToPx()
+                            val width = constraints.maxWidth + inset * 2
 
-                        val placeable = measurable.measure(
-                            constraints.copy(
-                                minWidth = width,
-                                maxWidth = width
+                            val placeable = measurable.measure(
+                                constraints.copy(
+                                    minWidth = width,
+                                    maxWidth = width
+                                )
                             )
-                        )
 
-                        layout(constraints.maxWidth, placeable.height) {
-                            placeable.placeRelative(-inset, 0)
+                            layout(constraints.maxWidth, placeable.height) {
+                                placeable.placeRelative(-inset, 0)
+                            }
                         }
-                    }
-                    .glassBorder(
-                        shape = cardShape,
-                        strokeWidth = SettingsDimensions.GlassBorderThickness,
-                        topAlpha = SettingsDimensions.GlassBorderTopAlpha,
-                        bottomAlpha = SettingsDimensions.GlassBorderBottomAlpha,
-                    )
-            )
+                        .glassBorder(
+                            shape = cardShape,
+                            strokeWidth = SettingsDimensions.GlassBorderThickness,
+                            topAlpha = SettingsDimensions.GlassBorderTopAlpha,
+                            bottomAlpha = SettingsDimensions.GlassBorderBottomAlpha,
+                        )
+                )
+            }
 
             content()
 

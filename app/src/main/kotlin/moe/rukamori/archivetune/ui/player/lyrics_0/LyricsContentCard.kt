@@ -84,11 +84,25 @@ fun LyricsContentCard(
     isVisible: Boolean = true,
 ) {
     val (showPlayerControls) = rememberPreference(ShowLyricsPlayerControlsKey, defaultValue = true)
+    val (lyricsMode) = moe.rukamori.archivetune.utils.rememberEnumPreference(
+        moe.rukamori.archivetune.constants.LyricsAnimationModeKey,
+        defaultValue = moe.rukamori.archivetune.constants.LyricsAnimationMode.AETHER,
+    )
+    val hudController = moe.rukamori.archivetune.ui.component.lyrics.LocalLyricsHudController.current
+    val isFullBleedStage =
+        lyricsMode == moe.rukamori.archivetune.constants.LyricsAnimationMode.NETHER_FLOW ||
+            lyricsMode == moe.rukamori.archivetune.constants.LyricsAnimationMode.VALEN
+    val hudAlpha by androidx.compose.animation.core.animateFloatAsState(
+        targetValue = if (!isFullBleedStage || hudController?.hudVisible != false) 1f else 0f,
+        animationSpec = tween(260),
+        label = "LyricsTransportHudAlpha",
+    )
+
     var controlsOverlayHeightPx by remember { mutableIntStateOf(0) }
-    val bottomOverlayPadding = if (showPlayerControls) {
-        with(LocalDensity.current) { controlsOverlayHeightPx.toDp() }
-    } else {
-        0.dp
+    val bottomOverlayPadding = when {
+        lyricsMode == moe.rukamori.archivetune.constants.LyricsAnimationMode.NETHER_FLOW -> 0.dp
+        showPlayerControls -> with(LocalDensity.current) { controlsOverlayHeightPx.toDp() }
+        else -> 0.dp
     }
 
     Box(modifier = modifier.fillMaxSize()) {
@@ -103,7 +117,7 @@ fun LyricsContentCard(
             modifier = Modifier.fillMaxSize(),
         )
 
-        if (showPlayerControls) {
+        if (showPlayerControls && hudAlpha > 0.02f) {
             val animatedAccentColor by animateColorAsState(
                 targetValue = Color(state.vibrantColor),
                 animationSpec = tween(500),
@@ -114,11 +128,14 @@ fun LyricsContentCard(
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
                     .onSizeChanged { controlsOverlayHeightPx = it.height }
-                    .padding(horizontal = 20.dp, vertical = 24.dp)
+                    .padding(
+                        horizontal = if (isFullBleedStage) 24.dp else 20.dp,
+                        vertical = if (isFullBleedStage) 14.dp else 24.dp,
+                    )
                     .fillMaxWidth()
                     .layout { measurable, constraints ->
                         val placeable = measurable.measure(constraints)
-                        if (animateProgressProvider() >= 0.05f) {
+                        if (animateProgressProvider() >= 0.05f && hudAlpha >= 0.05f) {
                             layout(placeable.width, placeable.height) {
                                 placeable.placeRelative(0, 0)
                             }
@@ -127,14 +144,17 @@ fun LyricsContentCard(
                         }
                     }
                     .graphicsLayer {
-                        val progress = animateProgressProvider()
+                        val progress = animateProgressProvider() * hudAlpha
                         alpha = progress
-                        scaleX = 0.88f + (0.12f * progress)
-                        scaleY = 0.88f + (0.12f * progress)
-                        translationY = 40f * (1f - progress)
+                        scaleX = 0.90f + (0.10f * progress)
+                        scaleY = 0.90f + (0.10f * progress)
+                        translationY = 36f * (1f - progress)
                     }
                     .clip(RoundedCornerShape(32.dp))
-                    .background(animatedAccentColor.copy(alpha = 0.12f))
+                    .background(
+                        if (isFullBleedStage) Color.Black.copy(alpha = 0.56f)
+                        else animatedAccentColor.copy(alpha = 0.12f),
+                    )
                     .glassBorder(
                         shape = RoundedCornerShape(32.dp),
                         strokeWidth = SettingsDimensions.GlassBorderThickness,
@@ -142,7 +162,7 @@ fun LyricsContentCard(
                         bottomAlpha = 0.08f,
                         baseColor = animatedAccentColor,
                     )
-                    .padding(vertical = 12.dp),
+                    .padding(vertical = if (isFullBleedStage) 8.dp else 12.dp),
                 contentAlignment = Alignment.Center,
             ) {
                 val darkScheme = darkColorScheme()

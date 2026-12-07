@@ -45,6 +45,8 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -52,6 +54,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.rememberScrollState
@@ -59,6 +62,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -212,16 +216,28 @@ internal fun NetherFlowLyricsView(
     val currentLine = lines.getOrNull(activeIndex)
     val prevLine = lines.getOrNull(activeIndex - 1)
     val nextLine = lines.getOrNull(activeIndex + 1)
+    val hudController = LocalLyricsHudController.current
+    val statusBarTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+    LaunchedEffect(studioDrawerOpen) {
+        hudController?.keepHudPinned = studioDrawerOpen
+    }
+    val hudAlpha by animateFloatAsState(
+        targetValue = if (hudController?.hudVisible != false || studioDrawerOpen) 1f else 0f,
+        animationSpec = tween(260),
+        label = "NetherFlowHudAlpha",
+    )
+
     val beatPulse = remember(currentLine, posMs, tiltPhase) {
         val wordHit = currentLine?.words?.any { w -> (posMs - w.startMs) in 0L..180L } == true
         val base = 0.35f + 0.30f * kotlin.math.abs(sin(tiltPhase * 3f))
         if (wordHit) (base + 0.35f).coerceAtMost(1f) else base
     }
 
+    // 100% Edge-to-Edge Full-Viewport Stage (`100vw × 100vh`, zero outer inset or box clip!)
     Box(
         modifier = modifier
             .fillMaxSize()
-            .padding(bottom = bottomOverlayPadding),
+            .background(Color(0xFF050507)),
     ) {
         // 1. Live NetherFlow Shader Backdrop (`Aurora`, `Lava`, `Plasma`, `Starfield`, `Tunnel`)
         NetherFlowBackdropCanvas(
@@ -231,7 +247,7 @@ internal fun NetherFlowLyricsView(
             beatPulse = beatPulse,
         )
 
-        // 2. Live NetherFlow Edge Reactive Frame (`Rim`, `Wave`, `Bars`, `Neon`, `Aurora`, `Spikes`, `Dots`, `Frame`, `Ripple`)
+        // 2. Live NetherFlow Edge Reactive Frame hugging all 4 physical screen edges!
         NetherFlowEdgeFrameCanvas(
             edgeStyle = edgeName,
             palette = palette,
@@ -239,8 +255,8 @@ internal fun NetherFlowLyricsView(
             beatPulse = beatPulse,
         )
 
-        //Right-edge NetherFlow Song Map Section Dots (tap any dot to jump through song!)
-        if (lines.size > 1) {
+        // Right-edge NetherFlow Song Map Section Dots (tap any dot to jump through song!)
+        if (lines.size > 1 && hudAlpha > 0.05f) {
             val dotStep = (lines.size / 18).coerceAtLeast(1)
             val sampledIndices = remember(lines.size, dotStep) {
                 (0 until lines.size step dotStep).toList()
@@ -251,7 +267,8 @@ internal fun NetherFlowLyricsView(
                 modifier = Modifier
                     .align(Alignment.CenterEnd)
                     .fillMaxHeight()
-                    .padding(end = 10.dp, top = 56.dp, bottom = 56.dp),
+                    .graphicsLayer { alpha = hudAlpha }
+                    .padding(end = 10.dp, top = statusBarTop + 96.dp, bottom = 88.dp),
             ) {
                 sampledIndices.forEach { sampleIdx ->
                     val isCurrentRegion = activeIndex in sampleIdx until (sampleIdx + dotStep)
@@ -267,21 +284,32 @@ internal fun NetherFlowLyricsView(
                                     else -> Color.White.copy(alpha = 0.16f)
                                 },
                             )
-                            .clickable { onSeek(lines[sampleIdx].timeMs) },
+                            .clickable {
+                                hudController?.showHudAndBump()
+                                onSeek(lines[sampleIdx].timeMs)
+                            },
                     )
                 }
             }
         }
 
-        // Main Stage (13 Poster/Deck modes + 14 3D Parametric `PLACE` modes)
+        // Main Full-Viewport Stage (13 Poster/Deck modes + 14 3D Parametric `PLACE` modes)
         if (currentLine != null) {
             BoxWithConstraints(
                 contentAlignment = Alignment.Center,
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(start = 18.dp, end = 26.dp, top = 54.dp, bottom = 14.dp)
+                    .padding(horizontal = 14.dp)
                     .combinedClickable(
-                        onClick = { onSeek(currentLine.timeMs) },
+                        interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() },
+                        indication = null,
+                        onClick = {
+                            if (hudController != null) {
+                                hudController.toggleHud()
+                            } else {
+                                onSeek(currentLine.timeMs)
+                            }
+                        },
                         onLongClick = { onLineLongPress?.invoke(currentLine) },
                     ),
             ) {
@@ -331,18 +359,18 @@ internal fun NetherFlowLyricsView(
                                 else -> 1.0f
                             }
                             val baseFontSp = remember(words.size, longestLen, stageWidthDp, style, fontWidthScale) {
-                                val widthFit = (stageWidthDp.value / (longestLen.coerceAtLeast(5) * 0.66f))
+                                val widthFit = (stageWidthDp.value / (longestLen.coerceAtLeast(5) * 0.58f))
                                 val countCap = when {
-                                    words.size <= 3 -> 46f
-                                    words.size <= 6 -> 38f
-                                    words.size <= 10 -> 31f
-                                    else -> 25f
+                                    words.size <= 3 -> 56f
+                                    words.size <= 6 -> 46f
+                                    words.size <= 10 -> 36f
+                                    else -> 28f
                                 }
                                 val raw = minOf(widthFit, countCap) * fontWidthScale
                                 when (style) {
-                                    NetherFlowSubEffect.TOWER -> raw.coerceIn(16f, 40f)
-                                    NetherFlowSubEffect.LENS -> raw.coerceIn(18f, 40f)
-                                    else -> raw.coerceIn(15f, 44f)
+                                    NetherFlowSubEffect.TOWER -> raw.coerceIn(18f, 48f)
+                                    NetherFlowSubEffect.LENS -> raw.coerceIn(20f, 48f)
+                                    else -> raw.coerceIn(17f, 54f)
                                 }.sp
                             }
 
@@ -413,12 +441,14 @@ internal fun NetherFlowLyricsView(
             }
         }
 
-        // Top-Start Scrollable 27-Mode Selector + `⚙ FX` NetherFlow Studio Drawer
+        // Top-Start Scrollable 27-Mode Selector + `⚙ FX` NetherFlow Studio Drawer (auto-hides in Cinema Mode!)
+        if (hudAlpha > 0.02f) {
         Column(
             verticalArrangement = Arrangement.spacedBy(6.dp),
             modifier = Modifier
                 .align(Alignment.TopStart)
-                .padding(start = 12.dp, end = 178.dp, top = 10.dp),
+                .graphicsLayer { alpha = hudAlpha }
+                .padding(start = 12.dp, end = 204.dp, top = statusBarTop + 68.dp),
         ) {
             Row(
                 horizontalArrangement = Arrangement.spacedBy(4.dp),
@@ -458,7 +488,10 @@ internal fun NetherFlowLyricsView(
                             modifier = Modifier
                                 .clip(CircleShape)
                                 .background(if (selected) moodAccent else Color.Transparent)
-                                .clickable { onSubEffectChange(style) }
+                                .clickable {
+                                    hudController?.showHudAndBump()
+                                    onSubEffectChange(style)
+                                }
                                 .padding(horizontal = 8.dp, vertical = 4.dp),
                         ) {
                             Text(
@@ -521,6 +554,7 @@ internal fun NetherFlowLyricsView(
                     )
                 }
             }
+        }
         }
     }
 }

@@ -2566,8 +2566,16 @@
     <string name="home_bg_rain_neon">Neon Rain</string>
     <string name="lyrics_animation_mode_title">Lyrics Animation Engine</string>
     <string name="lyrics_mode_standard">Standard Karaoke</string>
-    <string name="lyrics_mode_netherflow">NetherFlow Neon Stage</string>
+    <string name="lyrics_mode_netherflow">NetherFlow Full-Screen Stage</string>
     <string name="lyrics_mode_aether">Aether Serif &amp; Ink</string>
+    <string name="lyrics_mode_valen">Valen Stage &amp; Marker Scribbles</string>
+    <string name="floating_lyrics_title">Floating Lyrics Overlay</string>
+    <string name="floating_lyrics_desc">Float live synced lyrics over other apps &amp; home screen</string>
+    <string name="floating_lyrics_style_title">Floating Lyrics Style</string>
+    <string name="floating_lyrics_show_in_app">Show Floating Pill Inside Noctyra</string>
+    <string name="floating_lyrics_show_in_app_desc">Keep the floating lyrics pill visible while inside the app too</string>
+    <string name="floating_lyrics_touch_lock">Lock Touch (Tap-Through)</string>
+    <string name="floating_lyrics_touch_lock_desc">Let taps pass right through the floating lyrics bar to apps underneath</string>
     <string name="netherflow_sub_effect_title">NetherFlow Sub-Effect</string>
     <string name="netherflow_sub_neon_sweep">Neon Sweep</string>
     <string name="netherflow_sub_wave_bob">Wave Bob</string>

@@ -246,7 +246,9 @@ internal fun PlayerInlineLyricsStrip(
                                 accent = autoAccent,
                             )
                         }
-                        LyricsAnimationMode.STANDARD -> {
+                        LyricsAnimationMode.VALEN,
+                        LyricsAnimationMode.STANDARD,
+                        -> {
                             val nextStartSec = if (parsedLyrics.isSynced) {
                                 (nextLineStartMs ?: yumaLine.endTimeMs) / 1000.0
                             } else {
