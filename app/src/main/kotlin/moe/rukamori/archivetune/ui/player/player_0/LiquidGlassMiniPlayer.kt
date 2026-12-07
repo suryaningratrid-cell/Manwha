@@ -699,7 +699,7 @@ internal fun MochyIpodMiniPlayerCard(
                             .size(13.dp)
                             .clickable {
                                 haptics.click()
-                                onAction(PlayerAction.Previous)
+                                onAction(PlayerAction.Previous())
                             },
                     )
                     Icon(

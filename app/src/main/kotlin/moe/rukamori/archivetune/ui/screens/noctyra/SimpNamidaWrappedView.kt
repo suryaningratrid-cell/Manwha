@@ -530,7 +530,7 @@ internal fun SimpNamidaWrappedContent(
                                         overflow = TextOverflow.Ellipsis,
                                     )
                                     Text(
-                                        text = "${song.songCountListened}× diputar · ${song.timeListened / 60_000L} mnt",
+                                        text = "${song.songCountListened}× diputar · ${(song.timeListened ?: 0L) / 60_000L} mnt",
                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                                         fontSize = 11.5.sp,
                                     )
@@ -1071,7 +1071,7 @@ private fun SimpNamidaStoryReelOverlay(
                             }
                             Text(anthem.title, color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.Black, textAlign = TextAlign.Center)
                             Text(
-                                text = "Diputar ${anthem.songCountListened}× (${anthem.timeListened / 60_000L} menit)",
+                                text = "Diputar ${anthem.songCountListened}× (${(anthem.timeListened ?: 0L) / 60_000L} menit)",
                                 color = Color.White.copy(alpha = 0.80f),
                                 fontSize = 14.sp,
                             )
