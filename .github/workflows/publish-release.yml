@@ -52,28 +52,29 @@ jobs:
           assert actual_sha == "2565b6c9c31689ca877a2c093de25d4c96848d8ee05cab3e2b46982b9b12d63b", f"Hash mismatch: {actual_sha}"
           print("Verified APK SHA-256:", actual_sha, "size:", len(data))
 
-          notes = """### Noctyra Music v1.7.0 — Full-Screen NetherFlow, Authentic Mochy Mini-Player, Floating Lyrics & Valen Stage (Signed arm64-v8a APK)
-- **Package ID**: `app.noctyra.music` (`versionCode = 17`, `versionName = 1.7.0-Noctyra`)
-- **File Size**: 38.03 MiB (`39,879,706` bytes)
-- **SHA-256**: `2565b6c9c31689ca877a2c093de25d4c96848d8ee05cab3e2b46982b9b12d63b`
-- **Signing**: APK Signature Scheme v2/v3 (`CN=Noctyra Music, O=Noctyra Open Source`)
-
-#### What's New in v1.7.0
-1. **True Full-Screen Edge-to-Edge NetherFlow Lyrics (`volodya-rua/NetherFlow`)**:
-   - Removed inner card clipping, glass borders, and reserved top/bottom gutters so all 27 NetherFlow 2D poster & 3D parametric typography stages render across `100%` of the viewport (`fillMaxSize()`).
-   - Added **Cinema Auto-Hide HUD** (`4.8s` inactivity fade & collapse during playback; tap anywhere on the stage to summon or hide header, switcher & compact transport pill).
-   - Expanded poster & 3D typography scaling to `96%` viewport width and `88%` viewport height.
-2. **Fixed & Authentic Mochy Mini-Player (`realidkroo/Mochy-Music`)**:
-   - Eliminated collapsed `FullPlayer` hit-test overlap, isolated `Like` / `Play-Pause` / `Next` buttons from horizontal drag-slop capture, disabled conflicting horizontal dismiss when **Swipe to Change Song** is active (preserving downward `48dp` pull-to-dismiss), and aligned cover-morph coordinates (`46dp` / `12dp` squircle).
-   - Added authentic Mochy `PillPress` 3D finger tilt (`0.97x` scale + `5.5°` X/Y tilt), live horizontal `SongCarousel` next/prev track peek, synchronized `20dp` / `10dp` / `0dp` sheet backdrop corners, and automatic Mochy Theme Studio mini-player sync (`Mochy Graphite`, `Sakura`, `Bone`, `Amber`, `iPod`, `MixIt`, `Outline`, `TTY0`).
-3. **System-Wide & In-App Floating Lyrics Overlay (`SYSTEM_ALERT_WINDOW`)**:
-   - Draggable `TYPE_APPLICATION_OVERLAY` window with edge snap, saved position, **Mochy Speech Bubble** (WCAG 4.5:1 auto contrast + tail + word karaoke sweep) and **Cinema Frosted Glass** styles, expandable mini playback controls, Tap-Through Touch Lock, and 1-tap `Float` button in Lyrics Header, Player Customization, and Lyrics Settings.
-4. **Ported Valen Glass Mini-Player & Valen Synced Lyrics (`dodo986/valen`)**:
-   - **`Valen Glass` Mini-Player (`VALEN_GLASS`)**: Tinted `ArtworkTones` (`chrome` + `bright`), track-change `gulp` jelly pulse, `1200ms` diagonal specular sweep, `6400ms` continuous orbiting rim light, rubber-band swipe stretch, and hairline bottom glint rail.
-   - **`Valen` Synced Lyrics Engine (`VALEN`)**: Feathered dual light pools, spring-driven `28%` viewport anchor with manual scroll pause + `Resume Stage` chip, optical depth-of-field blur (Android 12+), soft-edge per-word `SungText` gradient sweep + `-2.6dp` lift + held-note wave, and all **17 procedural `PathMeasure` marker-pen scribbles** with live `Ink` & `DOF Blur` controls.
-"""
+          lines = [
+              "### Noctyra Music v1.7.0 — Full-Screen NetherFlow, Authentic Mochy Mini-Player, Floating Lyrics & Valen Stage (Signed arm64-v8a APK)",
+              "- **Package ID**: `app.noctyra.music` (`versionCode = 17`, `versionName = 1.7.0-Noctyra`)",
+              "- **File Size**: 38.03 MiB (`39,879,706` bytes)",
+              "- **SHA-256**: `2565b6c9c31689ca877a2c093de25d4c96848d8ee05cab3e2b46982b9b12d63b`",
+              "- **Signing**: APK Signature Scheme v2/v3 (`CN=Noctyra Music, O=Noctyra Open Source`)",
+              "",
+              "#### What's New in v1.7.0",
+              "1. **True Full-Screen Edge-to-Edge NetherFlow Lyrics (`volodya-rua/NetherFlow`)**:",
+              "   - Removed inner card clipping, glass borders, and reserved top/bottom gutters so all 27 NetherFlow 2D poster & 3D parametric typography stages render across `100%` of the viewport (`fillMaxSize()`).",
+              "   - Added **Cinema Auto-Hide HUD** (`4.8s` inactivity fade & collapse during playback; tap anywhere on the stage to summon or hide header, switcher & compact transport pill).",
+              "   - Expanded poster & 3D typography scaling to `96%` viewport width and `88%` viewport height.",
+              "2. **Fixed & Authentic Mochy Mini-Player (`realidkroo/Mochy-Music`)**:",
+              "   - Eliminated collapsed `FullPlayer` hit-test overlap, isolated `Like` / `Play-Pause` / `Next` buttons from horizontal drag-slop capture, disabled conflicting horizontal dismiss when **Swipe to Change Song** is active (preserving downward `48dp` pull-to-dismiss), and aligned cover-morph coordinates (`46dp` / `12dp` squircle).",
+              "   - Added authentic Mochy `PillPress` 3D finger tilt (`0.97x` scale + `5.5°` X/Y tilt), live horizontal `SongCarousel` next/prev track peek, synchronized `20dp` / `10dp` / `0dp` sheet backdrop corners, and automatic Mochy Theme Studio mini-player sync.",
+              "3. **System-Wide & In-App Floating Lyrics Overlay (`SYSTEM_ALERT_WINDOW`)**:",
+              "   - Draggable `TYPE_APPLICATION_OVERLAY` window with edge snap, saved position, **Mochy Speech Bubble** (WCAG 4.5:1 auto contrast + tail + word karaoke sweep) and **Cinema Frosted Glass** styles, expandable mini playback controls, Tap-Through Touch Lock, and 1-tap `Float` button in Lyrics Header, Player Customization, and Lyrics Settings.",
+              "4. **Ported Valen Glass Mini-Player & Valen Synced Lyrics (`dodo986/valen`)**:",
+              "   - **`Valen Glass` Mini-Player (`VALEN_GLASS`)**: Tinted `ArtworkTones` (`chrome` + `bright`), track-change `gulp` jelly pulse, `1200ms` diagonal specular sweep, `6400ms` continuous orbiting rim light, rubber-band swipe stretch, and hairline bottom glint rail.",
+              "   - **`Valen` Synced Lyrics Engine (`VALEN`)**: Feathered dual light pools, spring-driven `28%` viewport anchor with manual scroll pause + `Resume Stage` chip, optical depth-of-field blur (Android 12+), soft-edge per-word `SungText` gradient sweep + `-2.6dp` lift + held-note wave, and all **17 procedural `PathMeasure` marker-pen scribbles** with live `Ink` & `DOF Blur` controls.",
+          ]
           with open("release_notes.md", "w", encoding="utf-8") as nf:
-              nf.write(notes)
+              nf.write("\n".join(lines) + "\n")
           PYEOF
 
           gh release delete v1.7.0-noctyra --repo "$REPO" --yes --cleanup-tag || true
