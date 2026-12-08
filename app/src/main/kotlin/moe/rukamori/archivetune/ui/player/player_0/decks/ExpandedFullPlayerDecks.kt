@@ -116,11 +116,13 @@ import moe.rukamori.archivetune.ui.screens.noctyra.MochyConnectController
 import moe.rukamori.archivetune.ui.state.PlayerUiState
 import moe.rukamori.archivetune.ui.theme.LocalArchiveTuneFontFamily
 import moe.rukamori.archivetune.ui.theme.LocalMeloRuntimeConfig
-import moe.rukamori.archivetune.ui.theme.MeloColors
 import moe.rukamori.archivetune.ui.theme.MeloDotMatrixFontFamily
 import moe.rukamori.archivetune.ui.theme.MeloPressDent
 import moe.rukamori.archivetune.ui.theme.MeloScrubberVisualStyle
-import moe.rukamori.archivetune.ui.theme.MeloSfProFontFamily
+import moe.rukamori.archivetune.ui.theme.MeloSansFontFamily
+import moe.rukamori.archivetune.ui.theme.meloPressShade
+import moe.rukamori.archivetune.ui.theme.meloPressSink
+import moe.rukamori.archivetune.ui.theme.rememberMeloPressDent
 import moe.rukamori.archivetune.ui.theme.meloArtworkRim
 import moe.rukamori.archivetune.ui.theme.meloGlassSurface
 import moe.rukamori.archivetune.ui.theme.meloPress
@@ -648,10 +650,10 @@ internal fun MeloStudioFullDeck(
     Box(
         modifier = modifier
             .fillMaxSize()
-            .background(MeloColors.DarkBackground),
+            .background(Color.Black),
     ) {
         // 4-blob organic mesh backdrop (`aarush-io/melo` PlayerMeshBackdrop)
-        if (meloConfig.playerBackdropMesh) {
+        if (true) {
             Canvas(
                 modifier = Modifier
                     .fillMaxSize()
@@ -719,7 +721,7 @@ internal fun MeloStudioFullDeck(
                 onOpenMore = onOpenMore,
                 contentColor = Color.White,
                 accentColor = Color.White,
-                fontFamily = if (meloConfig.dotMatrixHeaders) MeloDotMatrixFontFamily else MeloSfProFontFamily,
+                fontFamily = if (meloConfig.dotMatrixHeaders) MeloDotMatrixFontFamily else MeloSansFontFamily,
             )
 
             Spacer(modifier = Modifier.weight(0.45f))
@@ -763,12 +765,12 @@ internal fun MeloStudioFullDeck(
             if (showInlineLyrics && !videoModeEnabled) {
                 Spacer(modifier = Modifier.height(10.dp))
                 PlayerInlineLyricsStrip(
-                    lyricsList = state.lyricsList,
-                    currentLineIndex = state.currentLineIndex,
-                    isSynced = state.isSynced,
+                    trackId = state.trackUrl,
                     playbackProgress = playbackProgress,
-                    accentColor = Color.White,
-                    onOpenFullLyrics = { onAction(PlayerAction.Lyrics) },
+                    isPlaying = state.isPlaying,
+                    lyricsSyncOffset = state.lyricsSyncOffset,
+                    visible = showInlineLyrics,
+                    onOpenLyrics = { onAction(PlayerAction.Lyrics) },
                     modifier = Modifier.padding(horizontal = 24.dp),
                 )
             }
@@ -794,7 +796,7 @@ internal fun MeloStudioFullDeck(
                             fontWeight = FontWeight.Bold,
                             letterSpacing = (-0.5).sp,
                             color = Color.White,
-                            fontFamily = MeloSfProFontFamily,
+                            fontFamily = MeloSansFontFamily,
                         ),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
@@ -809,7 +811,7 @@ internal fun MeloStudioFullDeck(
                                 fontSize = 15.5.sp,
                                 fontWeight = FontWeight.Medium,
                                 color = Color.White.copy(alpha = 0.66f),
-                                fontFamily = MeloSfProFontFamily,
+                                fontFamily = MeloSansFontFamily,
                             ),
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
@@ -829,7 +831,7 @@ internal fun MeloStudioFullDeck(
                                     fontWeight = FontWeight.Bold,
                                     letterSpacing = 0.6.sp,
                                     color = Color.White.copy(alpha = 0.88f),
-                                    fontFamily = MeloSfProFontFamily,
+                                    fontFamily = MeloSansFontFamily,
                                 ),
                             )
                         }
@@ -841,7 +843,7 @@ internal fun MeloStudioFullDeck(
                     contentAlignment = Alignment.Center,
                     modifier = Modifier
                         .size(40.dp)
-                        .meloGlassSurface(CircleShape, isDark = true, config = meloConfig)
+                        .meloGlassSurface(CircleShape, config = meloConfig, baseSurface = Color(0xFF1C1C1E))
                         .clickable {
                             haptics.click()
                             onAction(PlayerAction.Lyrics)
@@ -860,7 +862,7 @@ internal fun MeloStudioFullDeck(
                     contentAlignment = Alignment.Center,
                     modifier = Modifier
                         .size(40.dp)
-                        .meloGlassSurface(CircleShape, isDark = true, config = meloConfig)
+                        .meloGlassSurface(CircleShape, config = meloConfig, baseSurface = Color(0xFF1C1C1E))
                         .clickable {
                             haptics.click()
                             onOpenQueue()
@@ -899,17 +901,15 @@ internal fun MeloStudioFullDeck(
                     .fillMaxWidth()
                     .padding(horizontal = 32.dp),
             ) {
-                val prevInteraction = remember { MutableInteractionSource() }
+                val prevDent = rememberMeloPressDent()
                 Box(
                     contentAlignment = Alignment.Center,
                     modifier = Modifier
                         .size(56.dp)
-                        .meloPress(
-                            interactionSource = prevInteraction,
-                            pressedScale = 0.88f,
-                            dent = MeloPressDent(isDark = true, shape = CircleShape),
-                        )
-                        .clickable(interactionSource = prevInteraction, indication = null) {
+                        .clip(CircleShape)
+                        .meloPressSink(prevDent, sinkScale = 0.88f)
+                        .meloPressShade(prevDent)
+                        .clickable(interactionSource = prevDent.interactions, indication = null) {
                             haptics.click()
                             onAction(PlayerAction.SkipPrevious)
                         },
@@ -922,19 +922,16 @@ internal fun MeloStudioFullDeck(
                     )
                 }
 
-                val playInteraction = remember { MutableInteractionSource() }
+                val playDent = rememberMeloPressDent()
                 Box(
                     contentAlignment = Alignment.Center,
                     modifier = Modifier
                         .size(78.dp)
-                        .meloPress(
-                            interactionSource = playInteraction,
-                            pressedScale = 0.90f,
-                            dent = MeloPressDent(isDark = false, shape = CircleShape, maxAlpha = 0.14f),
-                        )
+                        .meloPressSink(playDent, sinkScale = 0.90f)
                         .clip(CircleShape)
                         .background(Color.White)
-                        .clickable(interactionSource = playInteraction, indication = null) {
+                        .meloPressShade(playDent)
+                        .clickable(interactionSource = playDent.interactions, indication = null) {
                             haptics.click()
                             onAction(PlayerAction.PlayPause)
                         },
@@ -947,17 +944,15 @@ internal fun MeloStudioFullDeck(
                     )
                 }
 
-                val nextInteraction = remember { MutableInteractionSource() }
+                val nextDent = rememberMeloPressDent()
                 Box(
                     contentAlignment = Alignment.Center,
                     modifier = Modifier
                         .size(56.dp)
-                        .meloPress(
-                            interactionSource = nextInteraction,
-                            pressedScale = 0.88f,
-                            dent = MeloPressDent(isDark = true, shape = CircleShape),
-                        )
-                        .clickable(interactionSource = nextInteraction, indication = null) {
+                        .clip(CircleShape)
+                        .meloPressSink(nextDent, sinkScale = 0.88f)
+                        .meloPressShade(nextDent)
+                        .clickable(interactionSource = nextDent.interactions, indication = null) {
                             haptics.click()
                             onAction(PlayerAction.SkipNext)
                         },
@@ -981,7 +976,7 @@ internal fun MeloStudioFullDeck(
                     .fillMaxWidth()
                     .padding(horizontal = 26.dp)
                     .height(56.dp)
-                    .meloGlassSurface(RoundedCornerShape(28.dp), isDark = true, config = meloConfig)
+                    .meloGlassSurface(RoundedCornerShape(28.dp), config = meloConfig, baseSurface = Color(0xFF1C1C1E))
                     .padding(6.dp),
             ) {
                 val shuffleOn = state.shuffleState != "off"
@@ -1062,7 +1057,7 @@ private fun MeloBottomTogglePill(
                 fontSize = 12.sp,
                 fontWeight = FontWeight.SemiBold,
                 color = fg,
-                fontFamily = MeloSfProFontFamily,
+                fontFamily = MeloSansFontFamily,
             ),
             maxLines = 1,
         )
@@ -1225,7 +1220,7 @@ private fun MeloAuthenticScrubber(
                     fontSize = 12.sp,
                     fontWeight = FontWeight.Medium,
                     color = Color.White.copy(alpha = 0.56f),
-                    fontFamily = MeloSfProFontFamily,
+                    fontFamily = MeloSansFontFamily,
                     fontFeatureSettings = "tnum",
                 ),
             )
@@ -1235,7 +1230,7 @@ private fun MeloAuthenticScrubber(
                     fontSize = 12.sp,
                     fontWeight = FontWeight.Medium,
                     color = Color.White.copy(alpha = 0.56f),
-                    fontFamily = MeloSfProFontFamily,
+                    fontFamily = MeloSansFontFamily,
                     fontFeatureSettings = "tnum",
                 ),
             )
@@ -1345,12 +1340,12 @@ internal fun BitChordStudioFullDeck(
             if (showInlineLyrics && !videoModeEnabled) {
                 Spacer(modifier = Modifier.height(8.dp))
                 PlayerInlineLyricsStrip(
-                    lyricsList = state.lyricsList,
-                    currentLineIndex = state.currentLineIndex,
-                    isSynced = state.isSynced,
+                    trackId = state.trackUrl,
                     playbackProgress = playbackProgress,
-                    accentColor = amber,
-                    onOpenFullLyrics = { onAction(PlayerAction.Lyrics) },
+                    isPlaying = state.isPlaying,
+                    lyricsSyncOffset = state.lyricsSyncOffset,
+                    visible = showInlineLyrics,
+                    onOpenLyrics = { onAction(PlayerAction.Lyrics) },
                     modifier = Modifier.padding(horizontal = 22.dp),
                 )
             }
@@ -1662,12 +1657,12 @@ internal fun LevyraNocturne78FullDeck(
             if (showInlineLyrics && !videoModeEnabled) {
                 Spacer(modifier = Modifier.height(10.dp))
                 PlayerInlineLyricsStrip(
-                    lyricsList = state.lyricsList,
-                    currentLineIndex = state.currentLineIndex,
-                    isSynced = state.isSynced,
+                    trackId = state.trackUrl,
                     playbackProgress = playbackProgress,
-                    accentColor = brass,
-                    onOpenFullLyrics = { onAction(PlayerAction.Lyrics) },
+                    isPlaying = state.isPlaying,
+                    lyricsSyncOffset = state.lyricsSyncOffset,
+                    visible = showInlineLyrics,
+                    onOpenLyrics = { onAction(PlayerAction.Lyrics) },
                     modifier = Modifier.padding(horizontal = 24.dp),
                 )
             }
@@ -1813,12 +1808,12 @@ internal fun MochyPosterFullDeck(
 
             if (showInlineLyrics) {
                 PlayerInlineLyricsStrip(
-                    lyricsList = state.lyricsList,
-                    currentLineIndex = state.currentLineIndex,
-                    isSynced = state.isSynced,
+                    trackId = state.trackUrl,
                     playbackProgress = playbackProgress,
-                    accentColor = Color.White,
-                    onOpenFullLyrics = { onAction(PlayerAction.Lyrics) },
+                    isPlaying = state.isPlaying,
+                    lyricsSyncOffset = state.lyricsSyncOffset,
+                    visible = showInlineLyrics,
+                    onOpenLyrics = { onAction(PlayerAction.Lyrics) },
                     modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp),
                 )
             }
@@ -2044,13 +2039,13 @@ internal fun MochyTimelineFullDeck(
 
                     if (showInlineLyrics) {
                         PlayerInlineLyricsStrip(
-                            lyricsList = state.lyricsList,
-                            currentLineIndex = state.currentLineIndex,
-                            isSynced = state.isSynced,
-                            playbackProgress = playbackProgress,
-                            accentColor = accent,
-                            onOpenFullLyrics = { onAction(PlayerAction.Lyrics) },
-                        )
+                    trackId = state.trackUrl,
+                    playbackProgress = playbackProgress,
+                    isPlaying = state.isPlaying,
+                    lyricsSyncOffset = state.lyricsSyncOffset,
+                    visible = showInlineLyrics,
+                    onOpenLyrics = { onAction(PlayerAction.Lyrics) },
+                )
                     }
 
                     Column {
@@ -3346,13 +3341,13 @@ internal fun ZyxLiquidGlassFullDeck(
                 if (showInlineLyrics && !videoModeEnabled) {
                     Spacer(modifier = Modifier.height(10.dp))
                     PlayerInlineLyricsStrip(
-                        lyricsList = state.lyricsList,
-                        currentLineIndex = state.currentLineIndex,
-                        isSynced = state.isSynced,
-                        playbackProgress = playbackProgress,
-                        accentColor = Color(0xFF80D8FF),
-                        onOpenFullLyrics = { onAction(PlayerAction.Lyrics) },
-                    )
+                    trackId = state.trackUrl,
+                    playbackProgress = playbackProgress,
+                    isPlaying = state.isPlaying,
+                    lyricsSyncOffset = state.lyricsSyncOffset,
+                    visible = showInlineLyrics,
+                    onOpenLyrics = { onAction(PlayerAction.Lyrics) },
+                )
                 }
 
                 Spacer(modifier = Modifier.height(14.dp))
@@ -3677,12 +3672,12 @@ internal fun ValenOrbitFullDeck(
             if (showInlineLyrics && !videoModeEnabled) {
                 Spacer(modifier = Modifier.height(8.dp))
                 PlayerInlineLyricsStrip(
-                    lyricsList = state.lyricsList,
-                    currentLineIndex = state.currentLineIndex,
-                    isSynced = state.isSynced,
+                    trackId = state.trackUrl,
                     playbackProgress = playbackProgress,
-                    accentColor = accent,
-                    onOpenFullLyrics = { onAction(PlayerAction.Lyrics) },
+                    isPlaying = state.isPlaying,
+                    lyricsSyncOffset = state.lyricsSyncOffset,
+                    visible = showInlineLyrics,
+                    onOpenLyrics = { onAction(PlayerAction.Lyrics) },
                     modifier = Modifier.padding(horizontal = 24.dp),
                 )
             }
@@ -3902,12 +3897,12 @@ internal fun RetroCassetteFullDeck(
             if (showInlineLyrics && !videoModeEnabled) {
                 Spacer(modifier = Modifier.height(10.dp))
                 PlayerInlineLyricsStrip(
-                    lyricsList = state.lyricsList,
-                    currentLineIndex = state.currentLineIndex,
-                    isSynced = state.isSynced,
+                    trackId = state.trackUrl,
                     playbackProgress = playbackProgress,
-                    accentColor = tapeOrange,
-                    onOpenFullLyrics = { onAction(PlayerAction.Lyrics) },
+                    isPlaying = state.isPlaying,
+                    lyricsSyncOffset = state.lyricsSyncOffset,
+                    visible = showInlineLyrics,
+                    onOpenLyrics = { onAction(PlayerAction.Lyrics) },
                     modifier = Modifier.padding(horizontal = 24.dp),
                 )
             }

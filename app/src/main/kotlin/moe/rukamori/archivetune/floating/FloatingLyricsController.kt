@@ -529,11 +529,9 @@ object FloatingLyricsController {
                         if (meta == null) {
                             flowOf(Quadruple(null, null, 0, userEnabled))
                         } else {
-                            combine(
-                                database.lyrics(meta.id).distinctUntilChanged(),
-                                database.song(meta.id).map { it?.song?.lyricsOffset ?: 0 }.distinctUntilChanged(),
-                            ) { entity, offsetSec ->
-                                Quadruple(meta, entity, offsetSec * 1000, userEnabled)
+                            database.lyrics(meta.id).distinctUntilChanged().map { entity ->
+                                val preservedOffset = if (_snapshot.value.songId == meta.id) _snapshot.value.syncOffsetMs else 0
+                                Quadruple(meta, entity, preservedOffset, userEnabled)
                             }
                         }
                     }

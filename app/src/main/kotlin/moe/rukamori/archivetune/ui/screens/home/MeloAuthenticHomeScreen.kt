@@ -244,6 +244,11 @@ internal fun MeloAuthenticHomeContent(
     val layoutDir = LocalLayoutDirection.current
     val currentMeta = mediaMetadata()
     val playing = isPlaying()
+    val dialPool: List<LocalItem> = remember(uiState.speedDialItems, uiState.keepListening, uiState.quickPicks) {
+        (uiState.speedDialItems + uiState.keepListening + uiState.quickPicks)
+            .distinctBy { it.id }
+            .take(27)
+    }
 
     BindHeaderScroll(
         connection = headerScrollConnection,
@@ -452,11 +457,6 @@ internal fun MeloAuthenticHomeContent(
             }
 
             // 3. MELO 3x3 SPEED DIAL PAGER (`HomeSpeedDial.kt`)
-            val dialPool: List<LocalItem> = remember(uiState.speedDialItems, uiState.keepListening, uiState.quickPicks) {
-                (uiState.speedDialItems + uiState.keepListening + uiState.quickPicks)
-                    .distinctBy { it.id }
-                    .take(27)
-            }
             if (dialPool.isNotEmpty() && uiState.selectedChip == null) {
                 item(key = "melo_speed_dial") {
                     val pageCount = ((dialPool.size + 8) / 9).coerceAtLeast(1)
@@ -584,7 +584,7 @@ internal fun MeloAuthenticHomeContent(
                                                 }
                                             },
                                             onLongClick = {
-                                                haptics.performLongPress()
+                                                haptics.longPress()
                                                 menuState.show {
                                                     SongMenu(
                                                         originalSong = song,

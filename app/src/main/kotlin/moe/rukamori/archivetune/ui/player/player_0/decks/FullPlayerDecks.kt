@@ -165,12 +165,12 @@ fun FullPlayerDeckPickerSheet(
     val effective = resolveEffectiveFullPlayerDeck(selectedDeck, themePreset)
     val haptics = rememberYumaHaptics()
     val categories = remember {
-        listOf("All") + FullPlayerDeckStyle.entries.map { it.category }.distinct()
+        listOf("All") + FullPlayerDeckStyle.entries.map { it.family }.distinct()
     }
     var selectedCategory by remember { mutableStateOf("All") }
     val filteredDecks = remember(selectedCategory) {
         if (selectedCategory == "All") FullPlayerDeckStyle.entries
-        else FullPlayerDeckStyle.entries.filter { it.category == selectedCategory }
+        else FullPlayerDeckStyle.entries.filter { it.family == selectedCategory }
     }
 
     ModalBottomSheet(
@@ -239,7 +239,7 @@ fun FullPlayerDeckPickerSheet(
                     val isSelected = option == selectedDeck
                     val badgeText = if (option == FullPlayerDeckStyle.AUTO_THEME) {
                         "Active: ${effective.label.substringBefore(" ·")}"
-                    } else option.category
+                    } else option.family
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.SpaceBetween,

@@ -877,7 +877,6 @@ enum class FloatingLyricsStyle {
 
 val FloatingLyricsEnabledKey = booleanPreferencesKey("noctyra_floating_lyrics_enabled")
 val FloatingLyricsStyleKey = stringPreferencesKey("noctyra_floating_lyrics_style")
-val FloatingLyricsShowInAppKey = booleanPreferencesKey("noctyra_floating_lyrics_show_in_app")
 val FloatingLyricsInAppOverlayKey = booleanPreferencesKey("noctyra_floating_lyrics_in_app_overlay")
 val FloatingLyricsPillCollapsedKey = booleanPreferencesKey("noctyra_floating_lyrics_pill_collapsed")
 val FloatingLyricsTouchLockKey = booleanPreferencesKey("noctyra_floating_lyrics_touch_lock")
