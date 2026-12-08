@@ -103,10 +103,9 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.isActive
 import moe.rukamori.archivetune.R
-import moe.rukamori.archivetune.constants.FloatingLyricsEnabledKey
 import moe.rukamori.archivetune.constants.FullPlayerDeckStyle
 import moe.rukamori.archivetune.constants.MusicVideoMaxHeightKey
-import moe.rukamori.archivetune.floating.FloatingLyricsService
+import moe.rukamori.archivetune.floating.FloatingLyricsController
 import moe.rukamori.archivetune.ui.haptics.rememberYumaHaptics
 import moe.rukamori.archivetune.ui.main.LocalPlayerConnection
 import moe.rukamori.archivetune.ui.player.player_0.PlayerInlineLyricsStrip
@@ -157,8 +156,8 @@ internal fun DeckQuickUtilityTopBar(
     val context = LocalContext.current
     val playerConnection = LocalPlayerConnection.current
     val haptics = rememberYumaHaptics()
-    val (floatingLyricsEnabled, onFloatingLyricsChange) =
-        rememberPreference(FloatingLyricsEnabledKey, defaultValue = false)
+    val floatingSnap by FloatingLyricsController.snapshot.collectAsState()
+    val floatingLyricsEnabled = floatingSnap.userEnabled || floatingSnap.enabled
 
     Column(
         verticalArrangement = Arrangement.spacedBy(6.dp),
@@ -372,29 +371,7 @@ internal fun DeckQuickUtilityTopBar(
                         )
                         .clickable {
                             haptics.click()
-                            if (!floatingLyricsEnabled) {
-                                if (!Settings.canDrawOverlays(context)) {
-                                    Toast.makeText(
-                                        context,
-                                        "Izinkan 'Tampilkan di atas aplikasi lain' untuk Floating Lyrics",
-                                        Toast.LENGTH_SHORT,
-                                    ).show()
-                                    runCatching {
-                                        context.startActivity(
-                                            Intent(
-                                                Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
-                                                Uri.parse("package:${context.packageName}"),
-                                            ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
-                                        )
-                                    }
-                                } else {
-                                    onFloatingLyricsChange(true)
-                                    FloatingLyricsService.start(context)
-                                }
-                            } else {
-                                onFloatingLyricsChange(false)
-                                FloatingLyricsService.stop(context)
-                            }
+                            FloatingLyricsController.toggleFloatingLyrics(context)
                         }
                         .padding(horizontal = 9.dp, vertical = 5.dp),
                 ) {
