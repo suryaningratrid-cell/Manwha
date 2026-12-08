@@ -362,8 +362,20 @@ fun PlayerBackgroundLayers(
 
             val (musicVideoEnabled) = rememberPreference(MusicVideoModeEnabledKey, defaultValue = false)
             val (musicVideoMaxHeight) = rememberPreference(MusicVideoMaxHeightKey, defaultValue = 720)
+            val (deckPref) = rememberEnumPreference(
+                moe.rukamori.archivetune.constants.FullPlayerDeckStyleKey,
+                defaultValue = moe.rukamori.archivetune.constants.FullPlayerDeckStyle.AUTO_THEME,
+            )
+            val effectiveDeck = moe.rukamori.archivetune.ui.player.player_0.decks.resolveEffectiveFullPlayerDeck(
+                deckPref,
+                LocalAppThemePreset.current,
+            )
             val playerConn = LocalPlayerConnection.current
-            if (musicVideoEnabled && state.isImmersiveEnabled && state.trackUrl.isNotBlank()) {
+            if (effectiveDeck == moe.rukamori.archivetune.constants.FullPlayerDeckStyle.NOCTYRA_DEFAULT &&
+                musicVideoEnabled &&
+                state.isImmersiveEnabled &&
+                state.trackUrl.isNotBlank()
+            ) {
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()

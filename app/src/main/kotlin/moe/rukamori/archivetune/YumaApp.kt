@@ -19,6 +19,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -148,7 +149,7 @@ fun YumaApp(
         when {
             randomHomeBackgroundOnStartup -> randomStartupStyle
             themePreset.isMochyFamily ||
-                themePreset == AppThemePreset.MELO ||
+                themePreset.isMeloLook ||
                 themePreset == AppThemePreset.ZYX_POP ||
                 themePreset == AppThemePreset.BITCHORD ->
                 HomeBackgroundStyle.OFF
@@ -272,6 +273,44 @@ fun YumaApp(
         }
     }
 
+    val meloSurfaceMode by rememberPreference(
+        moe.rukamori.archivetune.constants.MeloSurfaceModeKey,
+        defaultValue = if (themePreset == AppThemePreset.MELO_FROST) "FROST" else "GLASS",
+    )
+    val meloGlassTintRaw by rememberPreference(
+        moe.rukamori.archivetune.constants.MeloGlassTintKey,
+        defaultValue = "song",
+    )
+    val meloScrubberRaw by rememberPreference(
+        moe.rukamori.archivetune.constants.MeloScrubberStyleKey,
+        defaultValue = "glow",
+    )
+    val meloDotMatrixHeader by rememberPreference(
+        moe.rukamori.archivetune.constants.MeloDotMatrixHeaderKey,
+        defaultValue = true,
+    )
+    val meloRuntimeConfig = remember(
+        themePreset,
+        meloSurfaceMode,
+        meloGlassTintRaw,
+        meloScrubberRaw,
+        meloDotMatrixHeader,
+        dynamicThemeColorState.themeColor,
+    ) {
+        val effectiveSurface = if (themePreset == AppThemePreset.MELO_FROST && meloSurfaceMode == "GLASS") {
+            "FROST"
+        } else {
+            meloSurfaceMode
+        }
+        moe.rukamori.archivetune.ui.theme.MeloThemeRuntimeConfig(
+            surfaceStyleKey = effectiveSurface,
+            glassTint = moe.rukamori.archivetune.ui.theme.MeloGlassTintChoice.of(meloGlassTintRaw),
+            scrubberStyle = moe.rukamori.archivetune.ui.theme.MeloScrubberVisualStyle.of(meloScrubberRaw),
+            dotMatrixHeaders = meloDotMatrixHeader,
+            nowPlayingAccent = dynamicThemeColorState.themeColor,
+        )
+    }
+
     ArchiveTuneTheme(
         darkTheme = useDarkTheme,
         pureBlack = pureBlack,
@@ -282,6 +321,7 @@ fun YumaApp(
         disableAnimations = disableAnimations,
         fontPreference = fontPreference,
         customFontUri = customFontUri,
+        meloRuntimeConfig = meloRuntimeConfig,
     ) {
         LaunchedEffect(useDarkTheme) {
             systemBarController.setSystemBarAppearance(useDarkTheme)
@@ -347,6 +387,22 @@ fun YumaApp(
             )
 
             moe.rukamori.archivetune.floating.InAppMochyFloatingLyricsHost()
+
+            // Top-level unclipped Edge-to-Edge Fullscreen Music Video Cinema + Quality Sheet
+            val rootPlayerState by playerViewModel.uiState.collectAsState()
+            moe.rukamori.archivetune.ui.player.video.FullscreenMusicVideoOverlay(
+                primaryPlayer = playerConnection?.player,
+                trackId = rootPlayerState.trackUrl,
+                title = rootPlayerState.title,
+                artist = rootPlayerState.artist,
+                accentColor = androidx.compose.ui.graphics.Color(rootPlayerState.vibrantColor),
+            )
+            moe.rukamori.archivetune.ui.player.video.MusicVideoQualityBottomSheet()
+            moe.rukamori.archivetune.ui.screens.noctyra.MochyConnectGlobalBottomSheet(
+                playerConnection = playerConnection,
+                navController = navController,
+            )
+            moe.rukamori.archivetune.ui.screens.home.MeloThemeStudioBottomSheet()
         }
     }
 }

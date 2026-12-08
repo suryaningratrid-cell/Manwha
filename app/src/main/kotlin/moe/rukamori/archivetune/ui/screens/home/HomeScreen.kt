@@ -147,19 +147,34 @@ fun HomeScreen(
             }
 
             is HomeScreenState.Success -> {
-                HomeContent(
-                    uiState = state.uiState,
-                    mediaMetadata = mediaMetadataProvider,
-                    isPlaying = isPlayingProvider,
-                    navController = navController,
-                    playerConnection = playerConnection,
-                    menuState = menuState,
-                    scope = scope,
-                    lazyListState = lazyListState,
-                    forgottenFavoritesGridState = forgottenFavoritesGridState,
-                    onAction = viewModel::onAction,
-                    headerScrollConnection = headerScrollConnection,
-                )
+                if (moe.rukamori.archivetune.ui.theme.LocalAppThemePreset.current.isMeloLook) {
+                    MeloAuthenticHomeContent(
+                        uiState = state.uiState,
+                        mediaMetadata = mediaMetadataProvider,
+                        isPlaying = isPlayingProvider,
+                        navController = navController,
+                        playerConnection = playerConnection,
+                        menuState = menuState,
+                        scope = scope,
+                        lazyListState = lazyListState,
+                        onAction = viewModel::onAction,
+                        headerScrollConnection = headerScrollConnection,
+                    )
+                } else {
+                    HomeContent(
+                        uiState = state.uiState,
+                        mediaMetadata = mediaMetadataProvider,
+                        isPlaying = isPlayingProvider,
+                        navController = navController,
+                        playerConnection = playerConnection,
+                        menuState = menuState,
+                        scope = scope,
+                        lazyListState = lazyListState,
+                        forgottenFavoritesGridState = forgottenFavoritesGridState,
+                        onAction = viewModel::onAction,
+                        headerScrollConnection = headerScrollConnection,
+                    )
+                }
             }
         }
     }

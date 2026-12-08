@@ -10,10 +10,12 @@
 package moe.rukamori.archivetune.ui.theme
 
 import androidx.compose.material3.Typography
+import androidx.compose.ui.text.ExperimentalTextApi
 import androidx.compose.ui.text.PlatformTextStyle
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 import moe.rukamori.archivetune.constants.AppThemePreset
@@ -22,17 +24,34 @@ import moe.rukamori.archivetune.designsystem.R
 val AppFontFamily = FontFamily(Font(R.font.poppins))
 val LyricsFontFamily = FontFamily(Font(R.font.sfprodisplaybold))
 
+// Exact `DotMatrixFamily` (`in.melo.ui.theme.Type`, `aarush-io/melo`): Doto Variable `wght=700, ROND=100`
+@OptIn(ExperimentalTextApi::class)
 val MeloDotMatrixFontFamily = FontFamily(
-    Font(R.font.melo_doto, FontWeight.Bold),
-    Font(R.font.melo_doto, FontWeight.Black),
+    Font(
+        resId = R.font.melo_doto,
+        weight = FontWeight.Bold,
+        variationSettings = FontVariation.Settings(
+            FontVariation.weight(700),
+            FontVariation.Setting("ROND", 100f),
+        ),
+    ),
+    Font(
+        resId = R.font.melo_doto,
+        weight = FontWeight.Black,
+        variationSettings = FontVariation.Settings(
+            FontVariation.weight(800),
+            FontVariation.Setting("ROND", 100f),
+        ),
+    ),
 )
 
+// Exact `MeloSans` (`in.melo.ui.theme.Type`, `aarush-io/melo`): Bundled SF Pro Display 5-weight family
 val MeloSansFontFamily = FontFamily(
-    Font(R.font.melo_jakarta_sans, FontWeight.Normal),
-    Font(R.font.melo_jakarta_sans, FontWeight.Medium),
-    Font(R.font.melo_jakarta_sans, FontWeight.SemiBold),
-    Font(R.font.melo_jakarta_sans, FontWeight.Bold),
-    Font(R.font.melo_jakarta_sans, FontWeight.ExtraBold),
+    Font(R.font.melo_sf_pro_regular, FontWeight.Normal),
+    Font(R.font.melo_sf_pro_medium, FontWeight.Medium),
+    Font(R.font.melo_sf_pro_semibold, FontWeight.SemiBold),
+    Font(R.font.sfprodisplaybold, FontWeight.Bold),
+    Font(R.font.melo_sf_pro_heavy, FontWeight.ExtraBold),
 )
 
 val ZyxDisplayFontFamily = FontFamily(
@@ -88,26 +107,27 @@ private fun meloSansStyle(
 )
 
 /**
- * Exact Melo typography scale ported from `in.melo.ui.theme.Type` (`aarush-io/melo`),
- * pairing Melo's `Doto` dot-matrix display font on large page headers with tight
- * `-0.4sp` / `-0.2sp` neo-grotesk body & row titles.
+ * Exact 1:1 `in.melo.ui.theme.Typography` (`aarush-io/melo`):
+ * All standard Material roles use bundled SF Pro Display (`MeloSansFontFamily`) with iOS Apple Music
+ * tight tracking (`-0.6sp` to `-0.1sp`), while `MeloDotMatrixFontFamily` (`Doto ROND=100`) is reserved
+ * for Melo's signature dot-matrix wordmarks, status cards, and badges.
  */
 val MeloTypography = Typography(
-    displayLarge = meloSansStyle(38, 44, FontWeight.Bold, 0.4f, MeloDotMatrixFontFamily),
-    displayMedium = meloSansStyle(34, 41, FontWeight.Bold, 0.3f, MeloDotMatrixFontFamily),
-    displaySmall = meloSansStyle(32, 38, FontWeight.Bold, -0.4f),
-    headlineLarge = meloSansStyle(32, 39, FontWeight.Bold, 0.2f, MeloDotMatrixFontFamily),
-    headlineMedium = meloSansStyle(28, 34, FontWeight.Bold, -0.3f),
-    headlineSmall = meloSansStyle(22, 28, FontWeight.Bold, -0.25f),
-    titleLarge = meloSansStyle(20, 25, FontWeight.Bold, -0.2f),
-    titleMedium = meloSansStyle(17, 22, FontWeight.SemiBold, -0.2f),
-    titleSmall = meloSansStyle(15, 20, FontWeight.SemiBold, -0.1f),
-    bodyLarge = meloSansStyle(16, 22, FontWeight.Normal, -0.1f),
-    bodyMedium = meloSansStyle(14, 19, FontWeight.Normal, 0f),
-    bodySmall = meloSansStyle(12, 16, FontWeight.Normal, 0f),
-    labelLarge = meloSansStyle(15, 20, FontWeight.SemiBold, -0.1f),
-    labelMedium = meloSansStyle(13, 18, FontWeight.Medium, 0f),
-    labelSmall = meloSansStyle(11, 14, FontWeight.Bold, 0.6f, MeloDotMatrixFontFamily),
+    displayLarge = meloSansStyle(38, 44, FontWeight.Bold, -0.6f, MeloSansFontFamily),
+    displayMedium = meloSansStyle(34, 41, FontWeight.Bold, -0.4f, MeloSansFontFamily),
+    displaySmall = meloSansStyle(34, 41, FontWeight.Bold, -0.4f, MeloSansFontFamily),
+    headlineLarge = meloSansStyle(34, 41, FontWeight.Bold, -0.4f, MeloSansFontFamily),
+    headlineMedium = meloSansStyle(28, 34, FontWeight.Bold, -0.3f, MeloSansFontFamily),
+    headlineSmall = meloSansStyle(22, 28, FontWeight.Bold, -0.25f, MeloSansFontFamily),
+    titleLarge = meloSansStyle(20, 25, FontWeight.Bold, -0.2f, MeloSansFontFamily),
+    titleMedium = meloSansStyle(17, 22, FontWeight.SemiBold, -0.2f, MeloSansFontFamily),
+    titleSmall = meloSansStyle(15, 20, FontWeight.SemiBold, -0.1f, MeloSansFontFamily),
+    bodyLarge = meloSansStyle(16, 22, FontWeight.Normal, -0.1f, MeloSansFontFamily),
+    bodyMedium = meloSansStyle(14, 19, FontWeight.Normal, 0f, MeloSansFontFamily),
+    bodySmall = meloSansStyle(12, 16, FontWeight.Normal, 0f, MeloSansFontFamily),
+    labelLarge = meloSansStyle(15, 20, FontWeight.SemiBold, -0.1f, MeloSansFontFamily),
+    labelMedium = meloSansStyle(13, 18, FontWeight.Medium, 0f, MeloSansFontFamily),
+    labelSmall = meloSansStyle(11, 13, FontWeight.SemiBold, 0.1f, MeloSansFontFamily),
 )
 
 /**

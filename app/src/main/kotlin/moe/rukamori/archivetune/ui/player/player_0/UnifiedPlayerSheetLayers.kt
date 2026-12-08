@@ -217,16 +217,6 @@ internal fun UnifiedPlayerSheetLayers(
                     dragHandler = dragHandler,
                 )
             }
-
-            val playerConn = LocalPlayerConnection.current
-            FullscreenMusicVideoOverlay(
-                primaryPlayer = playerConn?.player,
-                trackId = state.trackUrl,
-                title = state.title,
-                artist = state.artist,
-                accentColor = Color(state.vibrantColor),
-            )
-            MusicVideoQualityBottomSheet()
         }
     }
 }

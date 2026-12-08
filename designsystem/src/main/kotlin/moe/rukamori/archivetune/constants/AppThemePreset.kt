@@ -35,8 +35,10 @@ enum class AppThemePreset {
     LEVYRA_NEON_CYAN,
     // TycamiTech/FlaCore (Soft Porcelain Neumorphism)
     FLACORE_PORCELAIN,
-    // aarush-io/melo
+    // aarush-io/melo (Complete Melo Theme Family)
     MELO,
+    MELO_DAYLIGHT,
+    MELO_FROST,
     // henrywizzrd/zyx (10 Presets)
     ZYX_AURORA,
     ZYX_METEOR,
@@ -122,7 +124,7 @@ enum class AppThemePreset {
         get() = this == ZYX_POP
 
     val isMeloLook: Boolean
-        get() = this == MELO
+        get() = this == MELO || this == MELO_DAYLIGHT || this == MELO_FROST
 
     val isTerminalLook: Boolean
         get() = this == MOCHY_TERMINAL || this == MOCHY_AMBER
@@ -152,6 +154,7 @@ enum class AppThemePreset {
                 LEVYRA_NOCTURNE,
                 LEVYRA_PRISM,
                 LEVYRA_NEON_CYAN,
+                MELO_FROST,
                 ZYX_AURORA,
                 ZYX_METEOR,
                 ZYX_STARRY,
@@ -161,6 +164,7 @@ enum class AppThemePreset {
                 MOCHY_IPOD,
                 MOCHY_PAPER,
                 FLACORE_PORCELAIN,
+                MELO_DAYLIGHT,
                 ZYX_SAKURA,
                 ZYX_OCEAN,
                 ZYX_LATTE,

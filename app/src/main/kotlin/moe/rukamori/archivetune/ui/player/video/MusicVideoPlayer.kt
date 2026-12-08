@@ -25,6 +25,12 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.detectTransformGestures
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalView
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -995,7 +1001,18 @@ fun MusicVideoSurface(
     Box(
         modifier = modifier
             .fillMaxSize()
-            .then(if (status == MusicVideoUiStatus.READY) Modifier.background(Color.Black) else Modifier),
+            .then(if (status == MusicVideoUiStatus.READY) Modifier.background(Color.Black) else Modifier)
+            .then(
+                if (showOverlayHud) {
+                    Modifier.pointerInput(Unit) {
+                        detectTapGestures(
+                            onDoubleTap = { MusicVideoEngine.openFullscreen() },
+                        )
+                    }
+                } else {
+                    Modifier
+                },
+            ),
         contentAlignment = Alignment.Center,
     ) {
         AndroidView(
@@ -1081,62 +1098,71 @@ fun MusicVideoSurface(
             }
         }
 
-        // Ready HUD: Interactive Quality Chip + Crop/16:9 Fit + Fullscreen Cinema Button
+        // Ready / Loading HUD: Interactive Quality Chip + Crop/16:9 Fit + Prominent Fullscreen ("Layar Penuh") Button
         AnimatedVisibility(
-            visible = status == MusicVideoUiStatus.READY,
+            visible = status == MusicVideoUiStatus.READY || status == MusicVideoUiStatus.LOADING,
             enter = fadeIn(),
             exit = fadeOut(),
             modifier = Modifier
-                .align(Alignment.BottomEnd)
+                .align(Alignment.TopEnd)
                 .padding(10.dp),
         ) {
             Row(
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Box(
+                if (status == MusicVideoUiStatus.READY) {
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(50))
+                            .background(Color.Black.copy(alpha = 0.68f))
+                            .border(1.dp, Color.White.copy(alpha = 0.22f), RoundedCornerShape(50))
+                            .clickable { MusicVideoEngine.openQualitySheet() }
+                            .padding(horizontal = 8.dp, vertical = 4.dp),
+                    ) {
+                        Text(
+                            text = "${activeResolution ?: maxHeight}p ▾",
+                            color = Color.White,
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.Bold,
+                        )
+                    }
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(50))
+                            .background(Color.Black.copy(alpha = 0.68f))
+                            .border(1.dp, Color.White.copy(alpha = 0.22f), RoundedCornerShape(50))
+                            .clickable {
+                                cropFill = !cropFill
+                                MusicVideoEngine.setCropMode(cropFill, fullscreen = false)
+                            }
+                            .padding(horizontal = 8.dp, vertical = 4.dp),
+                    ) {
+                        Text(
+                            text = if (cropFill) "Crop" else "16:9 Fit",
+                            color = Color.White,
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.SemiBold,
+                        )
+                    }
+                }
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(5.dp),
                     modifier = Modifier
-                        .clip(RoundedCornerShape(8.dp))
-                        .background(Color.Black.copy(alpha = 0.64f))
-                        .border(1.dp, Color.White.copy(alpha = 0.20f), RoundedCornerShape(8.dp))
-                        .clickable { MusicVideoEngine.openQualitySheet() }
-                        .padding(horizontal = 8.dp, vertical = 4.dp),
+                        .clip(RoundedCornerShape(50))
+                        .background(Color.Black.copy(alpha = 0.76f))
+                        .border(1.dp, Color.White.copy(alpha = 0.28f), RoundedCornerShape(50))
+                        .clickable { MusicVideoEngine.openFullscreen() }
+                        .padding(horizontal = 10.dp, vertical = 5.dp),
                 ) {
+                    FullscreenCornersGlyph(isExit = false, tint = Color.White, iconSize = 12.dp)
                     Text(
-                        text = "${activeResolution ?: maxHeight}p ▾",
+                        text = "Layar Penuh",
                         color = Color.White,
                         fontSize = 10.sp,
                         fontWeight = FontWeight.Bold,
                     )
-                }
-                Box(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(8.dp))
-                        .background(Color.Black.copy(alpha = 0.64f))
-                        .border(1.dp, Color.White.copy(alpha = 0.20f), RoundedCornerShape(8.dp))
-                        .clickable {
-                            cropFill = !cropFill
-                            MusicVideoEngine.setCropMode(cropFill, fullscreen = false)
-                        }
-                        .padding(horizontal = 8.dp, vertical = 4.dp),
-                ) {
-                    Text(
-                        text = if (cropFill) "Crop" else "16:9 Fit",
-                        color = Color.White,
-                        fontSize = 10.sp,
-                        fontWeight = FontWeight.SemiBold,
-                    )
-                }
-                Box(
-                    modifier = Modifier
-                        .size(26.dp)
-                        .clip(RoundedCornerShape(8.dp))
-                        .background(Color.Black.copy(alpha = 0.64f))
-                        .border(1.dp, Color.White.copy(alpha = 0.22f), RoundedCornerShape(8.dp))
-                        .clickable { MusicVideoEngine.openFullscreen() },
-                    contentAlignment = Alignment.Center,
-                ) {
-                    FullscreenCornersGlyph(isExit = false, tint = Color.White, iconSize = 13.dp)
                 }
             }
         }
@@ -1291,12 +1317,18 @@ fun FullscreenMusicVideoOverlay(
     if (!isOpen) return
 
     val context = LocalContext.current
+    val view = LocalView.current
     val (maxHeight) = rememberPreference(MusicVideoMaxHeightKey, defaultValue = 720)
     val activeRes by MusicVideoEngine.activeResolution.collectAsState()
+    val lyricSnap by moe.rukamori.archivetune.floating.FloatingLyricsController.snapshot.collectAsState()
 
     var hudVisible by remember { mutableStateOf(true) }
     var hudTouchGeneration by remember { mutableIntStateOf(0) }
     var fullscreenZoomCrop by remember { mutableStateOf(false) }
+    var landscapeLocked by remember { mutableStateOf(true) }
+    var showCinemaLyrics by remember { mutableStateOf(true) }
+    var pinchScale by remember { mutableFloatStateOf(1f) }
+    var panOffset by remember { mutableStateOf(Offset.Zero) }
     var skipFeedbackText by remember { mutableStateOf<String?>(null) }
 
     var currentPosMs by remember { mutableLongStateOf(primaryPlayer?.currentPosition ?: 0L) }
@@ -1309,18 +1341,46 @@ fun FullscreenMusicVideoOverlay(
         MusicVideoEngine.closeFullscreen()
     }
 
-    // Lock to Sensor Landscape while Fullscreen Video is open, then restore previous orientation!
-    DisposableEffect(context) {
+    // True Edge-to-Edge Immersive Fullscreen ("Full Layar"):
+    // Hides system status + navigation bars, expands into display cutouts, and locks chosen orientation!
+    DisposableEffect(context, view, landscapeLocked) {
         val activity = context.findHostActivity()
+        val window = activity?.window
         val prevOrientation = activity?.requestedOrientation ?: ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
-        activity?.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
-        MusicVideoEngine.setCropMode(false, fullscreen = true)
+        activity?.requestedOrientation = if (landscapeLocked) {
+            ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+        } else {
+            ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+        }
+        val prevCutoutMode = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.P && window != null) {
+            window.attributes.layoutInDisplayCutoutMode
+        } else {
+            0
+        }
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.P && window != null) {
+            val lp = window.attributes
+            lp.layoutInDisplayCutoutMode = android.view.WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
+            window.attributes = lp
+        }
+        val controller = window?.let { WindowCompat.getInsetsController(it, view) }
+        controller?.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+        controller?.hide(WindowInsetsCompat.Type.systemBars())
+        window?.addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        MusicVideoEngine.setCropMode(fullscreenZoomCrop, fullscreen = true)
+
         onDispose {
             activity?.requestedOrientation = prevOrientation
+            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.P && window != null) {
+                val lp = window.attributes
+                lp.layoutInDisplayCutoutMode = prevCutoutMode
+                window.attributes = lp
+            }
+            window?.clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+            controller?.show(WindowInsetsCompat.Type.systemBars())
         }
     }
 
-    // Poll primary audio player clock for smooth scrub bar & play/pause state
+    // Poll primary audio player clock for smooth scrub bar, subtitles & play/pause state
     LaunchedEffect(primaryPlayer) {
         while (isActive) {
             if (primaryPlayer != null) {
@@ -1330,11 +1390,11 @@ fun FullscreenMusicVideoOverlay(
                     currentPosMs = primaryPlayer.currentPosition.coerceAtLeast(0L)
                 }
             }
-            delay(200L)
+            delay(100L)
         }
     }
 
-    // 3.5s auto-hide HUD timer while playing (BitChord FullscreenVideoPlayer behavior)
+    // 3.5s auto-hide HUD timer while playing
     LaunchedEffect(hudVisible, hudTouchGeneration, isPlaying, isScrubbing) {
         if (hudVisible && isPlaying && !isScrubbing) {
             delay(3500L)
@@ -1346,6 +1406,23 @@ fun FullscreenMusicVideoOverlay(
         if (skipFeedbackText != null) {
             delay(650L)
             skipFeedbackText = null
+        }
+    }
+
+    val activeCinemaLyric = remember(lyricSnap.lyrics, lyricSnap.isSynced, lyricSnap.syncOffsetMs, currentPosMs / 100L) {
+        if (!lyricSnap.isSynced || lyricSnap.lyrics.isEmpty()) {
+            null
+        } else {
+            val adjPos = (currentPosMs + lyricSnap.syncOffsetMs).coerceAtLeast(0L)
+            var found: String? = null
+            for (entry in lyricSnap.lyrics) {
+                if (entry.time <= adjPos) {
+                    if (entry.text.isNotBlank()) found = entry.text
+                } else {
+                    break
+                }
+            }
+            found
         }
     }
 
@@ -1369,6 +1446,22 @@ fun FullscreenMusicVideoOverlay(
                         hudTouchGeneration++
                     },
                 )
+            }
+            .pointerInput(Unit) {
+                detectTransformGestures { _, pan, zoom, _ ->
+                    val nextScale = (pinchScale * zoom).coerceIn(1f, 3f)
+                    pinchScale = nextScale
+                    if (nextScale <= 1.02f) {
+                        panOffset = Offset.Zero
+                    } else {
+                        val maxX = size.width * (nextScale - 1f) * 0.5f
+                        val maxY = size.height * (nextScale - 1f) * 0.5f
+                        panOffset = Offset(
+                            x = (panOffset.x + pan.x).coerceIn(-maxX, maxX),
+                            y = (panOffset.y + pan.y).coerceIn(-maxY, maxY),
+                        )
+                    }
+                }
             },
     ) {
         MusicVideoSurface(
@@ -1380,8 +1473,42 @@ fun FullscreenMusicVideoOverlay(
             maxHeight = maxHeight,
             surfacePriority = VIDEO_SURFACE_PRIORITY_FULLSCREEN,
             showOverlayHud = false,
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier
+                .fillMaxSize()
+                .graphicsLayer {
+                    scaleX = pinchScale
+                    scaleY = pinchScale
+                    translationX = panOffset.x
+                    translationY = panOffset.y
+                },
         )
+
+        // Synced Cinema Lyric Subtitle Pill (`Mochy VideoModeLyrics`)
+        AnimatedVisibility(
+            visible = showCinemaLyrics && !activeCinemaLyric.isNullOrBlank(),
+            enter = fadeIn(),
+            exit = fadeOut(),
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .padding(horizontal = 28.dp, vertical = if (hudVisible) 92.dp else 28.dp),
+        ) {
+            Box(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(14.dp))
+                    .background(Color.Black.copy(alpha = 0.62f))
+                    .border(0.8.dp, Color.White.copy(alpha = 0.18f), RoundedCornerShape(14.dp))
+                    .padding(horizontal = 16.dp, vertical = 8.dp),
+            ) {
+                Text(
+                    text = activeCinemaLyric.orEmpty(),
+                    color = Color.White,
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
 
         // Double-tap skip badge
         AnimatedVisibility(
@@ -1482,16 +1609,16 @@ fun FullscreenMusicVideoOverlay(
                         Box(
                             modifier = Modifier
                                 .clip(RoundedCornerShape(50))
-                                .background(Color.White.copy(alpha = 0.14f))
+                                .background(if (showCinemaLyrics) accentColor.copy(alpha = 0.72f) else Color.White.copy(alpha = 0.14f))
                                 .border(1.dp, Color.White.copy(alpha = 0.24f), RoundedCornerShape(50))
                                 .clickable {
                                     hudTouchGeneration++
-                                    MusicVideoEngine.openQualitySheet()
+                                    showCinemaLyrics = !showCinemaLyrics
                                 }
-                                .padding(horizontal = 12.dp, vertical = 6.dp),
+                                .padding(horizontal = 10.dp, vertical = 6.dp),
                         ) {
                             Text(
-                                text = "${activeRes ?: maxHeight}p HD ▾",
+                                text = "CC Lirik",
                                 color = Color.White,
                                 fontSize = 11.sp,
                                 fontWeight = FontWeight.Bold,
@@ -1505,13 +1632,62 @@ fun FullscreenMusicVideoOverlay(
                                 .border(1.dp, Color.White.copy(alpha = 0.24f), RoundedCornerShape(50))
                                 .clickable {
                                     hudTouchGeneration++
-                                    fullscreenZoomCrop = !fullscreenZoomCrop
-                                    MusicVideoEngine.setCropMode(fullscreenZoomCrop, fullscreen = true)
+                                    landscapeLocked = !landscapeLocked
+                                    pinchScale = 1f
+                                    panOffset = Offset.Zero
                                 }
-                                .padding(horizontal = 12.dp, vertical = 6.dp),
+                                .padding(horizontal = 10.dp, vertical = 6.dp),
                         ) {
                             Text(
-                                text = if (fullscreenZoomCrop) "Zoom Fill" else "16:9 Fit",
+                                text = if (landscapeLocked) "Lanskap" else "Potret",
+                                color = Color.White,
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.SemiBold,
+                            )
+                        }
+
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(50))
+                                .background(Color.White.copy(alpha = 0.14f))
+                                .border(1.dp, Color.White.copy(alpha = 0.24f), RoundedCornerShape(50))
+                                .clickable {
+                                    hudTouchGeneration++
+                                    MusicVideoEngine.openQualitySheet()
+                                }
+                                .padding(horizontal = 10.dp, vertical = 6.dp),
+                        ) {
+                            Text(
+                                text = "${activeRes ?: maxHeight}p ▾",
+                                color = Color.White,
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.Bold,
+                            )
+                        }
+
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(50))
+                                .background(Color.White.copy(alpha = 0.14f))
+                                .border(1.dp, Color.White.copy(alpha = 0.24f), RoundedCornerShape(50))
+                                .clickable {
+                                    hudTouchGeneration++
+                                    if (pinchScale > 1.05f) {
+                                        pinchScale = 1f
+                                        panOffset = Offset.Zero
+                                    } else {
+                                        fullscreenZoomCrop = !fullscreenZoomCrop
+                                        MusicVideoEngine.setCropMode(fullscreenZoomCrop, fullscreen = true)
+                                    }
+                                }
+                                .padding(horizontal = 10.dp, vertical = 6.dp),
+                        ) {
+                            Text(
+                                text = when {
+                                    pinchScale > 1.05f -> "%.1fx Reset".format(pinchScale)
+                                    fullscreenZoomCrop -> "Isi Layar"
+                                    else -> "16:9 Fit"
+                                },
                                 color = Color.White,
                                 fontSize = 11.sp,
                                 fontWeight = FontWeight.SemiBold,
@@ -1520,12 +1696,33 @@ fun FullscreenMusicVideoOverlay(
                     }
                 }
 
-                // Center Transport: -10s | Play/Pause | +10s
+                // Center Transport: Prev | -10s | Play/Pause | +10s | Next
                 Row(
                     modifier = Modifier.align(Alignment.Center),
-                    horizontalArrangement = Arrangement.spacedBy(32.dp),
+                    horizontalArrangement = Arrangement.spacedBy(20.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
+                    Box(
+                        modifier = Modifier
+                            .size(44.dp)
+                            .clip(CircleShape)
+                            .background(Color.Black.copy(alpha = 0.50f))
+                            .border(1.dp, Color.White.copy(alpha = 0.22f), CircleShape)
+                            .clickable {
+                                hudTouchGeneration++
+                                val p = primaryPlayer ?: return@clickable
+                                if (p.currentPosition > 3_500L) p.seekTo(0L) else p.seekToPreviousMediaItem()
+                            },
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(
+                            painter = painterResource(R.drawable.skip_previous),
+                            contentDescription = "Previous",
+                            tint = Color.White,
+                            modifier = Modifier.size(20.dp),
+                        )
+                    }
+
                     Box(
                         modifier = Modifier
                             .size(48.dp)
@@ -1582,6 +1779,26 @@ fun FullscreenMusicVideoOverlay(
                         contentAlignment = Alignment.Center,
                     ) {
                         Text("+10s", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                    }
+
+                    Box(
+                        modifier = Modifier
+                            .size(44.dp)
+                            .clip(CircleShape)
+                            .background(Color.Black.copy(alpha = 0.50f))
+                            .border(1.dp, Color.White.copy(alpha = 0.22f), CircleShape)
+                            .clickable {
+                                hudTouchGeneration++
+                                primaryPlayer?.seekToNextMediaItem()
+                            },
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(
+                            painter = painterResource(R.drawable.skip_next),
+                            contentDescription = "Next",
+                            tint = Color.White,
+                            modifier = Modifier.size(20.dp),
+                        )
                     }
                 }
 

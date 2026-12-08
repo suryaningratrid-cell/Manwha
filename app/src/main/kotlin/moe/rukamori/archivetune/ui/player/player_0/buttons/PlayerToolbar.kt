@@ -90,6 +90,8 @@ fun PlayerToolbar(
         defaultValue = NoctyraVisualizerType.DISABLED,
     )
     var showDeckPicker by remember { mutableStateOf(false) }
+    val toolbarContext = androidx.compose.ui.platform.LocalContext.current
+    val floatingSnap by moe.rukamori.archivetune.floating.FloatingLyricsController.snapshot.collectAsState()
     moe.rukamori.archivetune.ui.player.player_0.decks.FullPlayerDeckPickerSheet(
         visible = showDeckPicker,
         onDismiss = { showDeckPicker = false },
@@ -255,10 +257,73 @@ fun PlayerToolbar(
                 Spacer(modifier = Modifier.width(4.dp))
             }
 
-            // Quick Now Playing Deck Style Switcher (1:1 FlaCore / Levyra / Mochy / iPod / Noctyra)
+            // 1-Tap Mochy Floating Lyrics Pill Toggle
+            val floatingActive = floatingSnap.userEnabled || floatingSnap.enabled
             Box(
                 modifier = Modifier
-                    .size(34.dp)
+                    .size(32.dp)
+                    .clip(CircleShape)
+                    .background(
+                        if (floatingActive) Color(state.vibrantColor).copy(alpha = 0.42f)
+                        else if (state.isImmersiveEnabled) Color.Black.copy(alpha = 0.36f)
+                        else buttonBackground,
+                    )
+                    .border(1.dp, if (floatingActive) Color.White.copy(alpha = 0.44f) else if (state.isImmersiveEnabled) Color.White.copy(alpha = 0.16f) else buttonBorderColor, CircleShape)
+                    .then(
+                        if (enabled) {
+                            Modifier.clickable {
+                                haptics.click()
+                                moe.rukamori.archivetune.floating.FloatingLyricsController.toggleFloatingLyrics(toolbarContext)
+                            }
+                        } else {
+                            Modifier
+                        },
+                    ),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    painter = painterResource(id = R.drawable.lyrics),
+                    contentDescription = "Floating Lyrics",
+                    tint = if (floatingActive) Color.White else Color.White.copy(alpha = 0.78f),
+                    modifier = Modifier.size(16.dp),
+                )
+            }
+
+            Spacer(modifier = Modifier.width(4.dp))
+
+            // 1-Tap Mochy "Sambungkan" (Connect Audio Output & Devices)
+            Box(
+                modifier = Modifier
+                    .size(32.dp)
+                    .clip(CircleShape)
+                    .background(if (state.isImmersiveEnabled) Color.Black.copy(alpha = 0.36f) else buttonBackground)
+                    .border(1.dp, if (state.isImmersiveEnabled) Color.White.copy(alpha = 0.16f) else buttonBorderColor, CircleShape)
+                    .then(
+                        if (enabled) {
+                            Modifier.clickable {
+                                haptics.click()
+                                moe.rukamori.archivetune.ui.screens.noctyra.MochyConnectController.openSheet(0)
+                            }
+                        } else {
+                            Modifier
+                        },
+                    ),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    painter = painterResource(id = R.drawable.link),
+                    contentDescription = "Mochy Sambungkan",
+                    tint = Color.White.copy(alpha = 0.78f),
+                    modifier = Modifier.size(16.dp),
+                )
+            }
+
+            Spacer(modifier = Modifier.width(4.dp))
+
+            // Quick Now Playing Deck Style Switcher (22 Decks!)
+            Box(
+                modifier = Modifier
+                    .size(32.dp)
                     .clip(CircleShape)
                     .background(if (state.isImmersiveEnabled) Color.Black.copy(alpha = 0.36f) else buttonBackground)
                     .border(1.dp, if (state.isImmersiveEnabled) Color.White.copy(alpha = 0.16f) else buttonBorderColor, CircleShape)
@@ -278,7 +343,7 @@ fun PlayerToolbar(
                     painter = painterResource(id = R.drawable.album),
                     contentDescription = "Now Playing Deck Style",
                     tint = Color.White.copy(alpha = 0.78f),
-                    modifier = Modifier.size(17.dp),
+                    modifier = Modifier.size(16.dp),
                 )
             }
 

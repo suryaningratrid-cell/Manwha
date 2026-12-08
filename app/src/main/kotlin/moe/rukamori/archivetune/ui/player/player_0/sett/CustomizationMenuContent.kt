@@ -141,6 +141,8 @@ fun CustomizationMenuContent(
                 AppThemePreset.LEVYRA_PRISM to "Levyra Prism",
                 AppThemePreset.LEVYRA_NEON_CYAN to "Levyra Neon Cyan",
                 AppThemePreset.MELO to "Melo Monochrome",
+                AppThemePreset.MELO_DAYLIGHT to "Melo Daylight",
+                AppThemePreset.MELO_FROST to "Melo Frost 24dp",
                 AppThemePreset.ZYX_AURORA to "ZYX Aurora",
                 AppThemePreset.ZYX_METEOR to "ZYX Meteor",
                 AppThemePreset.ZYX_STARRY to "ZYX Starry",
@@ -180,16 +182,9 @@ fun CustomizationMenuContent(
         )
 
         NoctyraQuickChipGroup(
-            title = "Full Now Playing Deck Style (1:1 Upstream)",
+            title = "Full Now Playing Deck Style (22 Decks · Melo, Mochy, Audiophile, ZYX)",
             accent = vibrant,
-            items = listOf(
-                moe.rukamori.archivetune.constants.FullPlayerDeckStyle.AUTO_THEME to "Auto (Follow Theme)",
-                moe.rukamori.archivetune.constants.FullPlayerDeckStyle.FLACORE_TURNTABLE to "FlaCore Turntable",
-                moe.rukamori.archivetune.constants.FullPlayerDeckStyle.LEVYRA_EXPRESSIVE to "Levyra M3 Expressive",
-                moe.rukamori.archivetune.constants.FullPlayerDeckStyle.MOCHY_FLAGSHIP to "Mochy Flagship",
-                moe.rukamori.archivetune.constants.FullPlayerDeckStyle.MOCHY_IPOD to "Mochy iPod Classic",
-                moe.rukamori.archivetune.constants.FullPlayerDeckStyle.NOCTYRA_DEFAULT to "Noctyra Default",
-            ),
+            items = moe.rukamori.archivetune.constants.FullPlayerDeckStyle.entries.map { it to it.label },
             selected = deckStyle,
             onSelect = onDeckStyleChange,
         )

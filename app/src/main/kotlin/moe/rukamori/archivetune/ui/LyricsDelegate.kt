@@ -202,6 +202,15 @@ class LyricsDelegate(
         }
 
         val isSynced = parsedLines.any { line -> line.time > 0 }
+        // Bridge parsed TTML / LRC / plain entries directly into Mochy Floating Lyrics Pill!
+        if (parsedState.entries.isNotEmpty()) {
+            moe.rukamori.archivetune.floating.FloatingLyricsController.onInAppLyricsUpdated(
+                songId = expectedMediaId,
+                entries = parsedState.entries,
+                isSynced = parsedState.isSynced || isSynced,
+                syncOffsetMs = uiState.value.lyricsSyncOffset.toInt(),
+            )
+        }
         startRomanizationJob(parsedLines, generation)
         updateUiState { current ->
             if (generation != lyricsFetchGeneration.get() || current.trackUrl != expectedMediaId) return@updateUiState current

@@ -60,7 +60,10 @@ internal fun resolveEffectiveMiniPlayerStyle(
         }
     }
     return when (themePreset) {
-        AppThemePreset.MELO -> MiniPlayerDesignStyle.MELO_BAR
+        AppThemePreset.MELO,
+        AppThemePreset.MELO_DAYLIGHT,
+        AppThemePreset.MELO_FROST,
+        -> MiniPlayerDesignStyle.MELO_BAR
         AppThemePreset.MOCHY,
         AppThemePreset.MOCHY_APPLE_DARK,
         AppThemePreset.MOCHY_BLUSH,

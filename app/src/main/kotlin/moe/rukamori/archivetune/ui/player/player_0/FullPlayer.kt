@@ -83,7 +83,7 @@ fun FullPlayer(
         onDismiss = { showDeckPicker = false },
     )
 
-    if (effectiveDeck != FullPlayerDeckStyle.NOCTYRA_DEFAULT && !videoModeEnabled) {
+    if (effectiveDeck != FullPlayerDeckStyle.NOCTYRA_DEFAULT) {
         Box(
             modifier = modifier
                 .fillMaxSize()

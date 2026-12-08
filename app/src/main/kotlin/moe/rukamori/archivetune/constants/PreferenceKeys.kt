@@ -726,13 +726,29 @@ enum class NoctyraVisualizerType {
 val PlayerVisualizerTypeKey = stringPreferencesKey("noctyra_player_visualizer_type_v2")
 val SeekBarVisualizerEnabledKey = booleanPreferencesKey("noctyra_seekbar_visualizer_enabled")
 
-enum class FullPlayerDeckStyle(val label: String, val subtitle: String) {
-    AUTO_THEME("Auto (Follow Theme)", "Matches FlaCore, Levyra, Mochy, or Noctyra"),
-    NOCTYRA_DEFAULT("Noctyra Default", "Classic glass cover + inline lyrics"),
-    FLACORE_TURNTABLE("FlaCore · Vinyl Turntable", "Rotating grooved LP, tonearm & neumorphic dock"),
-    LEVYRA_EXPRESSIVE("Levyra · M3 Expressive", "Breathing cover halo, connected pills & wavy scrub"),
-    MOCHY_FLAGSHIP("Mochy · Flagship", "Floating artwork card, wavy scrubber & optical transport"),
-    MOCHY_IPOD("Mochy · iPod Classic", "Aluminum chassis, glossy LCD & rotary Click-Wheel"),
+enum class FullPlayerDeckStyle(val label: String, val subtitle: String, val family: String = "Core") {
+    AUTO_THEME("Auto (Ikuti Tema)", "Otomatis menyesuaikan Melo, FlaCore, Levyra, Mochy, ZYX, atau Noctyra", "Core"),
+    NOCTYRA_DEFAULT("Noctyra · Glass Classic", "Kartu sampul kaca klasik + lirik baris langsung", "Core"),
+    MELO_STUDIO("Melo · Authentic Studio", "Mesh 4-blob kabur, SF Pro, scrubber swell iOS & kapsul 3-segmen", "Melo"),
+    FLACORE_TURNTABLE("FlaCore · Vinyl Turntable", "Piringan hitam LP berputar, jarum tonearm & dok neumorfik", "Audiophile"),
+    BITCHORD_STUDIO("BitChord · Hi-Res VU Meter", "Jarum analog dB ganda, jalur sinyal 24-bit & waveform presisi", "Audiophile"),
+    LEVYRA_EXPRESSIVE("Levyra · M3 Expressive", "Halo sampul bernapas, pil tersambung & scrubber gelombang", "Levyra"),
+    LEVYRA_NOCTURNE_78("Levyra · Nocturne 78 Brass", "Ruang dengar 78-RPM hangat, busur kuningan & tipografi serif", "Levyra"),
+    MOCHY_FLAGSHIP("Mochy · Flagship", "Kartu sampul melayang, scrubber berombak & kontrol optik", "Mochy"),
+    MOCHY_IPOD("Mochy · iPod Classic", "Bodi aluminium, layar LCD mengilap & Click-Wheel putar", "Mochy"),
+    MOCHY_POSTER("Mochy · Full-Bleed Poster", "Poster sampul layar penuh, vinyet sinema & tipografi raksasa", "Mochy"),
+    MOCHY_TIMELINE("Mochy · Vertical Timeline", "Garis waktu vertikal di tepi layar, timecode hidup & tata asimetris", "Mochy"),
+    MOCHY_LYRICS_STAGE("Mochy · Lyrics Stage", "Panggung lirik karaoke utama dengan header sampul mengambang", "Mochy"),
+    MOCHY_BEDSIDE("Mochy · Bedside Clock", "Mode meja tidur OLED tenang dengan jam digital besar & redup lembut", "Mochy"),
+    MOCHY_BEDSIDE_TILES("Mochy · Bedside Bento Tiles", "Ubin bento terpisah: jam, sampul, lirik aktif & tombol taktil besar", "Mochy"),
+    MOCHY_TERMINAL("Mochy · CRT Terminal", "Layar CRT fosfor garis pindai, spektrum ASCII & tombol [PLAY]", "Mochy"),
+    MOCHY_PAPER("Mochy · Editorial Paper", "Lembar majalah cetak krem hangat, garis tipis & cap tinta", "Mochy"),
+    MOCHY_OUTLINE("Mochy · CAD Wireframe", "Geometri garis rangka 1dp murni, penanda sudut & kontrol vektor", "Mochy"),
+    MOCHY_MIXIT("Mochy · MixIt DJ Booth", "Dek DJ klub dengan indikator BPM, cincin jog-wheel & pad lampu", "Mochy"),
+    ZYX_LIQUID_GLASS("ZYX · Specular Liquid Glass", "Kaca kristal bias pelangi, pil melayang & bola progres cair", "ZYX & Glass"),
+    ZYX_NEO_POP("ZYX · Brutalist Neo-Pop", "Garis tinta tebal 3dp, bayangan keras 6dp & blok warna pop", "ZYX & Glass"),
+    VALEN_ORBIT("Valen · Orbital Halo 360°", "Sampul bundar melayang dengan cincin scrubber orbit 360°", "ZYX & Glass"),
+    RETRO_CASSETTE("Archive · Walkman Cassette", "Pita kaset C-90 berjendela dengan dua kumparan berputar nyata", "Retro"),
 }
 
 val FullPlayerDeckStyleKey = stringPreferencesKey("noctyra_full_player_deck_style")
@@ -787,7 +803,12 @@ val LiquidGlassFrostBlurKey = floatPreferencesKey("noctyra_liquid_glass_frost_bl
 val LiquidGlassRimGlowKey = floatPreferencesKey("noctyra_liquid_glass_rim_glow")
 val LiquidGlassTintModeKey = stringPreferencesKey("noctyra_liquid_glass_tint_mode")
 val MeloSurfaceModeKey = stringPreferencesKey("noctyra_melo_surface_mode")
+val MeloGlassTintKey = stringPreferencesKey("noctyra_melo_glass_tint")
+val MeloScrubberStyleKey = stringPreferencesKey("noctyra_melo_scrubber_style")
 val MeloDotMatrixHeaderKey = booleanPreferencesKey("noctyra_melo_dot_matrix_header")
+val FloatingLyricsShowInAppKey = booleanPreferencesKey("noctyra_floating_lyrics_show_in_app")
+val MochyNodeGraphJsonKey = stringPreferencesKey("noctyra_mochy_node_graph_json")
+val MochyPairedDevicesJsonKey = stringPreferencesKey("noctyra_mochy_paired_devices_json")
 val Mochy3DTiltEnabledKey = booleanPreferencesKey("noctyra_mochy_3d_tilt")
 val MochyCoverWashIntensityKey = floatPreferencesKey("noctyra_mochy_cover_wash")
 val ValenOrbitRimEnabledKey = booleanPreferencesKey("noctyra_valen_orbit_rim")

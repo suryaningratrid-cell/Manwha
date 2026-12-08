@@ -261,7 +261,7 @@ internal fun CoverMorphLayer(
         defaultValue = false,
     )
     val effectiveDeck = moe.rukamori.archivetune.ui.player.player_0.decks.resolveEffectiveFullPlayerDeck(deckPref, themePreset)
-    if (effectiveDeck != moe.rukamori.archivetune.constants.FullPlayerDeckStyle.NOCTYRA_DEFAULT && !videoModeEnabled) {
+    if (effectiveDeck != moe.rukamori.archivetune.constants.FullPlayerDeckStyle.NOCTYRA_DEFAULT) {
         return
     }
 

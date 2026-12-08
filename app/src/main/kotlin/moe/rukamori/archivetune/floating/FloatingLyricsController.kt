@@ -369,6 +369,68 @@ object FloatingLyricsController {
         runCatching { context.startActivity(intent) }
     }
 
+    /**
+     * Live zero-latency bridge from `LyricsDelegate` so parsed TTML/LRC/word-synced/translated
+     * lyrics inside the app push straight into the Mochy Floating Pill without re-fetching.
+     */
+    fun onInAppLyricsUpdated(
+        songId: String,
+        entries: List<LyricsEntry>,
+        isSynced: Boolean,
+        syncOffsetMs: Int = 0,
+    ) {
+        if (songId.isBlank() || entries.isEmpty()) return
+        _snapshot.update { prev ->
+            if (prev.songId.isNotBlank() && prev.songId != songId) {
+                prev
+            } else {
+                prev.copy(
+                    lyrics = entries,
+                    isSynced = isSynced,
+                    syncOffsetMs = syncOffsetMs,
+                )
+            }
+        }
+    }
+
+    internal fun parseAnyLyricsFormat(rawLyrics: String?, durationMs: Long): Pair<List<LyricsEntry>, Boolean> {
+        val raw = rawLyrics?.trim().orEmpty()
+        if (raw.isBlank() || raw == LyricsEntity.LYRICS_NOT_FOUND) return emptyList<LyricsEntry>() to false
+
+        if (LrcParser.isTtml(raw)) {
+            val ttmlEntries = runCatching { LrcParser.parseTtml(raw) }.getOrDefault(emptyList())
+            if (ttmlEntries.isNotEmpty()) {
+                return ttmlEntries to true
+            }
+        }
+
+        if (LrcParser.isLineSyncedLrc(raw)) {
+            val lrcEntries = runCatching { LrcParser.parseLyrics(raw) }.getOrDefault(emptyList())
+            if (lrcEntries.isNotEmpty()) {
+                return lrcEntries to true
+            }
+        }
+
+        val fallbackLrc = runCatching { LrcParser.parseLyrics(raw) }.getOrDefault(emptyList())
+        if (fallbackLrc.isNotEmpty()) {
+            return fallbackLrc to fallbackLrc.any { it.time > 0L }
+        }
+
+        // Plain unsynced lyrics fallback: pace lines evenly across track duration so the Mochy pill still shows real lyrics!
+        val plainLines = raw
+            .lineSequence()
+            .map { it.trim() }
+            .filter { it.isNotBlank() && !it.startsWith("[") }
+            .toList()
+        if (plainLines.isEmpty()) return emptyList<LyricsEntry>() to false
+        val safeDur = durationMs.takeIf { it > 8_000L } ?: (plainLines.size * 3_500L)
+        val step = (safeDur / plainLines.size.coerceAtLeast(1)).coerceAtLeast(1_800L)
+        val paced = plainLines.mapIndexed { idx, line ->
+            LyricsEntry(time = idx * step, text = line)
+        }
+        return paced to true
+    }
+
     private fun syncPlayerAnchor(player: Player) {
         val isPlayingNow = player.playWhenReady && player.playbackState != Player.STATE_ENDED && player.playbackState != Player.STATE_IDLE
         val pos = player.currentPosition.coerceAtLeast(0L)
@@ -457,20 +519,25 @@ object FloatingLyricsController {
                     }
             }
 
-            // 2. Track metadata + database/network lyrics collector
+            // 2. Track metadata + reactive database (TTML + LRC + plain + offset) + network lyrics collector
             launch {
                 combine(
                     service.currentMediaMetadata,
                     dataStore.data.map { it[FloatingLyricsEnabledKey] ?: false }.distinctUntilChanged(),
-                ) { meta, enabled -> meta to enabled }
-                    .flatMapLatest { (meta, enabled) ->
+                ) { meta, userEnabled -> meta to userEnabled }
+                    .flatMapLatest { (meta, userEnabled) ->
                         if (meta == null) {
-                            flowOf(Triple(null, null, enabled))
+                            flowOf(Quadruple(null, null, 0, userEnabled))
                         } else {
-                            database.lyrics(meta.id).map { entity -> Triple(meta, entity, enabled) }
+                            combine(
+                                database.lyrics(meta.id).distinctUntilChanged(),
+                                database.song(meta.id).map { it?.song?.lyricsOffset ?: 0 }.distinctUntilChanged(),
+                            ) { entity, offsetSec ->
+                                Quadruple(meta, entity, offsetSec * 1000, userEnabled)
+                            }
                         }
                     }
-                    .collectLatest { (meta, lyricsEntity, enabled) ->
+                    .collectLatest { (meta, lyricsEntity, offsetMs, userEnabled) ->
                         if (meta == null) {
                             _snapshot.update {
                                 it.copy(
@@ -481,44 +548,75 @@ object FloatingLyricsController {
                                     coverUrl = "",
                                     lyrics = emptyList(),
                                     isSynced = false,
+                                    syncOffsetMs = 0,
                                 )
                             }
                             return@collectLatest
                         }
 
                         val artistText = meta.artists.joinToString(", ") { it.name }
-                        var rawLyrics = lyricsEntity?.lyrics?.takeUnless { it == LyricsEntity.LYRICS_NOT_FOUND }
+                        val durationMs = if (meta.duration > 0) meta.duration * 1000L else service.player.duration.coerceAtLeast(0L)
 
-                        if (rawLyrics.isNullOrBlank() && enabled) {
-                            rawLyrics = withContext(Dispatchers.IO) {
-                                withTimeoutOrNull(4_500L) {
-                                    runCatching { lyricsHelper.getLyrics(meta) }.getOrNull()
-                                }?.takeUnless { it == LyricsEntity.LYRICS_NOT_FOUND }
-                            }
-                        }
-
-                        val parsedEntries = withContext(Dispatchers.Default) {
-                            if (rawLyrics.isNullOrBlank()) {
-                                emptyList()
-                            } else {
-                                runCatching { LrcParser.parseLyrics(rawLyrics) }.getOrDefault(emptyList())
-                            }
-                        }
-                        val synced = parsedEntries.any { it.time > 0L } || LrcParser.isLineSyncedLrc(rawLyrics.orEmpty())
-
-                        withContext(Dispatchers.Main.immediate) {
-                            syncPlayerAnchor(service.player)
-                        }
+                        // Publish track header immediately while preserving any already-bridged lyrics for this songId
                         _snapshot.update { prev ->
+                            val sameSong = prev.songId == meta.id
                             prev.copy(
                                 hasTrack = true,
                                 songId = meta.id,
                                 title = meta.title,
                                 artist = artistText,
                                 coverUrl = meta.thumbnailUrl.orEmpty(),
-                                durationMs = if (meta.duration > 0) meta.duration * 1000L else prev.durationMs,
-                                lyrics = parsedEntries,
-                                isSynced = synced && parsedEntries.isNotEmpty(),
+                                durationMs = if (durationMs > 0L) durationMs else prev.durationMs,
+                                syncOffsetMs = offsetMs,
+                                lyrics = if (sameSong) prev.lyrics else emptyList(),
+                                isSynced = if (sameSong) prev.isSynced else false,
+                            )
+                        }
+
+                        var rawLyrics = lyricsEntity?.lyrics?.takeUnless { it == LyricsEntity.LYRICS_NOT_FOUND }
+
+                        if (rawLyrics.isNullOrBlank() && (userEnabled || _snapshot.value.userEnabled || _snapshot.value.enabled)) {
+                            rawLyrics = withContext(Dispatchers.IO) {
+                                withTimeoutOrNull(18_000L) {
+                                    runCatching { lyricsHelper.getLyrics(meta) }.getOrNull()
+                                }?.takeUnless { it.isBlank() || it == LyricsEntity.LYRICS_NOT_FOUND }
+                            }
+                            if (!rawLyrics.isNullOrBlank()) {
+                                val fetched = rawLyrics
+                                runCatching {
+                                    database.query {
+                                        upsert(LyricsEntity(id = meta.id, lyrics = fetched))
+                                    }
+                                }
+                            }
+                        }
+
+                        val (parsedEntries, synced) = withContext(Dispatchers.Default) {
+                            parseAnyLyricsFormat(rawLyrics, durationMs)
+                        }
+
+                        withContext(Dispatchers.Main.immediate) {
+                            syncPlayerAnchor(service.player)
+                        }
+                        _snapshot.update { prev ->
+                            val finalEntries = if (parsedEntries.isNotEmpty()) {
+                                parsedEntries
+                            } else if (prev.songId == meta.id && prev.lyrics.isNotEmpty()) {
+                                prev.lyrics
+                            } else {
+                                emptyList()
+                            }
+                            val finalSynced = if (parsedEntries.isNotEmpty()) synced else prev.isSynced
+                            prev.copy(
+                                hasTrack = true,
+                                songId = meta.id,
+                                title = meta.title,
+                                artist = artistText,
+                                coverUrl = meta.thumbnailUrl.orEmpty(),
+                                durationMs = if (durationMs > 0L) durationMs else prev.durationMs,
+                                syncOffsetMs = offsetMs,
+                                lyrics = finalEntries,
+                                isSynced = finalSynced && finalEntries.isNotEmpty(),
                             )
                         }
                     }
@@ -539,6 +637,13 @@ object FloatingLyricsController {
         }
     }
 }
+
+private data class Quadruple<A, B, C, D>(
+    val first: A,
+    val second: B,
+    val third: C,
+    val fourth: D,
+)
 
 private data class FloatingPrefsBundle(
     val enabled: Boolean,

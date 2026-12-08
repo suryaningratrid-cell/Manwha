@@ -47,6 +47,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavBackStackEntry
@@ -157,48 +158,79 @@ fun ScaffoldTopAppBar(
                 (if (useRail) WindowInsetsSides.Right else WindowInsetsSides.Horizontal) + WindowInsetsSides.Top,
             ),
             title = {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Icon(
-                        painter = painterResource(R.drawable.about_appbar),
-                        contentDescription = null,
-                        modifier = Modifier
-                            .size(35.dp)
-                            .padding(end = 6.dp),
-                    )
+                val isMelo = moe.rukamori.archivetune.ui.theme.LocalAppThemePreset.current.isMeloLook
+                val meloConfig = moe.rukamori.archivetune.ui.theme.LocalMeloRuntimeConfig.current
+                if (isMelo) {
+                    val routeTitle = when (currentRoute) {
+                        Screens.Search.route -> stringResource(R.string.search)
+                        Screens.Library.route -> stringResource(R.string.filter_library)
+                        else -> "melo"
+                    }
+                    val useDotoWordmark = currentRoute == Screens.Home.route && meloConfig.dotMatrixHeaders
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Text(
+                            text = routeTitle,
+                            style = if (useDotoWordmark) {
+                                MaterialTheme.typography.headlineMedium.copy(
+                                    fontFamily = moe.rukamori.archivetune.ui.theme.MeloDotMatrixFontFamily,
+                                    fontWeight = FontWeight.Bold,
+                                    letterSpacing = 0.6.sp,
+                                )
+                            } else {
+                                MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Bold)
+                            },
+                            color = MaterialTheme.colorScheme.onSurface,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                } else {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Icon(
+                            painter = painterResource(R.drawable.about_appbar),
+                            contentDescription = null,
+                            modifier = Modifier
+                                .size(35.dp)
+                                .padding(end = 6.dp),
+                        )
 
-                    if (currentRoute == Screens.Home.route) {
-                        var showGreeting by remember { mutableStateOf(false) }
+                        if (currentRoute == Screens.Home.route) {
+                            var showGreeting by remember { mutableStateOf(false) }
 
-                        LaunchedEffect(Unit) {
-                            while (true) {
-                                delay(6000.milliseconds)
-                                showGreeting = !showGreeting
+                            LaunchedEffect(Unit) {
+                                while (true) {
+                                    delay(6000.milliseconds)
+                                    showGreeting = !showGreeting
+                                }
                             }
-                        }
 
-                        Crossfade(
-                            targetState = showGreeting,
-                            animationSpec = tween(durationMillis = 350, easing = FastOutSlowInEasing),
-                            label = "HomeTitleCrossfade",
-                            modifier = Modifier.weight(1f, fill = false),
-                        ) { isGreeting ->
+                            Crossfade(
+                                targetState = showGreeting,
+                                animationSpec = tween(durationMillis = 350, easing = FastOutSlowInEasing),
+                                label = "HomeTitleCrossfade",
+                                modifier = Modifier.weight(1f, fill = false),
+                            ) { isGreeting ->
+                                Text(
+                                    text = if (isGreeting) getGreetingText() else stringResource(R.string.app_name),
+                                    style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
+                        } else {
                             Text(
-                                text = if (isGreeting) getGreetingText() else stringResource(R.string.app_name),
+                                text = stringResource(R.string.app_name),
                                 style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
                             )
                         }
-                    } else {
-                        Text(
-                            text = stringResource(R.string.app_name),
-                            style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
                     }
                 }
             },

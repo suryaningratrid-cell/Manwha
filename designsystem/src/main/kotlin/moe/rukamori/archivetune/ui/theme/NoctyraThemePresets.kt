@@ -234,6 +234,18 @@ object MeloPalette {
         onTertiaryFixedVariant = Color(0xFFE5E5EA),
     )
 
+    val FrostDarkColorScheme: ColorScheme = DarkColorScheme.copy(
+        background = Color(0xFF06070A),
+        surface = Color(0xFF0E1015),
+        surfaceVariant = Color(0xFF191B22),
+        surfaceContainerLowest = Color(0xFF06070A),
+        surfaceContainerLow = Color(0xFF12141A),
+        surfaceContainer = Color(0xFF191C24),
+        surfaceContainerHigh = Color(0xFF252934),
+        surfaceContainerHighest = Color(0xFF323745),
+        outlineVariant = Color(0xFF343947),
+    )
+
     // `in.melo.ui.theme.MeloColors` helpers
     fun controlFill(onSurface: Color): Color = onSurface.copy(alpha = 0.10f)
     fun selectedFill(onSurface: Color): Color = onSurface.copy(alpha = 0.18f)
@@ -1943,16 +1955,36 @@ val AllThemePresetDescriptors: List<ThemePresetDescriptor> = listOf(
         accentSwatch = Color(0xFF00F0FF),
         secondarySwatch = Color(0xFF35FFC3),
     ),
-    // --- MELO COMPLETE VISUAL SYSTEM ---
+    // --- MELO COMPLETE VISUAL SYSTEM (`aarush-io/melo` 1:1 Port) ---
     ThemePresetDescriptor(
         preset = AppThemePreset.MELO,
         title = "Melo Monochrome",
         familyBadge = "MELO",
-        subtitle = "Doto dot-matrix headers, tight neo-grotesk type & iOS/Nothing monochrome",
+        subtitle = "1:1 Melo SF Pro + Doto ROND=100, Liquid Glass & #000000/#FAFAFA monochrome",
         backgroundSwatch = Color(0xFF000000),
         surfaceSwatch = Color(0xFF1C1C1E),
         accentSwatch = Color(0xFFFAFAFA),
         secondarySwatch = Color(0xFF34C77B),
+    ),
+    ThemePresetDescriptor(
+        preset = AppThemePreset.MELO_DAYLIGHT,
+        title = "Melo Daylight",
+        familyBadge = "MELO",
+        subtitle = "1:1 Melo iOS Light (#FFFFFF / #F2F2F7), 0.5dp hairlines & crystal glass",
+        backgroundSwatch = Color(0xFFFFFFFF),
+        surfaceSwatch = Color(0xFFF2F2F7),
+        accentSwatch = Color(0xFF111111),
+        secondarySwatch = Color(0xFF3D7BFF),
+    ),
+    ThemePresetDescriptor(
+        preset = AppThemePreset.MELO_FROST,
+        title = "Melo Frosted Glass",
+        familyBadge = "MELO",
+        subtitle = "1:1 Melo 24dp Frosted Glass (#06070A / #191C24) with song-cover wash",
+        backgroundSwatch = Color(0xFF06070A),
+        surfaceSwatch = Color(0xFF191C24),
+        accentSwatch = Color(0xFFFAFAFA),
+        secondarySwatch = Color(0xFF9B5CFF),
     ),
     // --- MOCHY COMPLETE SKINS (`realidkroo/Mochy-Music` 1:1 Port) ---
     ThemePresetDescriptor(
@@ -2148,6 +2180,8 @@ fun resolvePresetColorScheme(
         AppThemePreset.LEVYRA_NEON_CYAN -> LevyraPalettes.NeonCyanDarkScheme
         AppThemePreset.FLACORE_PORCELAIN -> FlaCorePalette.LightColorScheme
         AppThemePreset.MELO -> if (effectiveDark) MeloPalette.DarkColorScheme else MeloPalette.LightColorScheme
+        AppThemePreset.MELO_DAYLIGHT -> MeloPalette.LightColorScheme
+        AppThemePreset.MELO_FROST -> MeloPalette.FrostDarkColorScheme
         AppThemePreset.ZYX_AURORA -> ZyxPalettes.AuroraDarkScheme
         AppThemePreset.ZYX_METEOR -> ZyxPalettes.MeteorDarkScheme
         AppThemePreset.ZYX_STARRY -> ZyxPalettes.StarryDarkScheme
@@ -2191,6 +2225,8 @@ fun resolvePresetYumaColors(
         AppThemePreset.LEVYRA_NEON_CYAN -> LevyraPalettes.neonCyanYumaColors()
         AppThemePreset.FLACORE_PORCELAIN -> FlaCorePalette.yumaColors()
         AppThemePreset.MELO -> MeloPalette.yumaColors(effectiveDark, colorScheme)
+        AppThemePreset.MELO_DAYLIGHT -> MeloPalette.yumaColors(false, colorScheme)
+        AppThemePreset.MELO_FROST -> MeloPalette.yumaColors(true, colorScheme)
         AppThemePreset.ZYX_AURORA -> ZyxPalettes.auroraYumaColors()
         AppThemePreset.ZYX_METEOR -> ZyxPalettes.meteorYumaColors()
         AppThemePreset.ZYX_STARRY -> ZyxPalettes.starryYumaColors()

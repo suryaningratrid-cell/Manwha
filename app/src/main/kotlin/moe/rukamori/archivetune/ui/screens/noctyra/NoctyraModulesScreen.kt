@@ -236,18 +236,25 @@ fun NoctyraModulesScreen(navController: NavController) {
                         onClick = { navController.navigate("settings/content/audio_addons") },
                         modifier = Modifier.fillMaxWidth(),
                     )
+                    ModuleActionPill(
+                        label = "🔗 Mochy Sambungkan · Output Audio & Tautan Perangkat →",
+                        filled = true,
+                        onClick = { MochyConnectController.openSheet(0) },
+                        modifier = Modifier.fillMaxWidth(),
+                    )
                 }
             }
 
-            // Tab Switcher (`Katalog Modul (8)` | `Terpasang (N)`)
+            // Tab Switcher (`Katalog` | `Terpasang` | `Sambungkan Graph`)
             item {
                 Row(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
                     modifier = Modifier.fillMaxWidth(),
                 ) {
                     listOf(
-                        0 to "Katalog Siap Pasang (${NoctyraModuleManager.builtInCatalog.size})",
-                        1 to "Modul Terpasang (${installedModules.size})",
+                        0 to "Katalog (${NoctyraModuleManager.builtInCatalog.size})",
+                        1 to "Terpasang (${installedModules.size})",
+                        2 to "Sambungkan",
                     ).forEach { (idx, title) ->
                         val active = selectedTab == idx
                         Box(
@@ -260,13 +267,13 @@ fun NoctyraModulesScreen(navController: NavController) {
                                     else MaterialTheme.colorScheme.surfaceContainerHigh,
                                 )
                                 .clickable { selectedTab = idx }
-                                .padding(vertical = 10.dp, horizontal = 10.dp),
+                                .padding(vertical = 10.dp, horizontal = 8.dp),
                         ) {
                             Text(
                                 text = title,
                                 color = if (active) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
                                 fontWeight = FontWeight.Bold,
-                                fontSize = 12.5.sp,
+                                fontSize = 12.sp,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
                             )
@@ -275,10 +282,18 @@ fun NoctyraModulesScreen(navController: NavController) {
                 }
             }
 
-            val displayedList = if (selectedTab == 0) {
-                NoctyraModuleManager.builtInCatalog
-            } else {
-                installedModules
+            if (selectedTab == 2) {
+                item {
+                    MochyNodeWireGraphCard(
+                        playerConnection = playerConnection,
+                    )
+                }
+            }
+
+            val displayedList = when (selectedTab) {
+                0 -> NoctyraModuleManager.builtInCatalog
+                1 -> installedModules
+                else -> emptyList()
             }
 
             if (selectedTab == 1 && displayedList.isEmpty()) {

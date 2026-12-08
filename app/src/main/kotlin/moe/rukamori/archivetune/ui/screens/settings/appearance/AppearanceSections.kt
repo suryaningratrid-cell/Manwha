@@ -68,11 +68,29 @@ private fun NoctyraVisualsSection() {
                 defaultValue = moe.rukamori.archivetune.constants.FullPlayerDeckStyle.AUTO_THEME,
             )
             EnumListPreference(
-                title = { Text("Now Playing Full Deck Style") },
+                title = { Text("Now Playing Full Deck Style (22 Decks)") },
                 icon = { Icon(painterResource(R.drawable.album), null, modifier = Modifier.size(24.dp)) },
                 selectedValue = deckStyle,
                 onValueSelected = onDeckStyleChange,
                 valueText = { it.label },
+            )
+        }
+
+        item {
+            moe.rukamori.archivetune.ui.component.PreferenceEntry(
+                title = { Text("Melo Glass Studio") },
+                description = "Liquid Glass / Frost / Solid, 8 Glass Tints, Doto headers & Scrubber style",
+                icon = { Icon(painterResource(R.drawable.ic_palette), null, modifier = Modifier.size(24.dp)) },
+                onClick = { moe.rukamori.archivetune.ui.screens.home.MeloStudioSheetController.open() },
+            )
+        }
+
+        item {
+            moe.rukamori.archivetune.ui.component.PreferenceEntry(
+                title = { Text("Mochy Sambungkan") },
+                description = "Audio Output Router, Bluetooth/Speaker switch & Wi-Fi Device Link",
+                icon = { Icon(painterResource(R.drawable.link), null, modifier = Modifier.size(24.dp)) },
+                onClick = { moe.rukamori.archivetune.ui.screens.noctyra.MochyConnectController.openSheet() },
             )
         }
 

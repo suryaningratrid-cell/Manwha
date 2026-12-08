@@ -94,6 +94,7 @@ fun ArchiveTuneTheme(
     disableAnimations: Boolean = false,
     fontPreference: AppFontPreference = AppFontPreference.DEFAULT,
     customFontUri: String = "",
+    meloRuntimeConfig: MeloThemeRuntimeConfig = MeloThemeRuntimeConfig(),
     content: @Composable () -> Unit,
 ) {
     val context = LocalContext.current
@@ -192,7 +193,7 @@ fun ArchiveTuneTheme(
             val pb = if (
                 effectiveDarkTheme &&
                 pureBlack &&
-                themePreset != AppThemePreset.MELO &&
+                !themePreset.isMeloLook &&
                 !themePreset.isZyxFamily &&
                 !themePreset.isMochyFamily &&
                 !themePreset.isLevyraFamily &&
@@ -282,7 +283,10 @@ fun ArchiveTuneTheme(
                     large = androidx.compose.foundation.shape.RoundedCornerShape(18.dp),
                     extraLarge = androidx.compose.foundation.shape.RoundedCornerShape(24.dp),
                 )
-                AppThemePreset.MELO -> Shapes(
+                AppThemePreset.MELO,
+                AppThemePreset.MELO_DAYLIGHT,
+                AppThemePreset.MELO_FROST,
+                -> Shapes(
                     // Exact `in.melo.ui.theme.Shapes` (`aarush-io/melo`)
                     extraSmall = androidx.compose.foundation.shape.RoundedCornerShape(8.dp),
                     small = androidx.compose.foundation.shape.RoundedCornerShape(12.dp),
@@ -378,6 +382,7 @@ fun ArchiveTuneTheme(
         LocalDisableAnimations provides disableAnimations,
         LocalAppThemePreset provides themePreset,
         LocalNoctyraSkinModule provides skinModule,
+        LocalMeloRuntimeConfig provides meloRuntimeConfig,
     ) {
         MaterialExpressiveTheme(
             colorScheme = colorScheme,

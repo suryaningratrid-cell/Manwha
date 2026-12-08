@@ -717,31 +717,72 @@ private fun MochyKaraokeSweepText(
     inkColor: Color,
     fontScale: Float,
 ) {
+    // 1:1 `Mochy-Music` `PillLyrics.kt` (`SweepKeep = 0.62f`):
+    // Long lines pan horizontally as the sung sweep passes 62% of the viewport so every word
+    // glides into view instead of being clipped by `...` before it is sung!
     val clamped = sweepFraction.coerceIn(0f, 1f)
-    Text(
-        text = text,
+    val textMeasurer = androidx.compose.ui.text.rememberTextMeasurer()
+    val style = androidx.compose.ui.text.TextStyle(
         color = inkColor,
         fontSize = (14.2f * fontScale).sp,
         fontWeight = FontWeight.Bold,
-        maxLines = 1,
-        overflow = TextOverflow.Ellipsis,
-        modifier = Modifier
-            .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
-            .drawWithContent {
-                drawContent()
-                val lead = (clamped * 1.08f).coerceIn(0f, 1f)
-                val feather = 0.12f
-                drawRect(
-                    brush = Brush.horizontalGradient(
-                        0.0f to Color.White,
-                        (lead - feather).coerceAtLeast(0f) to Color.White,
-                        (lead + feather).coerceAtMost(1f) to Color.White.copy(alpha = 0.44f),
-                        1.0f to Color.White.copy(alpha = 0.44f),
-                    ),
-                    blendMode = BlendMode.DstIn,
-                )
-            },
     )
+    BoxWithConstraints(
+        modifier = Modifier
+            .fillMaxWidth()
+            .graphicsLayer { clip = true },
+    ) {
+        val viewportPx = constraints.maxWidth.toFloat().coerceAtLeast(1f)
+        val layoutResult = remember(text, style) {
+            textMeasurer.measure(
+                text = text,
+                style = style,
+                maxLines = 1,
+                softWrap = false,
+            )
+        }
+        val textWidthPx = layoutResult.size.width.toFloat().coerceAtLeast(1f)
+        val overflowPx = (textWidthPx - viewportPx).coerceAtLeast(0f)
+        val sweepPx = textWidthPx * clamped
+        val keepX = viewportPx * 0.62f
+        val targetPanPx = if (overflowPx <= 0f) {
+            0f
+        } else {
+            (sweepPx - keepX).coerceIn(0f, overflowPx)
+        }
+        val animatedPanPx by animateFloatAsState(
+            targetValue = targetPanPx,
+            animationSpec = tween(durationMillis = 120, easing = FastOutSlowInEasing),
+            label = "mochyKaraokePan",
+        )
+
+        Canvas(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height((20f * fontScale).dp)
+                .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen },
+        ) {
+            val topY = ((size.height - layoutResult.size.height) * 0.5f).coerceAtLeast(0f)
+            val drawX = -animatedPanPx
+            androidx.compose.ui.text.drawText(
+                textLayoutResult = layoutResult,
+                color = inkColor,
+                topLeft = Offset(drawX, topY),
+            )
+            val visibleSweepX = (sweepPx - animatedPanPx).coerceIn(0f, size.width.coerceAtLeast(1f))
+            val leadFrac = (visibleSweepX / size.width.coerceAtLeast(1f)).coerceIn(0f, 1f)
+            val feather = 0.11f
+            drawRect(
+                brush = Brush.horizontalGradient(
+                    0.0f to Color.White,
+                    (leadFrac - feather).coerceAtLeast(0f) to Color.White,
+                    (leadFrac + feather).coerceAtMost(1f) to Color.White.copy(alpha = 0.42f),
+                    1.0f to Color.White.copy(alpha = 0.42f),
+                ),
+                blendMode = BlendMode.DstIn,
+            )
+        }
+    }
 }
 
 @Composable

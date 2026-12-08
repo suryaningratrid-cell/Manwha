@@ -40,6 +40,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -122,10 +125,20 @@ fun resolveEffectiveFullPlayerDeck(
 ): FullPlayerDeckStyle {
     if (selected != FullPlayerDeckStyle.AUTO_THEME) return selected
     return when {
+        themePreset.isMeloLook -> FullPlayerDeckStyle.MELO_STUDIO
+        themePreset == AppThemePreset.BITCHORD -> FullPlayerDeckStyle.BITCHORD_STUDIO
         themePreset.isFlaCoreLook -> FullPlayerDeckStyle.FLACORE_TURNTABLE
+        themePreset == AppThemePreset.LEVYRA_NOCTURNE -> FullPlayerDeckStyle.LEVYRA_NOCTURNE_78
         themePreset.isMochyIpodFamily -> FullPlayerDeckStyle.MOCHY_IPOD
+        themePreset == AppThemePreset.MOCHY_BEDSIDE -> FullPlayerDeckStyle.MOCHY_BEDSIDE
+        themePreset == AppThemePreset.MOCHY_TERMINAL -> FullPlayerDeckStyle.MOCHY_TERMINAL
+        themePreset == AppThemePreset.MOCHY_PAPER -> FullPlayerDeckStyle.MOCHY_PAPER
+        themePreset == AppThemePreset.MOCHY_OUTLINE -> FullPlayerDeckStyle.MOCHY_OUTLINE
+        themePreset == AppThemePreset.MOCHY_MIXIT -> FullPlayerDeckStyle.MOCHY_MIXIT
         themePreset.isMochyFamily -> FullPlayerDeckStyle.MOCHY_FLAGSHIP
         themePreset.isLevyraFamily -> FullPlayerDeckStyle.LEVYRA_EXPRESSIVE
+        themePreset == AppThemePreset.ZYX_POP -> FullPlayerDeckStyle.ZYX_NEO_POP
+        themePreset.isZyxFamily -> FullPlayerDeckStyle.ZYX_LIQUID_GLASS
         else -> FullPlayerDeckStyle.NOCTYRA_DEFAULT
     }
 }
@@ -151,6 +164,14 @@ fun FullPlayerDeckPickerSheet(
     )
     val effective = resolveEffectiveFullPlayerDeck(selectedDeck, themePreset)
     val haptics = rememberYumaHaptics()
+    val categories = remember {
+        listOf("All") + FullPlayerDeckStyle.entries.map { it.category }.distinct()
+    }
+    var selectedCategory by remember { mutableStateOf("All") }
+    val filteredDecks = remember(selectedCategory) {
+        if (selectedCategory == "All") FullPlayerDeckStyle.entries
+        else FullPlayerDeckStyle.entries.filter { it.category == selectedCategory }
+    }
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -161,11 +182,12 @@ fun FullPlayerDeckPickerSheet(
             verticalArrangement = Arrangement.spacedBy(8.dp),
             modifier = Modifier
                 .fillMaxWidth()
+                .heightIn(max = 560.dp)
                 .padding(horizontal = 18.dp)
-                .padding(bottom = 28.dp),
+                .padding(bottom = 24.dp),
         ) {
             Text(
-                text = "Now Playing Deck Style",
+                text = "Now Playing Deck Gallery (${FullPlayerDeckStyle.entries.size} Decks)",
                 style = TextStyle(
                     fontSize = 18.sp,
                     fontWeight = FontWeight.ExtraBold,
@@ -174,55 +196,85 @@ fun FullPlayerDeckPickerSheet(
                 ),
             )
             Text(
-                text = "Switch full-screen Now Playing architecture live (1:1 FlaCore, Levyra, Mochy, iPod, or Noctyra)",
+                text = "Switch full-screen Now Playing architecture live across Melo, Audiophile, Mochy, Levyra, ZYX & Retro",
                 style = TextStyle(
                     fontSize = 12.sp,
                     color = Color.White.copy(alpha = 0.64f),
                 ),
-                modifier = Modifier.padding(bottom = 6.dp),
             )
 
-            FullPlayerDeckStyle.entries.forEach { option ->
-                val isSelected = option == selectedDeck
-                val badgeText = if (option == FullPlayerDeckStyle.AUTO_THEME) {
-                    "Active: ${effective.label.substringBefore(" ·")}"
-                } else null
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(16.dp))
-                        .background(
-                            if (isSelected) MaterialTheme.colorScheme.primary.copy(alpha = 0.22f)
-                            else Color.White.copy(alpha = 0.06f)
+            LazyRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
+            ) {
+                items(categories, key = { it }) { cat ->
+                    val active = cat == selectedCategory
+                    Box(
+                        modifier = Modifier
+                            .clip(CircleShape)
+                            .background(if (active) Color.White else Color.White.copy(alpha = 0.08f))
+                            .clickable {
+                                haptics.click()
+                                selectedCategory = cat
+                            }
+                            .padding(horizontal = 13.dp, vertical = 6.dp),
+                    ) {
+                        Text(
+                            text = if (cat == "All") "All (${FullPlayerDeckStyle.entries.size})" else cat,
+                            style = TextStyle(
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = if (active) Color.Black else Color.White.copy(alpha = 0.82f),
+                            ),
                         )
-                        .border(
-                            width = 1.dp,
-                            color = if (isSelected) MaterialTheme.colorScheme.primary else Color.White.copy(alpha = 0.10f),
-                            shape = RoundedCornerShape(16.dp),
-                        )
-                        .clickable {
-                            haptics.click()
-                            onSelectDeck(option)
-                            onDismiss()
-                        }
-                        .padding(horizontal = 14.dp, vertical = 12.dp),
-                ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        ) {
-                            Text(
-                                text = option.label,
-                                style = TextStyle(
-                                    fontSize = 14.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = Color.White,
-                                ),
+                    }
+                }
+            }
+
+            LazyColumn(
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.weight(1f, fill = false).fillMaxWidth(),
+            ) {
+                items(filteredDecks, key = { it.name }) { option ->
+                    val isSelected = option == selectedDeck
+                    val badgeText = if (option == FullPlayerDeckStyle.AUTO_THEME) {
+                        "Active: ${effective.label.substringBefore(" ·")}"
+                    } else option.category
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(16.dp))
+                            .background(
+                                if (isSelected) MaterialTheme.colorScheme.primary.copy(alpha = 0.22f)
+                                else Color.White.copy(alpha = 0.06f)
                             )
-                            if (badgeText != null) {
+                            .border(
+                                width = 1.dp,
+                                color = if (isSelected) MaterialTheme.colorScheme.primary else Color.White.copy(alpha = 0.10f),
+                                shape = RoundedCornerShape(16.dp),
+                            )
+                            .clickable {
+                                haptics.click()
+                                onSelectDeck(option)
+                                onDismiss()
+                            }
+                            .padding(horizontal = 14.dp, vertical = 12.dp),
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            ) {
+                                Text(
+                                    text = option.label,
+                                    style = TextStyle(
+                                        fontSize = 14.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = Color.White,
+                                    ),
+                                )
                                 Box(
                                     modifier = Modifier
                                         .clip(CircleShape)
@@ -235,23 +287,23 @@ fun FullPlayerDeckPickerSheet(
                                     )
                                 }
                             }
+                            Spacer(modifier = Modifier.height(2.dp))
+                            Text(
+                                text = option.subtitle,
+                                style = TextStyle(
+                                    fontSize = 11.5.sp,
+                                    color = Color.White.copy(alpha = 0.62f),
+                                ),
+                            )
                         }
-                        Spacer(modifier = Modifier.height(2.dp))
-                        Text(
-                            text = option.subtitle,
-                            style = TextStyle(
-                                fontSize = 11.5.sp,
-                                color = Color.White.copy(alpha = 0.62f),
-                            ),
-                        )
-                    }
-                    if (isSelected) {
-                        Icon(
-                            painter = painterResource(R.drawable.check),
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(20.dp),
-                        )
+                        if (isSelected) {
+                            Icon(
+                                painter = painterResource(R.drawable.check),
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(20.dp),
+                            )
+                        }
                     }
                 }
             }
@@ -346,7 +398,339 @@ internal fun UpstreamFullPlayerDeckHost(
             modifier = modifier,
         )
 
+        FullPlayerDeckStyle.MELO_STUDIO -> MeloStudioFullDeck(
+            state = state,
+            progressMs = progressMs,
+            playbackProgress = playbackProgress,
+            showInlineLyrics = showInlineLyrics,
+            videoModeEnabled = videoModeEnabled,
+            onVideoModeChange = onVideoModeChange,
+            onCollapseClick = onCollapseClick,
+            onAction = onAction,
+            onSeek = onSeek,
+            onSeekStarted = onSeekStarted,
+            onOpenMore = { onOpenSettingsMenu(PlayerMenuScreen.SETTINGS) },
+            onOpenQueue = onOpenQueue,
+            onOpenDeckPicker = onOpenDeckPicker,
+            modifier = modifier,
+        )
+
+        FullPlayerDeckStyle.BITCHORD_STUDIO -> BitChordStudioFullDeck(
+            state = state,
+            progressMs = progressMs,
+            playbackProgress = playbackProgress,
+            showInlineLyrics = showInlineLyrics,
+            videoModeEnabled = videoModeEnabled,
+            onVideoModeChange = onVideoModeChange,
+            onCollapseClick = onCollapseClick,
+            onAction = onAction,
+            onSeek = onSeek,
+            onSeekStarted = onSeekStarted,
+            onOpenMore = { onOpenSettingsMenu(PlayerMenuScreen.SETTINGS) },
+            onOpenQueue = onOpenQueue,
+            onOpenDeckPicker = onOpenDeckPicker,
+            modifier = modifier,
+        )
+
+        FullPlayerDeckStyle.LEVYRA_NOCTURNE_78 -> LevyraNocturne78FullDeck(
+            state = state,
+            progressMs = progressMs,
+            playbackProgress = playbackProgress,
+            showInlineLyrics = showInlineLyrics,
+            videoModeEnabled = videoModeEnabled,
+            onVideoModeChange = onVideoModeChange,
+            onCollapseClick = onCollapseClick,
+            onAction = onAction,
+            onSeek = onSeek,
+            onSeekStarted = onSeekStarted,
+            onOpenMore = { onOpenSettingsMenu(PlayerMenuScreen.SETTINGS) },
+            onOpenQueue = onOpenQueue,
+            onOpenDeckPicker = onOpenDeckPicker,
+            modifier = modifier,
+        )
+
+        FullPlayerDeckStyle.MOCHY_POSTER -> MochyPosterFullDeck(
+            state = state,
+            progressMs = progressMs,
+            playbackProgress = playbackProgress,
+            showInlineLyrics = showInlineLyrics,
+            videoModeEnabled = videoModeEnabled,
+            onVideoModeChange = onVideoModeChange,
+            onCollapseClick = onCollapseClick,
+            onAction = onAction,
+            onSeek = onSeek,
+            onSeekStarted = onSeekStarted,
+            onOpenMore = { onOpenSettingsMenu(PlayerMenuScreen.SETTINGS) },
+            onOpenQueue = onOpenQueue,
+            onOpenDeckPicker = onOpenDeckPicker,
+            modifier = modifier,
+        )
+
+        FullPlayerDeckStyle.MOCHY_TIMELINE -> MochyTimelineFullDeck(
+            state = state,
+            progressMs = progressMs,
+            playbackProgress = playbackProgress,
+            showInlineLyrics = showInlineLyrics,
+            videoModeEnabled = videoModeEnabled,
+            onVideoModeChange = onVideoModeChange,
+            onCollapseClick = onCollapseClick,
+            onAction = onAction,
+            onSeek = onSeek,
+            onSeekStarted = onSeekStarted,
+            onOpenMore = { onOpenSettingsMenu(PlayerMenuScreen.SETTINGS) },
+            onOpenQueue = onOpenQueue,
+            onOpenDeckPicker = onOpenDeckPicker,
+            modifier = modifier,
+        )
+
+        FullPlayerDeckStyle.MOCHY_LYRICS_STAGE -> MochyLyricsStageFullDeck(
+            state = state,
+            progressMs = progressMs,
+            playbackProgress = playbackProgress,
+            showInlineLyrics = showInlineLyrics,
+            videoModeEnabled = videoModeEnabled,
+            onVideoModeChange = onVideoModeChange,
+            onCollapseClick = onCollapseClick,
+            onAction = onAction,
+            onSeek = onSeek,
+            onSeekStarted = onSeekStarted,
+            onOpenMore = { onOpenSettingsMenu(PlayerMenuScreen.SETTINGS) },
+            onOpenQueue = onOpenQueue,
+            onOpenDeckPicker = onOpenDeckPicker,
+            modifier = modifier,
+        )
+
+        FullPlayerDeckStyle.MOCHY_BEDSIDE -> MochyBedsideFullDeck(
+            state = state,
+            progressMs = progressMs,
+            playbackProgress = playbackProgress,
+            showInlineLyrics = showInlineLyrics,
+            videoModeEnabled = videoModeEnabled,
+            onVideoModeChange = onVideoModeChange,
+            onCollapseClick = onCollapseClick,
+            onAction = onAction,
+            onSeek = onSeek,
+            onSeekStarted = onSeekStarted,
+            onOpenMore = { onOpenSettingsMenu(PlayerMenuScreen.SETTINGS) },
+            onOpenQueue = onOpenQueue,
+            onOpenDeckPicker = onOpenDeckPicker,
+            modifier = modifier,
+        )
+
+        FullPlayerDeckStyle.MOCHY_BEDSIDE_TILES -> MochyBedsideTilesFullDeck(
+            state = state,
+            progressMs = progressMs,
+            playbackProgress = playbackProgress,
+            showInlineLyrics = showInlineLyrics,
+            videoModeEnabled = videoModeEnabled,
+            onVideoModeChange = onVideoModeChange,
+            onCollapseClick = onCollapseClick,
+            onAction = onAction,
+            onSeek = onSeek,
+            onSeekStarted = onSeekStarted,
+            onOpenMore = { onOpenSettingsMenu(PlayerMenuScreen.SETTINGS) },
+            onOpenQueue = onOpenQueue,
+            onOpenDeckPicker = onOpenDeckPicker,
+            modifier = modifier,
+        )
+
+        FullPlayerDeckStyle.MOCHY_TERMINAL -> MochyTerminalFullDeck(
+            state = state,
+            progressMs = progressMs,
+            playbackProgress = playbackProgress,
+            showInlineLyrics = showInlineLyrics,
+            videoModeEnabled = videoModeEnabled,
+            onVideoModeChange = onVideoModeChange,
+            onCollapseClick = onCollapseClick,
+            onAction = onAction,
+            onSeek = onSeek,
+            onSeekStarted = onSeekStarted,
+            onOpenMore = { onOpenSettingsMenu(PlayerMenuScreen.SETTINGS) },
+            onOpenQueue = onOpenQueue,
+            onOpenDeckPicker = onOpenDeckPicker,
+            modifier = modifier,
+        )
+
+        FullPlayerDeckStyle.MOCHY_PAPER -> MochyPaperFullDeck(
+            state = state,
+            progressMs = progressMs,
+            playbackProgress = playbackProgress,
+            showInlineLyrics = showInlineLyrics,
+            videoModeEnabled = videoModeEnabled,
+            onVideoModeChange = onVideoModeChange,
+            onCollapseClick = onCollapseClick,
+            onAction = onAction,
+            onSeek = onSeek,
+            onSeekStarted = onSeekStarted,
+            onOpenMore = { onOpenSettingsMenu(PlayerMenuScreen.SETTINGS) },
+            onOpenQueue = onOpenQueue,
+            onOpenDeckPicker = onOpenDeckPicker,
+            modifier = modifier,
+        )
+
+        FullPlayerDeckStyle.MOCHY_OUTLINE -> MochyOutlineFullDeck(
+            state = state,
+            progressMs = progressMs,
+            playbackProgress = playbackProgress,
+            showInlineLyrics = showInlineLyrics,
+            videoModeEnabled = videoModeEnabled,
+            onVideoModeChange = onVideoModeChange,
+            onCollapseClick = onCollapseClick,
+            onAction = onAction,
+            onSeek = onSeek,
+            onSeekStarted = onSeekStarted,
+            onOpenMore = { onOpenSettingsMenu(PlayerMenuScreen.SETTINGS) },
+            onOpenQueue = onOpenQueue,
+            onOpenDeckPicker = onOpenDeckPicker,
+            modifier = modifier,
+        )
+
+        FullPlayerDeckStyle.MOCHY_MIXIT -> MochyMixItFullDeck(
+            state = state,
+            progressMs = progressMs,
+            playbackProgress = playbackProgress,
+            showInlineLyrics = showInlineLyrics,
+            videoModeEnabled = videoModeEnabled,
+            onVideoModeChange = onVideoModeChange,
+            onCollapseClick = onCollapseClick,
+            onAction = onAction,
+            onSeek = onSeek,
+            onSeekStarted = onSeekStarted,
+            onOpenMore = { onOpenSettingsMenu(PlayerMenuScreen.SETTINGS) },
+            onOpenQueue = onOpenQueue,
+            onOpenDeckPicker = onOpenDeckPicker,
+            modifier = modifier,
+        )
+
+        FullPlayerDeckStyle.ZYX_LIQUID_GLASS -> ZyxLiquidGlassFullDeck(
+            state = state,
+            progressMs = progressMs,
+            playbackProgress = playbackProgress,
+            showInlineLyrics = showInlineLyrics,
+            videoModeEnabled = videoModeEnabled,
+            onVideoModeChange = onVideoModeChange,
+            onCollapseClick = onCollapseClick,
+            onAction = onAction,
+            onSeek = onSeek,
+            onSeekStarted = onSeekStarted,
+            onOpenMore = { onOpenSettingsMenu(PlayerMenuScreen.SETTINGS) },
+            onOpenQueue = onOpenQueue,
+            onOpenDeckPicker = onOpenDeckPicker,
+            modifier = modifier,
+        )
+
+        FullPlayerDeckStyle.ZYX_NEO_POP -> ZyxNeoPopFullDeck(
+            state = state,
+            progressMs = progressMs,
+            playbackProgress = playbackProgress,
+            showInlineLyrics = showInlineLyrics,
+            videoModeEnabled = videoModeEnabled,
+            onVideoModeChange = onVideoModeChange,
+            onCollapseClick = onCollapseClick,
+            onAction = onAction,
+            onSeek = onSeek,
+            onSeekStarted = onSeekStarted,
+            onOpenMore = { onOpenSettingsMenu(PlayerMenuScreen.SETTINGS) },
+            onOpenQueue = onOpenQueue,
+            onOpenDeckPicker = onOpenDeckPicker,
+            modifier = modifier,
+        )
+
+        FullPlayerDeckStyle.VALEN_ORBIT -> ValenOrbitFullDeck(
+            state = state,
+            progressMs = progressMs,
+            playbackProgress = playbackProgress,
+            showInlineLyrics = showInlineLyrics,
+            videoModeEnabled = videoModeEnabled,
+            onVideoModeChange = onVideoModeChange,
+            onCollapseClick = onCollapseClick,
+            onAction = onAction,
+            onSeek = onSeek,
+            onSeekStarted = onSeekStarted,
+            onOpenMore = { onOpenSettingsMenu(PlayerMenuScreen.SETTINGS) },
+            onOpenQueue = onOpenQueue,
+            onOpenDeckPicker = onOpenDeckPicker,
+            modifier = modifier,
+        )
+
+        FullPlayerDeckStyle.RETRO_CASSETTE -> RetroCassetteFullDeck(
+            state = state,
+            progressMs = progressMs,
+            playbackProgress = playbackProgress,
+            showInlineLyrics = showInlineLyrics,
+            videoModeEnabled = videoModeEnabled,
+            onVideoModeChange = onVideoModeChange,
+            onCollapseClick = onCollapseClick,
+            onAction = onAction,
+            onSeek = onSeek,
+            onSeekStarted = onSeekStarted,
+            onOpenMore = { onOpenSettingsMenu(PlayerMenuScreen.SETTINGS) },
+            onOpenQueue = onOpenQueue,
+            onOpenDeckPicker = onOpenDeckPicker,
+            modifier = modifier,
+        )
+
         else -> Unit
+    }
+
+    // For the 4 original decks (`FLACORE_TURNTABLE`, `LEVYRA_EXPRESSIVE`, `MOCHY_FLAGSHIP`, `MOCHY_IPOD`),
+    // mount a docked inline Music Video stage + 1-tap `Layar Penuh` button whenever Video Mode is enabled!
+    val isOriginalFourDeck = deckStyle == FullPlayerDeckStyle.FLACORE_TURNTABLE ||
+        deckStyle == FullPlayerDeckStyle.LEVYRA_EXPRESSIVE ||
+        deckStyle == FullPlayerDeckStyle.MOCHY_FLAGSHIP ||
+        deckStyle == FullPlayerDeckStyle.MOCHY_IPOD
+    if (isOriginalFourDeck && videoModeEnabled && state.trackUrl.isNotBlank()) {
+        Box(
+            contentAlignment = Alignment.TopCenter,
+            modifier = Modifier
+                .fillMaxSize()
+                .windowInsetsPadding(WindowInsets.safeDrawing)
+                .padding(top = 66.dp, start = 18.dp, end = 18.dp),
+        ) {
+            Column(
+                horizontalAlignment = Alignment.End,
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                DeckArtworkOrVideoStage(
+                    videoModeEnabled = true,
+                    coverUrl = state.coverUrl,
+                    trackId = state.trackUrl,
+                    title = state.title,
+                    artist = state.artist,
+                    cornerRadius = 18.dp,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {}
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Box(
+                        modifier = Modifier
+                            .clip(CircleShape)
+                            .background(Color.Black.copy(alpha = 0.72f))
+                            .border(1.dp, Color.White.copy(alpha = 0.28f), CircleShape)
+                            .clickable { moe.rukamori.archivetune.ui.player.video.MusicVideoEngine.openFullscreen() }
+                            .padding(horizontal = 12.dp, vertical = 6.dp),
+                    ) {
+                        Text(
+                            text = "Layar Penuh",
+                            style = TextStyle(fontSize = 11.5.sp, fontWeight = FontWeight.Bold, color = Color.White),
+                        )
+                    }
+                    Box(
+                        modifier = Modifier
+                            .clip(CircleShape)
+                            .background(Color.Black.copy(alpha = 0.72f))
+                            .border(1.dp, Color.White.copy(alpha = 0.22f), CircleShape)
+                            .clickable { onVideoModeChange(false) }
+                            .padding(horizontal = 12.dp, vertical = 6.dp),
+                    ) {
+                        Text(
+                            text = "Tutup Video",
+                            style = TextStyle(fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold, color = Color.White.copy(alpha = 0.85f)),
+                        )
+                    }
+                }
+            }
+        }
     }
 }
 

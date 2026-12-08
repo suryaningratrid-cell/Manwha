@@ -8,21 +8,32 @@ package moe.rukamori.archivetune.ui.component
 
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import moe.rukamori.archivetune.ui.theme.LocalAppThemePreset
+import moe.rukamori.archivetune.ui.theme.MeloLayout
+import moe.rukamori.archivetune.ui.theme.meloControlFill
+import moe.rukamori.archivetune.ui.theme.meloGroupedSurface
+import moe.rukamori.archivetune.ui.theme.meloLabel
+import moe.rukamori.archivetune.ui.theme.meloPress
+import moe.rukamori.archivetune.ui.theme.meloSecondaryLabel
+import moe.rukamori.archivetune.ui.theme.meloSeparator
 
 /**
- * A Material 3 Expressive style settings group component
+ * A Material 3 Expressive / Authentic Melo Grouped settings group component
  * @param title The title of the settings group
  * @param items List of settings items to display
  */
@@ -31,17 +42,29 @@ fun Material3SettingsGroup(
     title: String? = null,
     items: List<Material3SettingsItem>,
 ) {
+    val isMelo = LocalAppThemePreset.current.isMeloLook
+    val groupShape = if (isMelo) MeloLayout.GroupShape else RoundedCornerShape(24.dp)
+    val groupContainer = if (isMelo) {
+        MaterialTheme.colorScheme.meloGroupedSurface
+    } else {
+        MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f)
+    }
+
     Column(
         modifier = Modifier.fillMaxWidth(),
     ) {
         // Section title
         title?.let {
             Text(
-                text = it,
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.primary,
-                fontWeight = FontWeight.Medium,
-                modifier = Modifier.padding(start = 16.dp, bottom = 8.dp, top = 8.dp),
+                text = if (isMelo) it.uppercase() else it,
+                style = if (isMelo) MaterialTheme.typography.labelSmall else MaterialTheme.typography.labelLarge,
+                color = if (isMelo) MaterialTheme.colorScheme.meloSecondaryLabel else MaterialTheme.colorScheme.primary,
+                fontWeight = if (isMelo) FontWeight.SemiBold else FontWeight.Medium,
+                modifier = Modifier.padding(
+                    start = 16.dp,
+                    bottom = if (isMelo) 6.dp else 8.dp,
+                    top = 8.dp,
+                ),
             )
         }
 
@@ -50,11 +73,22 @@ fun Material3SettingsGroup(
             modifier =
                 Modifier
                     .fillMaxWidth()
+                    .then(
+                        if (isMelo) {
+                            Modifier.border(
+                                width = MeloLayout.Hairline,
+                                color = MaterialTheme.colorScheme.meloSeparator,
+                                shape = groupShape,
+                            )
+                        } else {
+                            Modifier
+                        },
+                    )
                     .animateContentSize(),
-            shape = RoundedCornerShape(24.dp),
+            shape = groupShape,
             colors =
                 CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f),
+                    containerColor = groupContainer,
                 ),
             elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
         ) {
@@ -63,6 +97,7 @@ fun Material3SettingsGroup(
                     Material3SettingsItemRow(
                         item = item,
                         showDivider = index < items.size - 1,
+                        isMelo = isMelo,
                     )
                 }
             }
@@ -71,38 +106,65 @@ fun Material3SettingsGroup(
 }
 
 /**
- * Individual settings item row with Material 3 styling
+ * Individual settings item row with Material 3 / Melo iOS grouped styling
  */
 @Composable
 private fun Material3SettingsItemRow(
     item: Material3SettingsItem,
     showDivider: Boolean,
+    isMelo: Boolean = false,
 ) {
+    val interactionSource = remember { MutableInteractionSource() }
     Column {
         Row(
             modifier =
                 Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(12.dp))
+                    .then(
+                        if (isMelo && item.onClick != null) {
+                            Modifier.meloPress(interactionSource, pressedScale = 0.985f)
+                        } else {
+                            Modifier
+                        },
+                    )
+                    .clip(if (isMelo) RoundedCornerShape(MeloLayout.CornerArtwork) else RoundedCornerShape(12.dp))
                     .then(if (item.onClick != null) Modifier.focusable() else Modifier)
                     .clickable(
+                        interactionSource = interactionSource,
+                        indication = LocalIndication.current,
                         enabled = item.onClick != null,
                         onClick = { item.onClick?.invoke() },
-                    ).padding(horizontal = 20.dp, vertical = 16.dp),
+                    ).padding(
+                        horizontal = if (isMelo) 16.dp else 20.dp,
+                        vertical = if (isMelo) 13.dp else 16.dp,
+                    ),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             // Icon with background
             item.icon?.let { icon ->
+                val iconTileSize = if (isMelo) 34.dp else 40.dp
+                val iconTileShape = if (isMelo) RoundedCornerShape(MeloLayout.CornerArtwork) else RoundedCornerShape(12.dp)
+                val iconTileBg = if (isMelo) {
+                    if (item.isHighlighted) MaterialTheme.colorScheme.onSurface.copy(alpha = 0.18f)
+                    else MaterialTheme.colorScheme.meloControlFill
+                } else {
+                    MaterialTheme.colorScheme.primary.copy(
+                        alpha = if (item.isHighlighted) 0.15f else 0.1f,
+                    )
+                }
+                val iconTint = if (isMelo) {
+                    MaterialTheme.colorScheme.meloLabel
+                } else if (item.isHighlighted) {
+                    MaterialTheme.colorScheme.primary
+                } else {
+                    MaterialTheme.colorScheme.primary.copy(alpha = 0.9f)
+                }
                 Box(
                     modifier =
                         Modifier
-                            .size(40.dp)
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(
-                                MaterialTheme.colorScheme.primary.copy(
-                                    alpha = if (item.isHighlighted) 0.15f else 0.1f,
-                                ),
-                            ),
+                            .size(iconTileSize)
+                            .clip(iconTileShape)
+                            .background(iconTileBg),
                     contentAlignment = Alignment.Center,
                 ) {
                     if (item.showBadge) {
@@ -116,31 +178,21 @@ private fun Material3SettingsItemRow(
                             Icon(
                                 painter = icon,
                                 contentDescription = null,
-                                tint =
-                                    if (item.isHighlighted) {
-                                        MaterialTheme.colorScheme.primary
-                                    } else {
-                                        MaterialTheme.colorScheme.primary.copy(alpha = 0.9f)
-                                    },
-                                modifier = Modifier.size(24.dp),
+                                tint = iconTint,
+                                modifier = Modifier.size(if (isMelo) 20.dp else 24.dp),
                             )
                         }
                     } else {
                         Icon(
                             painter = icon,
                             contentDescription = null,
-                            tint =
-                                if (item.isHighlighted) {
-                                    MaterialTheme.colorScheme.primary
-                                } else {
-                                    MaterialTheme.colorScheme.primary.copy(alpha = 0.9f)
-                                },
-                            modifier = Modifier.size(24.dp),
+                            tint = iconTint,
+                            modifier = Modifier.size(if (isMelo) 20.dp else 24.dp),
                         )
                     }
                 }
 
-                Spacer(modifier = Modifier.width(16.dp))
+                Spacer(modifier = Modifier.width(if (isMelo) 12.dp else 16.dp))
             }
 
             // Title and description
@@ -169,11 +221,11 @@ private fun Material3SettingsItemRow(
             HorizontalDivider(
                 modifier =
                     Modifier.padding(
-                        start = if (item.icon != null) 76.dp else 20.dp,
-                        end = 20.dp,
+                        start = if (item.icon != null) (if (isMelo) 62.dp else 76.dp) else (if (isMelo) 16.dp else 20.dp),
+                        end = if (isMelo) 0.dp else 20.dp,
                     ),
-                thickness = 0.5.dp,
-                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f),
+                thickness = MeloLayout.Hairline,
+                color = if (isMelo) MaterialTheme.colorScheme.meloSeparator else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f),
             )
         }
     }
