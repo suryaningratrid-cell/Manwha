@@ -127,6 +127,9 @@ enum class AppThemePreset {
     val isTerminalLook: Boolean
         get() = this == MOCHY_TERMINAL || this == MOCHY_AMBER
 
+    val isSquareLook: Boolean
+        get() = isTerminalLook
+
     val isPureOutlineLook: Boolean
         get() = this == MOCHY_OUTLINE
 
