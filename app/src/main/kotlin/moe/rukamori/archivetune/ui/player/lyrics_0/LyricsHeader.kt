@@ -152,7 +152,7 @@ fun LyricsHeader(
                     if (!animationUrl.isNullOrBlank()) {
                         CanvasArtworkPlayer(
                             primaryUrl = animationUrl,
-                            fallbackUrl = canvasArtwork.fallbackUrl,
+                            fallbackUrl = canvasState.fallbackUrl,
                             isPlaying = isAudible && isVisible,
                             modifier = Modifier.fillMaxSize(),
                             resizeMode = androidx.media3.ui.AspectRatioFrameLayout.RESIZE_MODE_ZOOM,
