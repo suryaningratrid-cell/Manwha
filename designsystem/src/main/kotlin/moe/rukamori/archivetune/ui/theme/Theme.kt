@@ -300,15 +300,29 @@ fun ArchiveTuneTheme(
                 )
                 AppThemePreset.ZYX_AURORA,
                 AppThemePreset.ZYX_METEOR,
+                AppThemePreset.ZYX_STARRY,
                 AppThemePreset.ZYX_SMOKE,
                 AppThemePreset.ZYX_SAKURA,
                 AppThemePreset.ZYX_FOREST,
+                AppThemePreset.ZYX_OCEAN,
+                AppThemePreset.ZYX_LATTE,
+                AppThemePreset.ZYX_SNOW,
                 -> Shapes(
                     extraSmall = androidx.compose.foundation.shape.RoundedCornerShape(10.dp),
                     small = androidx.compose.foundation.shape.RoundedCornerShape(14.dp),
                     medium = androidx.compose.foundation.shape.RoundedCornerShape(18.dp),
                     large = androidx.compose.foundation.shape.RoundedCornerShape(24.dp),
                     extraLarge = androidx.compose.foundation.shape.RoundedCornerShape(28.dp),
+                )
+                AppThemePreset.LEVYRA_AURA,
+                AppThemePreset.LEVYRA_PRISM,
+                AppThemePreset.LEVYRA_NEON_CYAN,
+                -> Shapes(
+                    extraSmall = androidx.compose.foundation.shape.RoundedCornerShape(10.dp),
+                    small = androidx.compose.foundation.shape.RoundedCornerShape(14.dp),
+                    medium = androidx.compose.foundation.shape.RoundedCornerShape(20.dp),
+                    large = androidx.compose.foundation.shape.RoundedCornerShape(26.dp),
+                    extraLarge = androidx.compose.foundation.shape.RoundedCornerShape(32.dp),
                 )
                 AppThemePreset.BITCHORD -> Shapes(
                     extraSmall = androidx.compose.foundation.shape.RoundedCornerShape(6.dp),

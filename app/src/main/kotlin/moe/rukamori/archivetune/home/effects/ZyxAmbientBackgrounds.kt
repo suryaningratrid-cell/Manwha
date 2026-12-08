@@ -1,14 +1,15 @@
 package moe.rukamori.archivetune.home.effects
 
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -21,6 +22,8 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.lerp
+import kotlinx.coroutines.isActive
+import moe.rukamori.archivetune.LocalAnimationsDisabled
 import moe.rukamori.archivetune.constants.AppThemePreset
 import moe.rukamori.archivetune.constants.HomeBackgroundStyle
 import moe.rukamori.archivetune.ui.theme.LocalAppThemePreset
@@ -176,32 +179,30 @@ private class ZyxGeometryCache {
 @Composable
 fun ZyxAmbientBackground(
     style: HomeBackgroundStyle,
-    tint: Color,
-    animate: Boolean,
-    brightness: Float,
-    speedMultiplier: Float,
-    modifier: Modifier = Modifier,
+    brightness: Float = 1f,
+    isVisible: Boolean = true,
+    tintOverride: Color? = null,
+    modifier: Modifier = Modifier.fillMaxSize(),
 ) {
+    val animationsDisabled = LocalAnimationsDisabled.current
     val themePreset = LocalAppThemePreset.current
-    val particleField = remember(style) { ZyxParticleField(count = 96, seed = style.ordinal * 997 + 42) }
-    val geo = remember { ZyxGeometryCache() }
+    val tint = tintOverride ?: MaterialTheme.colorScheme.primary
+    var elapsedSec by remember { mutableFloatStateOf(0f) }
 
-    val timeSec = if (animate) {
-        val transition = rememberInfiniteTransition(label = "zyx_ambient_${style.name}")
-        val cycleMs = (120_000f / speedMultiplier.coerceIn(0.35f, 2.5f)).toInt().coerceAtLeast(12_000)
-        transition.animateFloat(
-            initialValue = 0f,
-            targetValue = 120f * (2f * PI.toFloat()),
-            animationSpec = infiniteRepeatable(
-                animation = tween(durationMillis = cycleMs, easing = LinearEasing),
-                repeatMode = RepeatMode.Restart,
-            ),
-            label = "zyx_time",
-        ).value * 0.16f
-    } else {
-        3.7f
+    LaunchedEffect(isVisible, animationsDisabled, style) {
+        if (!isVisible || animationsDisabled) return@LaunchedEffect
+        var startNanos = 0L
+        while (isActive) {
+            withFrameNanos { now ->
+                if (startNanos == 0L) startNanos = now
+                elapsedSec = ((now - startNanos) / 1_000_000_000.0).toFloat()
+            }
+        }
     }
 
+    val particleField = remember(style) { ZyxParticleField(count = 96, seed = style.ordinal * 997 + 42) }
+    val geo = remember { ZyxGeometryCache() }
+    val timeSec = if (!animationsDisabled) elapsedSec else 3.7f
     val intensity = brightness.coerceIn(0.08f, 1.5f)
 
     Canvas(modifier = modifier) {

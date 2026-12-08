@@ -121,9 +121,12 @@ fun ScreenBackground(modifier: Modifier = Modifier, isVisible: Boolean = true) {
             HomeBackgroundStyle.AURORA,
             HomeBackgroundStyle.SAKURA,
             HomeBackgroundStyle.STARRY_METEOR,
+            HomeBackgroundStyle.ZYX_STARRY,
             HomeBackgroundStyle.SMOKE_NEBULA,
             HomeBackgroundStyle.OCEAN_RIPPLE,
             HomeBackgroundStyle.AUTUMN_LEAVES,
+            HomeBackgroundStyle.ZYX_SNOW,
+            HomeBackgroundStyle.ZYX_COFFEE,
             HomeBackgroundStyle.RAIN_NEON,
             -> {
                 ZyxAmbientBackground(
@@ -132,6 +135,7 @@ fun ScreenBackground(modifier: Modifier = Modifier, isVisible: Boolean = true) {
                     isVisible = true,
                 )
             }
+            HomeBackgroundStyle.OFF -> Unit
         }
     }
 }

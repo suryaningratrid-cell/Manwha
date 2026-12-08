@@ -230,10 +230,13 @@ fun PlayerBackgroundLayers(
                 homeAmbient.style in setOf(
                     HomeBackgroundStyle.AURORA,
                     HomeBackgroundStyle.STARRY_METEOR,
+                    HomeBackgroundStyle.ZYX_STARRY,
                     HomeBackgroundStyle.SMOKE_NEBULA,
                     HomeBackgroundStyle.SAKURA,
                     HomeBackgroundStyle.AUTUMN_LEAVES,
                     HomeBackgroundStyle.OCEAN_RIPPLE,
+                    HomeBackgroundStyle.ZYX_COFFEE,
+                    HomeBackgroundStyle.ZYX_SNOW,
                     HomeBackgroundStyle.RAIN_NEON,
                 )
             ) {
