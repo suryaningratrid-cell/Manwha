@@ -165,7 +165,7 @@ internal fun NetherFlowLyricsView(
     }
     val (storedSubEffect, onSubEffectChange) = rememberEnumPreference(
         NetherFlowSubEffectKey,
-        defaultValue = NetherFlowSubEffect.FLOW,
+        defaultValue = NetherFlowSubEffect.CLASSIC,
     )
     val (moodName, onMoodChange) = rememberPreference(NetherFlowMoodKey, "Auto")
     val (edgeName, onEdgeChange) = rememberPreference(NetherFlowEdgeStyleKey, "Off")

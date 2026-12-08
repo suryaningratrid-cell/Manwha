@@ -258,7 +258,7 @@ private fun resolveFloatingLyricFrame(
     }
 
     val currentStr = entry.text.ifBlank { "♪" }
-    val subStr = entry.translationText?.takeIf { it.isNotBlank() }
+    val subStr = entry.providerTranslationText?.takeIf { it.isNotBlank() }
         ?: nextEntry?.text?.takeIf { it.isNotBlank() }
         ?: artist
 

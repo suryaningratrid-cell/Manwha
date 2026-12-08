@@ -47,6 +47,7 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
@@ -259,6 +260,7 @@ internal fun SimpMusicAuthenticWrappedContent(
     val scope = rememberCoroutineScope()
 
     val indexChips by viewModel.indexChips.collectAsStateWithLifecycle()
+    val mostPlayedSongs by viewModel.mostPlayedSongs.collectAsStateWithLifecycle()
     val mostPlayedSongsStats by viewModel.mostPlayedSongsStats.collectAsStateWithLifecycle()
     val mostPlayedArtists by viewModel.mostPlayedArtists.collectAsStateWithLifecycle()
     val firstEvent by viewModel.firstEvent.collectAsStateWithLifecycle()
@@ -266,6 +268,10 @@ internal fun SimpMusicAuthenticWrappedContent(
     val listeningByHour by viewModel.listeningByHour.collectAsStateWithLifecycle()
     val listeningByDayOfWeek by viewModel.listeningByDayOfWeek.collectAsStateWithLifecycle()
     val listeningSummary by viewModel.listeningSummary.collectAsStateWithLifecycle()
+
+    val songArtistMap = remember(mostPlayedSongs) {
+        mostPlayedSongs.associate { song -> song.id to song.artists.joinToString { it.name } }
+    }
 
     val snap = remember(listeningSummary, mostPlayedArtists, mostPlayedSongsStats, listeningByHour, listeningByDayOfWeek) {
         computeWrappedAnalytics(listeningSummary, mostPlayedArtists, mostPlayedSongsStats, listeningByHour, listeningByDayOfWeek)
@@ -280,6 +286,7 @@ internal fun SimpMusicAuthenticWrappedContent(
         SimpMusicEightCardReel(
             snap = snap,
             songs = mostPlayedSongsStats,
+            songArtistMap = songArtistMap,
             artists = mostPlayedArtists,
             accent = simpAccent,
             secondary = simpSecondary,
@@ -581,7 +588,7 @@ internal fun SimpMusicAuthenticWrappedContent(
                                         overflow = TextOverflow.Ellipsis,
                                     )
                                     Text(
-                                        text = song.artistName ?: "",
+                                        text = songArtistMap[song.id].orEmpty(),
                                         color = Color.White.copy(alpha = 0.62f),
                                         fontSize = 12.sp,
                                         maxLines = 1,
@@ -715,6 +722,7 @@ private fun SimpFingerprintRadarCanvas(
 private fun SimpMusicEightCardReel(
     snap: WrappedAnalyticsSnapshot,
     songs: List<SongWithStats>,
+    songArtistMap: Map<String, String>,
     artists: List<Artist>,
     accent: Color,
     secondary: Color,
@@ -901,8 +909,9 @@ private fun SimpMusicEightCardReel(
                                 fontWeight = FontWeight.Black,
                                 textAlign = TextAlign.Center,
                             )
+                            val topArtist = songArtistMap[top.id].orEmpty()
                             Text(
-                                text = "${top.artistName.orEmpty()} · ${top.songCountListened} plays",
+                                text = if (topArtist.isNotBlank()) "$topArtist · ${top.songCountListened} plays" else "${top.songCountListened} plays",
                                 color = accent,
                                 fontSize = 14.sp,
                                 fontWeight = FontWeight.Bold,
@@ -1022,6 +1031,7 @@ internal fun NamidaAuthenticWrappedContent(
     val scope = rememberCoroutineScope()
 
     val indexChips by viewModel.indexChips.collectAsStateWithLifecycle()
+    val mostPlayedSongs by viewModel.mostPlayedSongs.collectAsStateWithLifecycle()
     val mostPlayedSongsStats by viewModel.mostPlayedSongsStats.collectAsStateWithLifecycle()
     val mostPlayedArtists by viewModel.mostPlayedArtists.collectAsStateWithLifecycle()
     val mostPlayedAlbums by viewModel.mostPlayedAlbums.collectAsStateWithLifecycle()
@@ -1030,6 +1040,22 @@ internal fun NamidaAuthenticWrappedContent(
     val listeningByHour by viewModel.listeningByHour.collectAsStateWithLifecycle()
     val listeningByDayOfWeek by viewModel.listeningByDayOfWeek.collectAsStateWithLifecycle()
     val listeningSummary by viewModel.listeningSummary.collectAsStateWithLifecycle()
+
+    val songArtistMap = remember(mostPlayedSongs) {
+        mostPlayedSongs.associate { song -> song.id to song.artists.joinToString { it.name } }
+    }
+
+    val topCovers: List<Triple<String, String, String?>> = remember(mostPlayedAlbums, mostPlayedSongsStats, songArtistMap) {
+        if (mostPlayedAlbums.size >= 5) {
+            mostPlayedAlbums.take(5).map { alb: Album ->
+                Triple(alb.album.title, alb.artists.joinToString { it.name }, alb.album.thumbnailUrl)
+            }
+        } else {
+            mostPlayedSongsStats.take(5).map { s ->
+                Triple(s.title, songArtistMap[s.id].orEmpty(), s.thumbnailUrl)
+            }
+        }
+    }
 
     val snap = remember(listeningSummary, mostPlayedArtists, mostPlayedSongsStats, listeningByHour, listeningByDayOfWeek) {
         computeWrappedAnalytics(listeningSummary, mostPlayedArtists, mostPlayedSongsStats, listeningByHour, listeningByDayOfWeek)
@@ -1267,7 +1293,7 @@ internal fun NamidaAuthenticWrappedContent(
                                             overflow = TextOverflow.Ellipsis,
                                         )
                                         Text(
-                                            text = candidate.artistName ?: "",
+                                            text = songArtistMap[candidate.id].orEmpty(),
                                             color = rowInk.copy(alpha = 0.72f),
                                             fontSize = 11.5.sp,
                                             maxLines = 1,
@@ -1289,18 +1315,6 @@ internal fun NamidaAuthenticWrappedContent(
                 }
 
                 // Namida Signature `2+3` Album / Cover Grid (`.album-grid-container`: 2 large top + 3 bottom)
-                val topCovers: List<Triple<String, String, String?>> = remember(mostPlayedAlbums, mostPlayedSongsStats) {
-                    if (mostPlayedAlbums.size >= 5) {
-                        mostPlayedAlbums.take(5).map { alb: Album ->
-                            Triple(alb.album.title, alb.artists.joinToString { it.name }, alb.album.thumbnailUrl)
-                        }
-                    } else {
-                        mostPlayedSongsStats.take(5).map { s ->
-                            Triple(s.title, s.artistName.orEmpty(), s.thumbnailUrl)
-                        }
-                    }
-                }
-
                 if (topCovers.isNotEmpty()) {
                     item {
                         Column(
@@ -1570,6 +1584,7 @@ internal fun MochyReceiptWrappedContent(
     val scope = rememberCoroutineScope()
 
     val indexChips by viewModel.indexChips.collectAsStateWithLifecycle()
+    val mostPlayedSongs by viewModel.mostPlayedSongs.collectAsStateWithLifecycle()
     val mostPlayedSongsStats by viewModel.mostPlayedSongsStats.collectAsStateWithLifecycle()
     val mostPlayedArtists by viewModel.mostPlayedArtists.collectAsStateWithLifecycle()
     val firstEvent by viewModel.firstEvent.collectAsStateWithLifecycle()
@@ -1577,6 +1592,10 @@ internal fun MochyReceiptWrappedContent(
     val listeningByHour by viewModel.listeningByHour.collectAsStateWithLifecycle()
     val listeningByDayOfWeek by viewModel.listeningByDayOfWeek.collectAsStateWithLifecycle()
     val listeningSummary by viewModel.listeningSummary.collectAsStateWithLifecycle()
+
+    val songArtistMap = remember(mostPlayedSongs) {
+        mostPlayedSongs.associate { song -> song.id to song.artists.joinToString { it.name } }
+    }
 
     val snap = remember(listeningSummary, mostPlayedArtists, mostPlayedSongsStats, listeningByHour, listeningByDayOfWeek) {
         computeWrappedAnalytics(listeningSummary, mostPlayedArtists, mostPlayedSongsStats, listeningByHour, listeningByDayOfWeek)
@@ -1719,7 +1738,7 @@ internal fun MochyReceiptWrappedContent(
                                         overflow = TextOverflow.Ellipsis,
                                     )
                                     Text(
-                                        text = song.artistName.orEmpty().uppercase(),
+                                        text = songArtistMap[song.id].orEmpty().uppercase(),
                                         color = mutedInk,
                                         fontFamily = FontFamily.Monospace,
                                         fontSize = 10.sp,
