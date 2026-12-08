@@ -92,6 +92,14 @@ fun CustomizationMenuContent(
         moe.rukamori.archivetune.constants.FloatingLyricsEnabledKey,
         defaultValue = false,
     )
+    val (_, onActiveSkinModuleIdChange) = rememberPreference(
+        moe.rukamori.archivetune.constants.ActiveSkinModuleIdKey,
+        defaultValue = "",
+    )
+    val (_, onDynamicThemePrefChange) = rememberPreference(
+        moe.rukamori.archivetune.constants.DynamicThemeKey,
+        defaultValue = false,
+    )
     val localContext = androidx.compose.ui.platform.LocalContext.current
 
     Column(modifier = Modifier.fillMaxWidth()) {
@@ -104,33 +112,40 @@ fun CustomizationMenuContent(
             modifier = Modifier.padding(start = 4.dp, bottom = 14.dp),
         )
 
-        // 0. ZYX · Melo · Mochy · Noctyra Theme Studio (All 18 Looks)
+        // 0. ZYX · Melo · Mochy · Flacore Theme Studio (All 23 Looks)
         NoctyraQuickChipGroup(
-            title = "ZYX · Melo · Mochy Theme Studio (18)",
+            title = "Mochy · ZYX · Melo · Flacore Theme Studio (23)",
             accent = vibrant,
             items = listOf(
-                AppThemePreset.NOCTYRA to "Noctyra",
-                AppThemePreset.MELO to "Melo (Real)",
+                AppThemePreset.MOCHY to "Mochy Flagship",
+                AppThemePreset.MOCHY_APPLE_DARK to "Mochy Apple Dark",
+                AppThemePreset.MOCHY_IPOD to "iPod Silver",
+                AppThemePreset.MOCHY_IPOD_BLACK to "iPod Black",
+                AppThemePreset.MOCHY_IPOD_U2 to "iPod U2 Red",
+                AppThemePreset.MOCHY_IPOD_DARK to "iPod True Dark",
+                AppThemePreset.MOCHY_MIXIT to "Mochy MixIt DJ",
+                AppThemePreset.MOCHY_BEDSIDE to "Mochy Bedside",
+                AppThemePreset.MOCHY_OUTLINE to "Mochy Outline",
+                AppThemePreset.MOCHY_TERMINAL to "Mochy TTY0",
+                AppThemePreset.MOCHY_AMBER to "Mochy Amber",
+                AppThemePreset.MOCHY_BLUSH to "Mochy Sakura",
+                AppThemePreset.MOCHY_PAPER to "Mochy Paper",
+                AppThemePreset.MELO to "Melo Monochrome",
                 AppThemePreset.ZYX_AURORA to "ZYX Aurora",
                 AppThemePreset.ZYX_METEOR to "ZYX Meteor",
                 AppThemePreset.ZYX_SMOKE to "ZYX Smoke",
                 AppThemePreset.ZYX_SAKURA to "ZYX Sakura",
                 AppThemePreset.ZYX_FOREST to "ZYX Forest",
                 AppThemePreset.ZYX_POP to "ZYX Neo-Pop",
-                AppThemePreset.MOCHY to "Mochy Graphite",
-                AppThemePreset.MOCHY_IPOD to "Mochy iPod",
-                AppThemePreset.MOCHY_AMBER to "Mochy Amber",
-                AppThemePreset.MOCHY_MIXIT to "Mochy MixIt",
-                AppThemePreset.MOCHY_OUTLINE to "Mochy Outline",
-                AppThemePreset.MOCHY_TERMINAL to "Mochy TTY0",
-                AppThemePreset.MOCHY_BLUSH to "Mochy Sakura",
-                AppThemePreset.MOCHY_PAPER to "Mochy Bone",
+                AppThemePreset.NOCTYRA to "Flacore",
                 AppThemePreset.BITCHORD to "BitChord",
                 AppThemePreset.DYNAMIC to "Dynamic",
             ),
             selected = themePreset,
             onSelect = { next ->
                 onThemePresetChange(next)
+                onActiveSkinModuleIdChange("")
+                onDynamicThemePrefChange(next == AppThemePreset.DYNAMIC)
                 onFollowThemeChange(true)
                 onMiniStyleChange(MiniPlayerDesignStyle.AUTO_THEME)
                 when {
@@ -139,12 +154,8 @@ fun CustomizationMenuContent(
                     next == AppThemePreset.ZYX_SMOKE -> onHomeBackgroundStyleChange(HomeBackgroundStyle.SMOKE_NEBULA)
                     next == AppThemePreset.ZYX_SAKURA -> onHomeBackgroundStyleChange(HomeBackgroundStyle.SAKURA)
                     next == AppThemePreset.ZYX_FOREST -> onHomeBackgroundStyleChange(HomeBackgroundStyle.AUTUMN_LEAVES)
-                    next == AppThemePreset.MELO ||
-                        next == AppThemePreset.MOCHY_OUTLINE ||
-                        next == AppThemePreset.MOCHY_TERMINAL ||
-                        next == AppThemePreset.MOCHY_IPOD ||
-                        next == AppThemePreset.MOCHY_PAPER ->
-                        onHomeBackgroundStyleChange(HomeBackgroundStyle.OFF)
+                    next == AppThemePreset.NOCTYRA -> onHomeBackgroundStyleChange(HomeBackgroundStyle.TONAL)
+                    else -> onHomeBackgroundStyleChange(HomeBackgroundStyle.OFF)
                 }
             },
         )
@@ -210,21 +221,23 @@ fun CustomizationMenuContent(
         Spacer(modifier = Modifier.height(12.dp))
 
         // 3. Distinct Mini Player Gallery + Contextual Per-Style Settings
-        val shownMiniSelection = if (followTheme) MiniPlayerDesignStyle.AUTO_THEME else miniStyle
         NoctyraQuickChipGroup(
-            title = "Mini Player Studio (Distinct + Liquid Glass)",
+            title = "Mini Player Studio (Distinct + Live Liquid Glass)",
             accent = vibrant,
             items = listOf(
-                MiniPlayerDesignStyle.AUTO_THEME to "Auto (Ikuti Tema)",
+                MiniPlayerDesignStyle.AUTO_THEME to "Auto (Follow Theme)",
                 MiniPlayerDesignStyle.LIQUID_GLASS to "✦ Liquid Glass",
-                MiniPlayerDesignStyle.MELO_BAR to "Melo Dot",
+                MiniPlayerDesignStyle.MOCHY_FLAGSHIP to "Mochy Flagship",
                 MiniPlayerDesignStyle.MOCHY_IPOD to "Mochy iPod",
-                MiniPlayerDesignStyle.MOCHY_AMBER to "Mochy Amber VU",
                 MiniPlayerDesignStyle.MOCHY_MIXIT to "Mochy MixIt DJ",
-                MiniPlayerDesignStyle.NOCTYRA_CAPSULE to "Mochy Pill",
+                MiniPlayerDesignStyle.MOCHY_BEDSIDE to "Mochy Bedside",
+                MiniPlayerDesignStyle.MOCHY_PAPER to "Mochy Paper",
+                MiniPlayerDesignStyle.MOCHY_AMBER to "Mochy Amber VU",
                 MiniPlayerDesignStyle.MOCHY_OUTLINE to "Mochy Outline",
                 MiniPlayerDesignStyle.MOCHY_BUBBLE to "Mochy Bubble",
                 MiniPlayerDesignStyle.MOCHY_TERMINAL to "Mochy TTY0",
+                MiniPlayerDesignStyle.MELO_BAR to "Melo Dot",
+                MiniPlayerDesignStyle.NOCTYRA_CAPSULE to "Flacore Pill",
                 MiniPlayerDesignStyle.VALEN_GLASS to "Valen Glass",
                 MiniPlayerDesignStyle.AETHER_LIQUID to "Aether Vinyl",
                 MiniPlayerDesignStyle.NZIK_DOCK to "N-Zik 4-Btn",
@@ -232,7 +245,7 @@ fun CustomizationMenuContent(
                 MiniPlayerDesignStyle.NOMATUNE_PALETTE to "NomaTune",
                 MiniPlayerDesignStyle.CLASSIC to "SimpMusic Bar",
             ),
-            selected = shownMiniSelection,
+            selected = miniStyle,
             onSelect = { picked ->
                 if (picked == MiniPlayerDesignStyle.AUTO_THEME) {
                     onFollowThemeChange(true)

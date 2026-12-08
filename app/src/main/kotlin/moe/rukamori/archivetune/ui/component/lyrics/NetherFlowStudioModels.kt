@@ -194,22 +194,22 @@ internal fun resolveNetherFlowFont(name: String): NetherFlowFontSpec = when (nam
         name = "Clean",
         family = NfJakartaCleanFamily,
         weight = FontWeight.ExtraBold,
-        accentFamily = NfInstrumentSerifItalicFamily,
-        accentWeight = FontWeight.Normal,
-        accentItalic = true,
-        accentScale = 1.14f,
+        accentFamily = NfJakartaCleanFamily,
+        accentWeight = FontWeight.ExtraBold,
+        accentItalic = false,
+        accentScale = 1.0f,
         uppercase = false,
         letterSpacingSp = -0.3f,
     )
     else -> NetherFlowFontSpec(
-        // Default: NetherFlow's flagship "Poster" (`Anton` + `Instrument Serif Italic`)
+        // NetherFlow's "Poster" (`Anton` + `Instrument Serif Italic`)
         name = "Poster",
         family = NfAntonFamily,
         weight = FontWeight.Normal,
         accentFamily = NfInstrumentSerifItalicFamily,
         accentWeight = FontWeight.Normal,
         accentItalic = true,
-        accentScale = 1.14f,
+        accentScale = 1.04f,
         uppercase = true,
         letterSpacingSp = 0.2f,
     )
@@ -223,18 +223,18 @@ private val NetherStopWords = setOf(
 
 /**
  * Deterministic NetherFlow `.w.em` editorial contrast picker:
- * Highlights ~1 content word per 3–4 words in the paired italic serif/script font (`accentFamily`)!
+ * Highlights at most 1 focal content word on longer lines when a dual-font Poster/Vogue pair is selected,
+ * and stays 100% uniform when `Clean` or `Dot` is active!
  */
 internal fun isNetherFlowEmphasizedWord(
     rawText: String,
     wordIndex: Int,
     totalWords: Int,
 ): Boolean {
-    if (totalWords < 2) return false
+    if (totalWords < 4) return false
     val cleaned = rawText.trim { !it.isLetterOrDigit() && it != '\'' }.lowercase(Locale.ROOT)
-    if (cleaned.length < 4 || cleaned in NetherStopWords) return false
-    if (totalWords in 2..3) return wordIndex == totalWords - 1
-    return (wordIndex + (cleaned.hashCode() and 1)) % 3 == 1
+    if (cleaned.length < 5 || cleaned in NetherStopWords) return false
+    return wordIndex == totalWords - 1 || (totalWords >= 7 && wordIndex == totalWords / 2)
 }
 
 internal fun resolveNetherFlowMood(name: String, autoAccent: Color): NetherFlowMoodPalette {

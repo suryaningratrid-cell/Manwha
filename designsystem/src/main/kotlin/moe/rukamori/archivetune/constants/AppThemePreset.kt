@@ -1,5 +1,5 @@
 /*
- * Noctyra Music (2026)
+ * Flacore Music (2026)
  * Complete Theme & Design System Presets ported natively from:
  * - Mochy-Music (https://github.com/realidkroo/Mochy-Music) — GPL-3.0
  * - ZYX (https://github.com/henrywizzrd/zyx) — MIT
@@ -12,11 +12,16 @@ package moe.rukamori.archivetune.constants
 enum class AppThemePreset {
     NOCTYRA,
     MOCHY,
+    MOCHY_APPLE_DARK,
+    MOCHY_IPOD,
+    MOCHY_IPOD_BLACK,
+    MOCHY_IPOD_U2,
+    MOCHY_IPOD_DARK,
+    MOCHY_MIXIT,
+    MOCHY_BEDSIDE,
     MOCHY_OUTLINE,
     MOCHY_TERMINAL,
     MOCHY_AMBER,
-    MOCHY_MIXIT,
-    MOCHY_IPOD,
     MOCHY_BLUSH,
     MOCHY_PAPER,
     MELO,
@@ -34,13 +39,29 @@ enum class AppThemePreset {
         get() =
             when (this) {
                 MOCHY,
+                MOCHY_APPLE_DARK,
+                MOCHY_IPOD,
+                MOCHY_IPOD_BLACK,
+                MOCHY_IPOD_U2,
+                MOCHY_IPOD_DARK,
+                MOCHY_MIXIT,
+                MOCHY_BEDSIDE,
                 MOCHY_OUTLINE,
                 MOCHY_TERMINAL,
                 MOCHY_AMBER,
-                MOCHY_MIXIT,
-                MOCHY_IPOD,
                 MOCHY_BLUSH,
                 MOCHY_PAPER,
+                -> true
+                else -> false
+            }
+
+    val isMochyIpodFamily: Boolean
+        get() =
+            when (this) {
+                MOCHY_IPOD,
+                MOCHY_IPOD_BLACK,
+                MOCHY_IPOD_U2,
+                MOCHY_IPOD_DARK,
                 -> true
                 else -> false
             }
@@ -76,19 +97,21 @@ enum class AppThemePreset {
     /**
      * Skins with a fixed dark/light visual identity in their upstream repos (`Mochy-Music` & `ZYX`)
      * return `true` (always dark) or `false` (always light) so clicking them in Settings or Player
-     * immediately renders their signature skin even if the user's phone is in daytime Light Mode!
-     * Adaptive themes (`NOCTYRA`, `MELO`, `ZYX_POP`, `BITCHORD`, `DYNAMIC`) return `null` to follow
-     * the user's DarkMode setting (`ON` / `OFF` / `AUTO`).
+     * immediately renders their signature skin regardless of the phone's system Dark Mode toggle!
      */
     val intrinsicDarkMode: Boolean?
         get() =
             when (this) {
                 MOCHY,
+                MOCHY_APPLE_DARK,
+                MOCHY_IPOD_BLACK,
+                MOCHY_IPOD_U2,
+                MOCHY_IPOD_DARK,
+                MOCHY_MIXIT,
+                MOCHY_BEDSIDE,
                 MOCHY_OUTLINE,
                 MOCHY_TERMINAL,
                 MOCHY_AMBER,
-                MOCHY_MIXIT,
-                MOCHY_IPOD,
                 MOCHY_BLUSH,
                 ZYX_AURORA,
                 ZYX_METEOR,
@@ -96,9 +119,11 @@ enum class AppThemePreset {
                 ZYX_FOREST,
                 -> true
 
-                ZYX_SAKURA -> false
-
+                MOCHY_IPOD,
                 MOCHY_PAPER,
+                ZYX_SAKURA,
+                -> false
+
                 NOCTYRA,
                 MELO,
                 ZYX_POP,

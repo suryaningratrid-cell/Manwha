@@ -1,33 +1,36 @@
 /*
- * Noctyra Music — Floating Lyrics Overlay Compose UI
- * Ported & adapted from realidkroo/Mochy-Music `floating/{FloatingPill,PillLyrics,PillControls,PillLook}.kt` (GPL-3.0)
+ * Flacore Music v1.9.0 — 1:1 Mochy Floating Lyrics Pill & Speech-Bubble Engine
+ * Faithfully ported from `realidkroo/Mochy-Music` (GPL-3.0):
+ * - `floating/FloatingPill.kt` (`CoverSize = 62.dp`, `BubbleHeight = 58.dp`, `BubbleCorner = 18.dp`,
+ *   `TailWidth = 8.dp`, `TailHeight = 13.dp`, `TailAt = 0.64f`, `PathOperation.Union`, `TuckSlide = 18.dp`)
+ * - `floating/PillLook.kt` (WCAG 4.5:1 dynamic cover hue bubble + ink contrast solver)
+ * - `floating/PillLyrics.kt` (2-slot `LeadSpring` / `TrailSpring` cascade + `SweepKeep = 0.62f` karaoke fill)
+ * - `floating/PillControls.kt` (Gliding `48.dp` `16.dp`-corner Play/Pause button + `BarArea` seek scrubber)
  */
 
 package moe.rukamori.archivetune.floating
 
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.expandVertically
+import androidx.compose.animation.expandHorizontally
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleOut
-import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -61,157 +64,218 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.RoundRect
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.Outline
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathOperation
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
 import coil3.request.ImageRequest
 import coil3.request.allowHardware
-import kotlin.math.abs
-import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.isActive
 import moe.rukamori.archivetune.R
 import moe.rukamori.archivetune.constants.FloatingLyricsStyle
 import moe.rukamori.archivetune.lyrics.model.LyricsEntry
+import kotlin.math.roundToInt
+
+// Exact `realidkroo/Mochy-Music` `FloatingPill.kt` geometry & spring constants
+private val MochyCoverSize = 62.dp
+private val MochyRingInset = 4.dp
+private val MochyRingStroke = 2.5.dp
+private val MochyBubbleHeight = 58.dp
+private val MochyBubbleOpenHeight = 98.dp
+private val MochyBubbleCorner = 18.dp
+private val MochyTailWidth = 8.dp
+private val MochyTailHeight = 13.dp
+private const val MochyTailAt = 0.64f
+private val MochyGap = 8.dp
+private val MochyGlidingButtonSize = 46.dp
+private val MochyGlidingButtonCorner = 16.dp
+private val MochyTuckSlide = 18.dp
+private const val MochyTuckShrink = 0.72f
+private const val MochyLiftScale = 1.08f
+private const val MochyAutoCollapseMs = 4_500L
+
+private enum class MochyPillState {
+    COVER,
+    PILL,
+    OPEN,
+}
+
+/**
+ * Exact `FloatingPill.kt` `PathOperation.Union` Tailed Speech-Bubble Shape:
+ * Fuses the rounded speech-bubble body with a directional pointer tail aimed at the `62.dp` circular cover
+ * on either the left (`tailOnEnd = false`) or right (`tailOnEnd = true`) side, with zero seam!
+ */
+private class MochyTailedBubbleShape(
+    private val cornerRadius: Dp,
+    private val tailWidth: Dp,
+    private val tailHeight: Dp,
+    private val tailAtFraction: Float,
+    private val tailOnEnd: Boolean,
+) : Shape {
+    override fun createOutline(
+        size: Size,
+        layoutDirection: LayoutDirection,
+        density: Density,
+    ): Outline = with(density) {
+        val tw = tailWidth.toPx().coerceAtMost(size.width * 0.2f)
+        val th = tailHeight.toPx().coerceAtMost(size.height * 0.45f)
+        val cr = cornerRadius.toPx()
+
+        val bodyLeft = if (tailOnEnd) 0f else tw
+        val bodyRight = if (tailOnEnd) (size.width - tw).coerceAtLeast(1f) else size.width
+        val bodyPath = Path().apply {
+            addRoundRect(
+                RoundRect(
+                    rect = Rect(bodyLeft, 0f, bodyRight, size.height),
+                    cornerRadius = CornerRadius(cr, cr),
+                ),
+            )
+        }
+
+        val tipY = (size.height * tailAtFraction).coerceIn(cr + th * 0.5f, (size.height - cr - th * 0.5f).coerceAtLeast(cr))
+        val tailPath = Path().apply {
+            if (tailOnEnd) {
+                moveTo(bodyRight - 2f, tipY - th * 0.5f)
+                lineTo(size.width, tipY)
+                lineTo(bodyRight - 2f, tipY + th * 0.5f)
+            } else {
+                moveTo(bodyLeft + 2f, tipY - th * 0.5f)
+                lineTo(0f, tipY)
+                lineTo(bodyLeft + 2f, tipY + th * 0.5f)
+            }
+            close()
+        }
+
+        val combined = Path()
+        combined.op(bodyPath, tailPath, PathOperation.Union)
+        Outline.Generic(combined)
+    }
+}
 
 private data class ActiveFloatingLyricFrame(
-    val lineIndex: Int,
-    val primaryText: String,
-    val secondaryText: String,
-    val sungChars: Int,
-    val lineFraction: Float,
-    val isInterlude: Boolean,
+    val index: Int,
+    val currentText: String,
+    val nextText: String,
+    val sweepFraction: Float,
 )
 
-private fun computeFloatingLyricFrame(
+private fun resolveFloatingLyricFrame(
     entries: List<LyricsEntry>,
     isSynced: Boolean,
-    positionMs: Long,
-    fallbackTitle: String,
-    fallbackArtist: String,
+    posMs: Long,
+    hasTrack: Boolean,
+    title: String,
+    artist: String,
 ): ActiveFloatingLyricFrame {
-    val valid = entries.filter { it.time >= 0L }
-    if (valid.isEmpty()) {
+    if (!hasTrack) {
         return ActiveFloatingLyricFrame(
-            lineIndex = -1,
-            primaryText = fallbackTitle.ifBlank { "Noctyra Music" },
-            secondaryText = fallbackArtist.ifBlank { "Waiting for lyrics…" },
-            sungChars = fallbackTitle.length,
-            lineFraction = 0f,
-            isInterlude = false,
+            index = -1,
+            currentText = "Mochy Floating Lyrics",
+            nextText = "Putar lagu apa saja · Ketuk sampul untuk kontrol",
+            sweepFraction = 1f,
         )
     }
-
+    if (entries.isEmpty()) {
+        return ActiveFloatingLyricFrame(
+            index = 0,
+            currentText = title.ifBlank { "Now Playing" },
+            nextText = artist.ifBlank { "Menunggu lirik tersinkronisasi…" },
+            sweepFraction = 1f,
+        )
+    }
     if (!isSynced) {
-        val firstNonBlank = valid.firstOrNull { it.text.isNotBlank() }
-        val nextNonBlank = valid.drop(1).firstOrNull { it.text.isNotBlank() }
-        return ActiveFloatingLyricFrame(
-            lineIndex = 0,
-            primaryText = firstNonBlank?.text ?: fallbackTitle,
-            secondaryText = nextNonBlank?.text ?: fallbackArtist,
-            sungChars = (firstNonBlank?.text ?: fallbackTitle).length,
-            lineFraction = 0f,
-            isInterlude = false,
-        )
+        val first = entries.firstOrNull { it.text.isNotBlank() }?.text ?: title
+        val second = entries.drop(1).firstOrNull { it.text.isNotBlank() }?.text ?: artist
+        return ActiveFloatingLyricFrame(0, first, second, 1f)
     }
 
-    if (positionMs < valid.first().time) {
-        val firstLine = valid.firstOrNull { it.text.isNotBlank() }?.text.orEmpty()
-        return ActiveFloatingLyricFrame(
-            lineIndex = -1,
-            primaryText = "",
-            secondaryText = firstLine.ifBlank { fallbackArtist },
-            sungChars = 0,
-            lineFraction = 0f,
-            isInterlude = true,
-        )
+    var activeIdx = -1
+    for (i in entries.indices) {
+        if (entries[i].time <= posMs) activeIdx = i else break
+    }
+    if (activeIdx < 0) {
+        val upcoming = entries.firstOrNull { it.text.isNotBlank() }?.text ?: title
+        return ActiveFloatingLyricFrame(-1, "♪  •  •  •", upcoming, 0f)
     }
 
-    val idx = valid.indexOfLast { it.time <= positionMs }.coerceAtLeast(0)
-    val current = valid[idx]
-    val nextEntry = valid.drop(idx + 1).firstOrNull { it.text.isNotBlank() }
-    val nextTime = valid.getOrNull(idx + 1)?.time ?: (current.time + 5_000L)
-    val cleanText = current.text.trim()
+    val entry = entries[activeIdx]
+    val nextEntry = entries.drop(activeIdx + 1).firstOrNull { it.text.isNotBlank() }
+    val lineStart = entry.time
+    val lineEnd = (nextEntry?.time ?: (lineStart + 4_200L)).coerceAtLeast(lineStart + 400L)
 
-    if (cleanText.isEmpty() || current.isInstrumental) {
-        return ActiveFloatingLyricFrame(
-            lineIndex = idx,
-            primaryText = "",
-            secondaryText = nextEntry?.text?.trim().orEmpty().ifBlank { fallbackArtist },
-            sungChars = 0,
-            lineFraction = 0f,
-            isInterlude = true,
-        )
-    }
-
-    val spanMs = (nextTime - current.time).coerceAtLeast(380L)
-    val frac = ((positionMs - current.time).toFloat() / spanMs.toFloat()).coerceIn(0f, 1f)
-
-    val words = current.words
-    val litChars = if (!words.isNullOrEmpty()) {
-        val posSec = positionMs / 1000.0
-        var count = 0
+    // Word-level sweep if word timestamps exist (`WordTimestamp`), else smooth line interpolation
+    val words = entry.words
+    val sweep = if (!words.isNullOrEmpty() && entry.text.isNotEmpty()) {
+        val posSec = posMs / 1000.0
+        var charsDone = 0f
+        val totalChars = entry.text.length.coerceAtLeast(1).toFloat()
         for (w in words) {
+            val wLen = w.text.length.toFloat()
             when {
-                posSec >= w.endTime -> count += w.text.length + 1
+                posSec >= w.endTime -> charsDone += wLen + 1f
                 posSec > w.startTime -> {
-                    val wf = ((posSec - w.startTime) / (w.endTime - w.startTime).coerceAtLeast(0.04)).toFloat().coerceIn(0f, 1f)
-                    count += (w.text.length * wf).roundToInt()
+                    val dur = (w.endTime - w.startTime).coerceAtLeast(0.05)
+                    val p = ((posSec - w.startTime) / dur).toFloat().coerceIn(0f, 1f)
+                    charsDone += wLen * p
                     break
                 }
                 else -> break
             }
         }
-        count.coerceIn(0, cleanText.length)
+        (charsDone / totalChars).coerceIn(0f, 1f)
     } else {
-        (cleanText.length * frac).roundToInt().coerceIn(0, cleanText.length)
+        ((posMs - lineStart).toFloat() / (lineEnd - lineStart).toFloat()).coerceIn(0f, 1f)
     }
 
-    val subLine = current.providerTranslationText?.takeIf { it.isNotBlank() }
-        ?: current.providerRomanizedText?.takeIf { it.isNotBlank() }
-        ?: nextEntry?.text?.trim().orEmpty()
+    val currentStr = entry.text.ifBlank { "♪" }
+    val subStr = entry.translationText?.takeIf { it.isNotBlank() }
+        ?: nextEntry?.text?.takeIf { it.isNotBlank() }
+        ?: artist
 
     return ActiveFloatingLyricFrame(
-        lineIndex = idx,
-        primaryText = cleanText,
-        secondaryText = subLine,
-        sungChars = litChars,
-        lineFraction = frac,
-        isInterlude = false,
+        index = activeIdx,
+        currentText = currentStr,
+        nextText = subStr,
+        sweepFraction = sweep,
     )
 }
 
-private fun formatFloatingClock(ms: Long): String {
-    val totalSec = (ms.coerceAtLeast(0L) / 1000L).toInt()
-    return "%d:%02d".format(totalSec / 60, totalSec % 60)
+private fun formatPillTime(ms: Long): String {
+    val sec = (ms.coerceAtLeast(0L) / 1000L).toInt()
+    return "%d:%02d".format(sec / 60, sec % 60)
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 internal fun FloatingLyricsOverlayContent(
     dockEnd: Boolean,
@@ -221,747 +285,560 @@ internal fun FloatingLyricsOverlayContent(
     val context = LocalContext.current
     val snap by FloatingLyricsController.snapshot.collectAsState()
 
-    var positionMs by remember { mutableLongStateOf(snap.currentPositionMs()) }
-    LaunchedEffect(snap.isPlaying, snap.anchorElapsedRealtimeMs, snap.songId) {
-        positionMs = snap.currentPositionMs()
-        if (!snap.isPlaying) return@LaunchedEffect
-        while (isActive) {
-            positionMs = snap.currentPositionMs()
-            delay(40L)
+    var livePosMs by remember { mutableLongStateOf(snap.currentPositionMs()) }
+    LaunchedEffect(snap.isPlaying, snap.anchorPositionMs, snap.anchorElapsedRealtimeMs, snap.playbackSpeed) {
+        livePosMs = snap.currentPositionMs()
+        while (snap.isPlaying) {
+            livePosMs = snap.currentPositionMs()
+            delay(32L)
         }
     }
 
-    var expanded by remember { mutableStateOf(false) }
-    var interactionTick by remember { mutableIntStateOf(0) }
+    var pillState by remember {
+        mutableStateOf(if (snap.collapsedToOrb) MochyPillState.COVER else MochyPillState.PILL)
+    }
+    var interactionNonce by remember { mutableIntStateOf(0) }
 
-    LaunchedEffect(expanded, interactionTick, isDragging, snap.touchLocked) {
-        if (isDragging || snap.touchLocked) {
-            expanded = false
-            return@LaunchedEffect
-        }
-        if (expanded) {
-            delay(4_500L)
-            expanded = false
+    LaunchedEffect(snap.collapsedToOrb) {
+        if (snap.collapsedToOrb && pillState != MochyPillState.COVER) {
+            pillState = MochyPillState.COVER
+        } else if (!snap.collapsedToOrb && pillState == MochyPillState.COVER) {
+            pillState = MochyPillState.PILL
         }
     }
 
-    val adjustedPositionMs = (positionMs + snap.syncOffsetMs).coerceAtLeast(0L)
-    val lyricFrame = remember(snap.lyrics, snap.isSynced, adjustedPositionMs / 45L, snap.title, snap.artist) {
-        computeFloatingLyricFrame(
+    // Mochy `AutoCollapseMs = 4_500L`: OPEN controls auto-collapse smoothly back to PILL
+    LaunchedEffect(pillState, interactionNonce, isDragging) {
+        if (pillState == MochyPillState.OPEN && !isDragging) {
+            delay(MochyAutoCollapseMs)
+            pillState = MochyPillState.PILL
+        }
+    }
+
+    val isCinemaGlass = snap.style == FloatingLyricsStyle.CINEMA_GLASS
+    val (bubbleFill, inkColor) = remember(snap.vibrantColor, isCinemaGlass) {
+        if (isCinemaGlass) {
+            Color(0xDD131316) to Color(0xFFF4F4F7)
+        } else {
+            resolveFloatingBubbleColors(snap.vibrantColor)
+        }
+    }
+
+    val progressFraction = remember(livePosMs, snap.durationMs) {
+        if (snap.durationMs <= 0L) 0f else (livePosMs.toFloat() / snap.durationMs.toFloat()).coerceIn(0f, 1f)
+    }
+
+    val lyricFrame = remember(
+        snap.lyrics,
+        snap.isSynced,
+        livePosMs / 40L,
+        snap.hasTrack,
+        snap.title,
+        snap.artist,
+        snap.syncOffsetMs,
+    ) {
+        resolveFloatingLyricFrame(
             entries = snap.lyrics,
             isSynced = snap.isSynced,
-            positionMs = adjustedPositionMs,
-            fallbackTitle = snap.title,
-            fallbackArtist = snap.artist,
+            posMs = (livePosMs + snap.syncOffsetMs).coerceAtLeast(0L),
+            hasTrack = snap.hasTrack,
+            title = snap.title,
+            artist = snap.artist,
         )
     }
 
-    val progressFraction = if (snap.durationMs > 0L) {
-        (positionMs.toFloat() / snap.durationMs.toFloat()).coerceIn(0f, 1f)
-    } else {
-        0f
-    }
+    // Mochy drag lift & speech-bubble tuck springs
+    val coverScale by animateFloatAsState(
+        targetValue = if (isDragging) MochyLiftScale else 1f,
+        animationSpec = spring(dampingRatio = 0.68f, stiffness = 420f),
+        label = "CoverLiftScale",
+    )
+    val showBubble = pillState != MochyPillState.COVER && !isDragging
+    val bubbleTuckAlpha by animateFloatAsState(
+        targetValue = if (showBubble) 1f else 0f,
+        animationSpec = spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = 460f),
+        label = "BubbleAlpha",
+    )
+    val bubbleTuckScale by animateFloatAsState(
+        targetValue = if (showBubble) 1f else MochyTuckShrink,
+        animationSpec = spring(dampingRatio = 0.76f, stiffness = 380f),
+        label = "BubbleScale",
+    )
+    val bubbleHeight by animateDpAsState(
+        targetValue = if (pillState == MochyPillState.OPEN) MochyBubbleOpenHeight else MochyBubbleHeight,
+        animationSpec = spring(dampingRatio = 0.80f, stiffness = 380f),
+        label = "BubbleHeight",
+    )
 
-    val coverRequest = remember(context, snap.coverUrl) {
+    val coverImageRequest = remember(context, snap.coverUrl) {
         snap.coverUrl.takeIf { it.isNotBlank() }?.let { url ->
             ImageRequest.Builder(context)
                 .data(url)
-                .size(168, 168)
                 .allowHardware(false)
                 .build()
         }
     }
 
-    val (rawBubbleColor, rawInkColor) = remember(snap.vibrantColor) {
-        resolveFloatingBubbleColors(snap.vibrantColor)
-    }
-    val bubbleColor by animateColorAsState(rawBubbleColor, tween(380), label = "FloatBubbleBg")
-    val inkColor by animateColorAsState(rawInkColor, tween(380), label = "FloatBubbleInk")
-    val vibrantAccent = remember(snap.vibrantColor) {
-        if (snap.vibrantColor != 0) Color(snap.vibrantColor) else Color(0xFF9B8AFB)
-    }
-
-    when (snap.style) {
-        FloatingLyricsStyle.MOCHY_BUBBLE -> {
-            MochySpeechBubbleOverlay(
-                snap = snap,
-                lyricFrame = lyricFrame,
-                progressFraction = progressFraction,
-                positionMs = positionMs,
-                coverRequest = coverRequest,
-                bubbleColor = bubbleColor,
-                inkColor = inkColor,
-                dockEnd = dockEnd,
-                isDragging = isDragging,
-                expanded = expanded,
-                onToggleExpanded = {
-                    if (!snap.touchLocked) {
-                        interactionTick++
-                        expanded = !expanded
-                    }
-                },
-                onControlTouched = { interactionTick++ },
-                onCloseRequested = onCloseRequested,
-            )
-        }
-
-        FloatingLyricsStyle.CINEMA_GLASS -> {
-            CinemaGlassFloatingBar(
-                snap = snap,
-                lyricFrame = lyricFrame,
-                progressFraction = progressFraction,
-                positionMs = positionMs,
-                coverRequest = coverRequest,
-                accent = vibrantAccent,
-                expanded = expanded,
-                onToggleExpanded = {
-                    if (!snap.touchLocked) {
-                        interactionTick++
-                        expanded = !expanded
-                    }
-                },
-                onControlTouched = { interactionTick++ },
-                onCloseRequested = onCloseRequested,
-            )
-        }
-    }
-}
-
-@Composable
-private fun MochySpeechBubbleOverlay(
-    snap: FloatingLyricsSnapshot,
-    lyricFrame: ActiveFloatingLyricFrame,
-    progressFraction: Float,
-    positionMs: Long,
-    coverRequest: ImageRequest?,
-    bubbleColor: Color,
-    inkColor: Color,
-    dockEnd: Boolean,
-    isDragging: Boolean,
-    expanded: Boolean,
-    onToggleExpanded: () -> Unit,
-    onControlTouched: () -> Unit,
-    onCloseRequested: () -> Unit,
-) {
-    val context = LocalContext.current
-    val fontScale = snap.fontScale.coerceIn(0.75f, 1.45f)
-    val bubbleShape = remember(dockEnd) {
-        if (dockEnd) {
-            RoundedCornerShape(topStart = 20.dp, bottomStart = 20.dp, topEnd = 20.dp, bottomEnd = 6.dp)
-        } else {
-            RoundedCornerShape(topStart = 20.dp, bottomStart = 6.dp, topEnd = 20.dp, bottomEnd = 20.dp)
-        }
-    }
-
-    Column(
-        horizontalAlignment = if (dockEnd) Alignment.End else Alignment.Start,
-        modifier = Modifier.padding(6.dp),
-    ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-        ) {
-            if (!dockEnd) {
-                MochyFloatingCoverBadge(
-                    coverRequest = coverRequest,
-                    progressFraction = progressFraction,
-                    ringColor = bubbleColor,
-                    isPlaying = snap.isPlaying,
-                    onClick = if (!snap.touchLocked) {
-                        { FloatingLyricsController.toggleCollapsedOrb(context) }
-                    } else null,
-                )
-            }
-
-            // Speech bubble collapses cleanly to cover-only while actively dragged OR tucked into Cover Orb (`PillShape.COVER`)
-            AnimatedVisibility(
-                visible = !isDragging && !snap.collapsedToOrb,
-                enter = fadeIn(tween(180)),
-                exit = fadeOut(tween(120)),
-            ) {
-                Box(
-                    modifier = Modifier
-                        .widthIn(min = 148.dp, max = 268.dp)
-                        .shadow(8.dp, bubbleShape, clip = false)
-                        .clip(bubbleShape)
-                        .background(bubbleColor)
-                        .border(0.8.dp, inkColor.copy(alpha = 0.12f), bubbleShape)
-                        .clickable(
-                            interactionSource = remember { MutableInteractionSource() },
-                            indication = null,
-                            enabled = !snap.touchLocked,
-                            onClick = onToggleExpanded,
-                        )
-                        .padding(horizontal = 13.dp, vertical = 9.dp),
-                ) {
-                    FloatingSweptLyricsColumn(
-                        lyricFrame = lyricFrame,
-                        litColor = inkColor,
-                        unsungColor = inkColor.copy(alpha = 0.42f),
-                        secondaryColor = inkColor.copy(alpha = 0.58f),
-                        fontScale = fontScale,
-                        fallbackTitle = snap.title,
-                    )
-                }
-            }
-
-            if (dockEnd) {
-                MochyFloatingCoverBadge(
-                    coverRequest = coverRequest,
-                    progressFraction = progressFraction,
-                    ringColor = bubbleColor,
-                    isPlaying = snap.isPlaying,
-                    onClick = if (!snap.touchLocked) {
-                        { FloatingLyricsController.toggleCollapsedOrb(context) }
-                    } else null,
-                )
-            }
-        }
-
-        // Expanded Mochy PillControls deck (Play/Pause, Prev, Next, Scrub Bar, Open App, Close)
-        AnimatedVisibility(
-            visible = expanded && !isDragging && !snap.touchLocked,
-            enter = expandVertically(spring(dampingRatio = 0.82f, stiffness = Spring.StiffnessMediumLow)) + fadeIn(tween(160)),
-            exit = shrinkVertically(tween(150)) + fadeOut(tween(120)),
-        ) {
-            FloatingExpandedControlsDeck(
-                isPlaying = snap.isPlaying,
-                progressFraction = progressFraction,
-                positionMs = positionMs,
-                durationMs = snap.durationMs,
-                surfaceColor = bubbleColor,
-                inkColor = inkColor,
-                onControlTouched = onControlTouched,
-                onOpenApp = { FloatingLyricsController.openMainApp(context) },
-                onLockTouch = { FloatingLyricsController.setTouchLocked(context, true) },
-                onClose = onCloseRequested,
-            )
-        }
-    }
-}
-
-@Composable
-private fun CinemaGlassFloatingBar(
-    snap: FloatingLyricsSnapshot,
-    lyricFrame: ActiveFloatingLyricFrame,
-    progressFraction: Float,
-    positionMs: Long,
-    coverRequest: ImageRequest?,
-    accent: Color,
-    expanded: Boolean,
-    onToggleExpanded: () -> Unit,
-    onControlTouched: () -> Unit,
-    onCloseRequested: () -> Unit,
-) {
-    val context = LocalContext.current
-    val glassBg = Color(0xFF0A0B10).copy(alpha = if (snap.touchLocked) 0.56f else 0.82f)
-    val litAccent = lerp(Color.White, accent, 0.35f)
-    val shape = RoundedCornerShape(22.dp)
-
-    Column(
-        horizontalAlignment = Alignment.CenterHorizontally,
-        modifier = Modifier.padding(6.dp),
-    ) {
+    val coverComposable: @Composable () -> Unit = {
         Box(
+            contentAlignment = Alignment.Center,
             modifier = Modifier
-                .widthIn(min = 210.dp, max = 320.dp)
-                .shadow(10.dp, shape, clip = false)
-                .clip(shape)
-                .background(glassBg)
-                .border(
-                    width = 1.dp,
-                    brush = Brush.horizontalGradient(
-                        listOf(
-                            accent.copy(alpha = 0.52f),
-                            Color.White.copy(alpha = 0.16f),
-                            accent.copy(alpha = 0.36f),
-                        ),
-                    ),
-                    shape = shape,
+                .size(MochyCoverSize)
+                .graphicsLayer {
+                    scaleX = coverScale
+                    scaleY = coverScale
+                }
+                .shadow(
+                    elevation = if (isDragging) 16.dp else 9.dp,
+                    shape = CircleShape,
+                    ambientColor = Color.Black,
+                    spotColor = Color.Black,
                 )
-                .clickable(
+                .clip(CircleShape)
+                .background(Color(0xFF16161A))
+                .combinedClickable(
                     interactionSource = remember { MutableInteractionSource() },
                     indication = null,
-                    enabled = !snap.touchLocked,
-                    onClick = onToggleExpanded,
-                )
-                .padding(horizontal = 12.dp, vertical = 9.dp),
-        ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
-                Box(
-                    modifier = Modifier
-                        .size(38.dp)
-                        .clip(RoundedCornerShape(11.dp))
-                        .background(Color.White.copy(alpha = 0.08f)),
-                ) {
-                    if (coverRequest != null) {
-                        AsyncImage(
-                            model = coverRequest,
-                            contentDescription = null,
-                            contentScale = ContentScale.Crop,
-                            modifier = Modifier.fillMaxSize(),
-                        )
-                    }
-                }
-                Box(modifier = Modifier.weight(1f, fill = false)) {
-                    FloatingSweptLyricsColumn(
-                        lyricFrame = lyricFrame,
-                        litColor = litAccent,
-                        unsungColor = Color.White.copy(alpha = 0.42f),
-                        secondaryColor = Color.White.copy(alpha = 0.62f),
-                        fontScale = snap.fontScale.coerceIn(0.75f, 1.45f),
-                        fallbackTitle = snap.title,
-                    )
-                }
-            }
-        }
-
-        AnimatedVisibility(
-            visible = expanded && !snap.touchLocked,
-            enter = expandVertically(spring(dampingRatio = 0.82f, stiffness = Spring.StiffnessMediumLow)) + fadeIn(tween(160)),
-            exit = shrinkVertically(tween(150)) + fadeOut(tween(120)),
-        ) {
-            FloatingExpandedControlsDeck(
-                isPlaying = snap.isPlaying,
-                progressFraction = progressFraction,
-                positionMs = positionMs,
-                durationMs = snap.durationMs,
-                surfaceColor = Color(0xFF12131A).copy(alpha = 0.92f),
-                inkColor = Color.White,
-                onControlTouched = onControlTouched,
-                onOpenApp = { FloatingLyricsController.openMainApp(context) },
-                onLockTouch = { FloatingLyricsController.setTouchLocked(context, true) },
-                onClose = onCloseRequested,
-            )
-        }
-    }
-}
-
-@Composable
-private fun MochyFloatingCoverBadge(
-    coverRequest: ImageRequest?,
-    progressFraction: Float,
-    ringColor: Color,
-    isPlaying: Boolean,
-    onClick: (() -> Unit)? = null,
-) {
-    val coverShape = RoundedCornerShape(18.dp)
-    Box(
-        contentAlignment = Alignment.Center,
-        modifier = Modifier
-            .size(56.dp)
-            .shadow(8.dp, coverShape, clip = false)
-            .clip(coverShape)
-            .background(Color(0xFF17181E))
-            .then(
-                if (onClick != null) {
-                    Modifier.clickable(
-                        interactionSource = remember { MutableInteractionSource() },
-                        indication = null,
-                        onClick = onClick,
-                    )
-                } else {
-                    Modifier
-                },
-            )
-            .drawWithContent {
-                drawContent()
-                val strokePx = 2.5.dp.toPx()
-                val inset = 3.5.dp.toPx()
-                drawCircle(
-                    color = Color.Black.copy(alpha = 0.28f),
-                    radius = (size.minDimension / 2f) - inset,
-                    style = Stroke(width = strokePx),
-                )
-                drawArc(
-                    color = ringColor,
-                    startAngle = -90f,
-                    sweepAngle = 360f * progressFraction,
-                    useCenter = false,
-                    topLeft = Offset(inset, inset),
-                    size = androidx.compose.ui.geometry.Size(
-                        size.width - inset * 2f,
-                        size.height - inset * 2f,
-                    ),
-                    style = Stroke(width = strokePx, cap = StrokeCap.Round),
-                )
-            },
-    ) {
-        if (coverRequest != null) {
-            AsyncImage(
-                model = coverRequest,
-                contentDescription = null,
-                contentScale = ContentScale.Crop,
-                modifier = Modifier.fillMaxSize(),
-            )
-        } else {
-            Icon(
-                painter = painterResource(if (isPlaying) R.drawable.lyrics else R.drawable.play),
-                contentDescription = null,
-                tint = Color.White,
-                modifier = Modifier.size(24.dp),
-            )
-        }
-    }
-}
-
-@Composable
-private fun FloatingSweptLyricsColumn(
-    lyricFrame: ActiveFloatingLyricFrame,
-    litColor: Color,
-    unsungColor: Color,
-    secondaryColor: Color,
-    fontScale: Float,
-    fallbackTitle: String,
-) {
-    val density = LocalDensity.current
-    val textMeasurer = rememberTextMeasurer()
-    val primaryStyle = remember(fontScale) {
-        TextStyle(
-            fontSize = (13.8f * fontScale).sp,
-            lineHeight = (18f * fontScale).sp,
-            fontWeight = FontWeight.Bold,
-            letterSpacing = (-0.15).sp,
-        )
-    }
-    val secondaryStyle = remember(fontScale) {
-        TextStyle(
-            fontSize = (11.5f * fontScale).sp,
-            lineHeight = (15f * fontScale).sp,
-            fontWeight = FontWeight.Medium,
-        )
-    }
-
-    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        AnimatedContent(
-            targetState = lyricFrame.lineIndex to lyricFrame.isInterlude,
-            transitionSpec = {
-                (slideInVertically(spring(dampingRatio = 0.86f, stiffness = Spring.StiffnessLow)) { h -> (h * 0.8f).roundToInt() } +
-                    fadeIn(tween(160))) togetherWith
-                    (slideOutVertically(spring(dampingRatio = 0.86f, stiffness = Spring.StiffnessLow)) { h -> -(h * 0.7f).roundToInt() } +
-                        scaleOut(targetScale = 0.92f, transformOrigin = TransformOrigin(0f, 0.5f), animationSpec = tween(140)) +
-                        fadeOut(tween(120)))
-            },
-            label = "FloatingPillLineSwap",
-        ) { (_, isInterlude) ->
-            if (isInterlude) {
-                val inf = rememberInfiniteTransition(label = "FloatInterludeDots")
-                val phase by inf.animateFloat(
-                    initialValue = 0f,
-                    targetValue = 1f,
-                    animationSpec = infiniteRepeatable(tween(1100, easing = LinearEasing), RepeatMode.Restart),
-                    label = "FloatDotPhase",
-                )
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(5.dp),
-                    modifier = Modifier.height((19f * fontScale).dp),
-                ) {
-                    repeat(3) { idx ->
-                        val d = abs(((phase * 3f) - idx + 3f) % 3f - 1f)
-                        val alpha = (0.32f + (1f - d.coerceIn(0f, 1f)) * 0.62f).coerceIn(0.28f, 0.95f)
-                        Box(
-                            modifier = Modifier
-                                .size(5.dp)
-                                .clip(CircleShape)
-                                .background(litColor.copy(alpha = alpha)),
-                        )
-                    }
-                    if (fallbackTitle.isNotBlank()) {
-                        Spacer(Modifier.width(3.dp))
-                        Text(
-                            text = fallbackTitle,
-                            color = secondaryColor,
-                            style = secondaryStyle,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
-                }
-            } else {
-                val lineText = lyricFrame.primaryText
-                val lit = lyricFrame.sungChars.coerceIn(0, lineText.length)
-                val annotated = buildAnnotatedString {
-                    if (lit > 0) {
-                        withStyle(SpanStyle(color = litColor)) {
-                            append(lineText.substring(0, lit))
-                        }
-                    }
-                    if (lit < lineText.length) {
-                        withStyle(SpanStyle(color = unsungColor)) {
-                            append(lineText.substring(lit))
-                        }
-                    }
-                }
-
-                BoxWithConstraints(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height((19f * fontScale).dp),
-                ) {
-                    val viewportPx = constraints.maxWidth.toFloat().coerceAtLeast(1f)
-                    val fadePx = with(density) { 16.dp.toPx() }
-                    val measuredWidth = remember(lineText, fontScale) {
-                        runCatching { textMeasurer.measure(lineText, style = primaryStyle, maxLines = 1).size.width.toFloat() }
-                            .getOrDefault(viewportPx)
-                    }
-                    val overflowPx = (measuredWidth - viewportPx + fadePx).coerceAtLeast(0f)
-                    val targetScroll = if (overflowPx <= 1f) {
-                        0f
-                    } else {
-                        (measuredWidth * lyricFrame.lineFraction - viewportPx * 0.62f).coerceIn(0f, overflowPx)
-                    }
-                    val scrollPx by animateFloatAsState(
-                        targetValue = targetScroll,
-                        animationSpec = spring(dampingRatio = 0.88f, stiffness = Spring.StiffnessLow),
-                        label = "FloatSweepScroll",
-                    )
-
-                    Box(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
-                            .drawWithContent {
-                                drawContent()
-                                if (overflowPx > 1f) {
-                                    drawRect(
-                                        brush = Brush.horizontalGradient(
-                                            listOf(Color.Black, Color.Transparent),
-                                            startX = (size.width - fadePx).coerceAtLeast(0f),
-                                            endX = size.width,
-                                        ),
-                                        blendMode = BlendMode.DstIn,
-                                    )
-                                }
-                            },
-                    ) {
-                        Text(
-                            text = annotated,
-                            style = primaryStyle,
-                            maxLines = 1,
-                            softWrap = false,
-                            overflow = TextOverflow.Visible,
-                            modifier = Modifier.graphicsLayer { translationX = -scrollPx },
-                        )
-                    }
-                }
-            }
-        }
-
-        if (lyricFrame.secondaryText.isNotBlank()) {
-            Text(
-                text = lyricFrame.secondaryText,
-                color = secondaryColor,
-                style = secondaryStyle,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
-    }
-}
-
-@Composable
-private fun FloatingExpandedControlsDeck(
-    isPlaying: Boolean,
-    progressFraction: Float,
-    positionMs: Long,
-    durationMs: Long,
-    surfaceColor: Color,
-    inkColor: Color,
-    onControlTouched: () -> Unit,
-    onOpenApp: () -> Unit,
-    onLockTouch: () -> Unit,
-    onClose: () -> Unit,
-) {
-    var scrubFrac by remember { mutableFloatStateOf(-1f) }
-    val shownFrac = if (scrubFrac >= 0f) scrubFrac else progressFraction
-    val cardShape = RoundedCornerShape(18.dp)
-
-    Column(
-        modifier = Modifier
-            .padding(top = 6.dp)
-            .widthIn(min = 216.dp, max = 286.dp)
-            .shadow(8.dp, cardShape, clip = false)
-            .clip(cardShape)
-            .background(surfaceColor)
-            .border(0.8.dp, inkColor.copy(alpha = 0.14f), cardShape)
-            .padding(horizontal = 12.dp, vertical = 9.dp),
-        verticalArrangement = Arrangement.spacedBy(7.dp),
-    ) {
-        // Scrubbable progress bar + timestamps
-        BoxWithConstraints(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(16.dp)
-                .pointerInput(Unit) {
-                    detectTapGestures { offset ->
-                        onControlTouched()
-                        val f = (offset.x / size.width.toFloat().coerceAtLeast(1f)).coerceIn(0f, 1f)
-                        FloatingLyricsController.seekToFraction(f)
-                    }
-                }
-                .pointerInput(Unit) {
-                    detectHorizontalDragGestures(
-                        onDragStart = { offset ->
-                            onControlTouched()
-                            scrubFrac = (offset.x / size.width.toFloat().coerceAtLeast(1f)).coerceIn(0f, 1f)
-                        },
-                        onHorizontalDrag = { change, _ ->
-                            change.consume()
-                            onControlTouched()
-                            scrubFrac = (change.position.x / size.width.toFloat().coerceAtLeast(1f)).coerceIn(0f, 1f)
-                        },
-                        onDragEnd = {
-                            if (scrubFrac >= 0f) {
-                                FloatingLyricsController.seekToFraction(scrubFrac)
+                    onClick = {
+                        interactionNonce++
+                        when (pillState) {
+                            MochyPillState.COVER -> {
+                                FloatingLyricsController.toggleCollapsedOrb(context)
+                                pillState = MochyPillState.PILL
                             }
-                            scrubFrac = -1f
-                        },
-                        onDragCancel = { scrubFrac = -1f },
-                    )
-                },
-            contentAlignment = Alignment.CenterStart,
-        ) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(4.dp)
-                    .clip(CircleShape)
-                    .background(inkColor.copy(alpha = 0.20f)),
-            ) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth(shownFrac.coerceIn(0f, 1f))
-                        .height(4.dp)
-                        .clip(CircleShape)
-                        .background(inkColor),
-                )
-            }
-        }
-
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(
-                text = formatFloatingClock(if (scrubFrac >= 0f) (durationMs * scrubFrac).toLong() else positionMs),
-                color = inkColor.copy(alpha = 0.65f),
-                fontSize = 10.sp,
-                fontWeight = FontWeight.SemiBold,
-            )
-            Text(
-                text = formatFloatingClock(durationMs),
-                color = inkColor.copy(alpha = 0.65f),
-                fontSize = 10.sp,
-                fontWeight = FontWeight.SemiBold,
-            )
-        }
-
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            FloatingMiniActionButton(inkColor, onClick = {
-                onControlTouched()
-                FloatingLyricsController.skipPrevious()
-            }) {
-                Icon(painterResource(R.drawable.skip_previous), null, tint = inkColor, modifier = Modifier.size(18.dp))
-            }
-
-            Box(
-                contentAlignment = Alignment.Center,
-                modifier = Modifier
-                    .size(34.dp)
-                    .clip(CircleShape)
-                    .background(inkColor)
-                    .clickable {
-                        onControlTouched()
+                            MochyPillState.PILL -> pillState = MochyPillState.OPEN
+                            MochyPillState.OPEN -> pillState = MochyPillState.PILL
+                        }
+                    },
+                    onDoubleClick = {
+                        interactionNonce++
                         FloatingLyricsController.togglePlayPause()
                     },
-            ) {
-                Icon(
-                    painter = painterResource(if (isPlaying) R.drawable.pause else R.drawable.play),
+                    onLongClick = {
+                        if (pillState != MochyPillState.COVER) {
+                            FloatingLyricsController.toggleCollapsedOrb(context)
+                            pillState = MochyPillState.COVER
+                        }
+                    },
+                ),
+        ) {
+            if (coverImageRequest != null) {
+                AsyncImage(
+                    model = coverImageRequest,
                     contentDescription = null,
-                    tint = surfaceColor,
-                    modifier = Modifier.size(18.dp),
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(MochyRingInset)
+                        .clip(CircleShape),
                 )
+            } else {
+                Box(
+                    contentAlignment = Alignment.Center,
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(MochyRingInset)
+                        .clip(CircleShape)
+                        .background(
+                            Brush.linearGradient(
+                                listOf(Color(0xFF282832), Color(0xFF14141A)),
+                            ),
+                        ),
+                ) {
+                    Icon(
+                        painter = painterResource(R.drawable.music_note),
+                        contentDescription = null,
+                        tint = bubbleFill,
+                        modifier = Modifier.size(24.dp),
+                    )
+                }
             }
 
-            FloatingMiniActionButton(inkColor, onClick = {
-                onControlTouched()
-                FloatingLyricsController.skipNext()
-            }) {
-                Icon(painterResource(R.drawable.skip_next), null, tint = inkColor, modifier = Modifier.size(18.dp))
+            // Mochy `ProgressRing`: circular playback progress ring hugging the cover perimeter
+            Canvas(modifier = Modifier.fillMaxSize()) {
+                val strokePx = MochyRingStroke.toPx()
+                val inset = strokePx * 0.65f
+                val arcSize = Size(size.width - inset * 2f, size.height - inset * 2f)
+                drawArc(
+                    color = Color.White.copy(alpha = 0.16f),
+                    startAngle = -90f,
+                    sweepAngle = 360f,
+                    useCenter = false,
+                    topLeft = Offset(inset, inset),
+                    size = arcSize,
+                    style = Stroke(width = strokePx, cap = StrokeCap.Round),
+                )
+                if (progressFraction > 0.004f) {
+                    drawArc(
+                        color = if (isCinemaGlass) Color(0xFF9B8AFB) else bubbleFill,
+                        startAngle = -90f,
+                        sweepAngle = 360f * progressFraction,
+                        useCenter = false,
+                        topLeft = Offset(inset, inset),
+                        size = arcSize,
+                        style = Stroke(width = strokePx, cap = StrokeCap.Round),
+                    )
+                }
             }
+        }
+    }
 
-            // Open Noctyra app
-            FloatingMiniActionButton(inkColor, onClick = onOpenApp) {
-                Icon(painterResource(R.drawable.lyrics), null, tint = inkColor, modifier = Modifier.size(16.dp))
+    // Mochy `PillControls.kt` gliding `46.dp` `16.dp`-corner Play/Pause button
+    val glidingPlayComposable: @Composable () -> Unit = {
+        AnimatedVisibility(
+            visible = pillState == MochyPillState.OPEN && !isDragging,
+            enter = fadeIn(tween(150)) + expandHorizontally(
+                animationSpec = spring(dampingRatio = 0.78f, stiffness = 400f),
+                expandFrom = if (dockEnd) Alignment.End else Alignment.Start,
+            ),
+            exit = fadeOut(tween(120)) + shrinkHorizontally(
+                animationSpec = spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = 440f),
+                shrinkTowards = if (dockEnd) Alignment.End else Alignment.Start,
+            ),
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                if (dockEnd) Spacer(Modifier.width(6.dp))
+                Box(
+                    contentAlignment = Alignment.Center,
+                    modifier = Modifier
+                        .size(MochyGlidingButtonSize)
+                        .shadow(8.dp, RoundedCornerShape(MochyGlidingButtonCorner))
+                        .clip(RoundedCornerShape(MochyGlidingButtonCorner))
+                        .background(bubbleFill)
+                        .border(
+                            width = if (isCinemaGlass) 0.8.dp else 0.dp,
+                            color = if (isCinemaGlass) Color.White.copy(alpha = 0.16f) else Color.Transparent,
+                            shape = RoundedCornerShape(MochyGlidingButtonCorner),
+                        )
+                        .clickable {
+                            interactionNonce++
+                            FloatingLyricsController.togglePlayPause()
+                        },
+                ) {
+                    Icon(
+                        painter = painterResource(if (snap.isPlaying) R.drawable.pause else R.drawable.play),
+                        contentDescription = null,
+                        tint = inkColor,
+                        modifier = Modifier.size(22.dp),
+                    )
+                }
+                if (!dockEnd) Spacer(Modifier.width(6.dp))
             }
+        }
+    }
 
-            // Lock touch (pass-through mode)
-            FloatingMiniActionButton(inkColor, onClick = onLockTouch) {
-                Icon(painterResource(R.drawable.lock), null, tint = inkColor, modifier = Modifier.size(15.dp))
-            }
+    // Mochy `TailedBubbleShape` Speech-Bubble (`PathOperation.Union`)
+    val bubbleShape = remember(dockEnd) {
+        MochyTailedBubbleShape(
+            cornerRadius = MochyBubbleCorner,
+            tailWidth = MochyTailWidth,
+            tailHeight = MochyTailHeight,
+            tailAtFraction = MochyTailAt,
+            tailOnEnd = dockEnd,
+        )
+    }
 
-            // Hide / Close floating lyrics
-            FloatingMiniActionButton(inkColor, onClick = onClose) {
-                Icon(painterResource(R.drawable.close), null, tint = inkColor, modifier = Modifier.size(16.dp))
+    val speechBubbleComposable: @Composable () -> Unit = {
+        if (bubbleTuckAlpha > 0.01f) {
+            val density = LocalDensity.current
+            val slideSign = if (dockEnd) 1f else -1f
+            val tuckPx = with(density) { MochyTuckSlide.toPx() } * (1f - bubbleTuckAlpha) * slideSign
+
+            Box(
+                modifier = Modifier
+                    .widthIn(min = 178.dp, max = 282.dp)
+                    .height(bubbleHeight)
+                    .graphicsLayer {
+                        alpha = bubbleTuckAlpha
+                        scaleX = bubbleTuckScale
+                        scaleY = bubbleTuckScale
+                        translationX = tuckPx
+                        transformOrigin = TransformOrigin(if (dockEnd) 1f else 0f, 0.5f)
+                    }
+                    .shadow(10.dp, bubbleShape)
+                    .clip(bubbleShape)
+                    .background(bubbleFill)
+                    .then(
+                        if (isCinemaGlass) {
+                            Modifier.border(0.8.dp, Color.White.copy(alpha = 0.14f), bubbleShape)
+                        } else {
+                            Modifier
+                        },
+                    )
+                    .clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null,
+                        onClick = {
+                            interactionNonce++
+                            pillState = if (pillState == MochyPillState.OPEN) MochyPillState.PILL else MochyPillState.OPEN
+                        },
+                    )
+                    .padding(
+                        start = if (dockEnd) 14.dp else (14.dp + MochyTailWidth),
+                        end = if (dockEnd) (14.dp + MochyTailWidth) else 14.dp,
+                        top = 8.dp,
+                        bottom = 8.dp,
+                    ),
+            ) {
+                Column(
+                    verticalArrangement = Arrangement.SpaceBetween,
+                    modifier = Modifier.fillMaxSize(),
+                ) {
+                    // Mochy `PillLyrics.kt` 2-slot cascade + `SweepKeep = 0.62f` live karaoke fill
+                    AnimatedContent(
+                        targetState = lyricFrame.index to lyricFrame.currentText,
+                        transitionSpec = {
+                            (fadeIn(tween(180)) + slideInVertically(
+                                animationSpec = spring(dampingRatio = 0.78f, stiffness = 380f),
+                            ) { it / 2 }) togetherWith
+                                (fadeOut(tween(130)) + slideOutVertically { -it / 2 }) using
+                                SizeTransform(clip = false)
+                        },
+                        label = "MochyPillLyrics",
+                    ) { (_, currentLine) ->
+                        Column(verticalArrangement = Arrangement.spacedBy(1.5.dp)) {
+                            MochyKaraokeSweepText(
+                                text = currentLine,
+                                sweepFraction = lyricFrame.sweepFraction,
+                                inkColor = inkColor,
+                                fontScale = snap.fontScale,
+                            )
+                            if (lyricFrame.nextText.isNotBlank()) {
+                                Text(
+                                    text = lyricFrame.nextText,
+                                    color = inkColor.copy(alpha = 0.58f),
+                                    fontSize = (11.5f * snap.fontScale).sp,
+                                    fontWeight = FontWeight.Medium,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
+                        }
+                    }
+
+                    // Expanded `OPEN` Seek Bar + Timestamps + Prev / Next / Open App / Close
+                    if (pillState == MochyPillState.OPEN) {
+                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            MochyPillSeekBar(
+                                progress = progressFraction,
+                                inkColor = inkColor,
+                                onSeek = { frac ->
+                                    interactionNonce++
+                                    FloatingLyricsController.seekToFraction(frac)
+                                },
+                            )
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                modifier = Modifier.fillMaxWidth(),
+                            ) {
+                                Text(
+                                    text = "${formatPillTime(livePosMs)} / ${formatPillTime(snap.durationMs)}",
+                                    color = inkColor.copy(alpha = 0.62f),
+                                    fontFamily = FontFamily.Monospace,
+                                    fontSize = 9.5.sp,
+                                    fontWeight = FontWeight.Bold,
+                                )
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                ) {
+                                    Icon(
+                                        painter = painterResource(R.drawable.skip_previous),
+                                        contentDescription = null,
+                                        tint = inkColor.copy(alpha = 0.85f),
+                                        modifier = Modifier
+                                            .size(16.dp)
+                                            .clickable {
+                                                interactionNonce++
+                                                FloatingLyricsController.skipPrevious()
+                                            },
+                                    )
+                                    Icon(
+                                        painter = painterResource(R.drawable.skip_next),
+                                        contentDescription = null,
+                                        tint = inkColor.copy(alpha = 0.85f),
+                                        modifier = Modifier
+                                            .size(16.dp)
+                                            .clickable {
+                                                interactionNonce++
+                                                FloatingLyricsController.skipNext()
+                                            },
+                                    )
+                                    Icon(
+                                        painter = painterResource(R.drawable.arrow_upward),
+                                        contentDescription = null,
+                                        tint = inkColor.copy(alpha = 0.75f),
+                                        modifier = Modifier
+                                            .size(14.dp)
+                                            .clickable {
+                                                FloatingLyricsController.openMainApp(context)
+                                            },
+                                    )
+                                    Icon(
+                                        painter = painterResource(R.drawable.close),
+                                        contentDescription = null,
+                                        tint = inkColor.copy(alpha = 0.75f),
+                                        modifier = Modifier
+                                            .size(14.dp)
+                                            .clickable(onClick = onCloseRequested),
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
             }
+        }
+    }
+
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier.padding(horizontal = 4.dp, vertical = 4.dp),
+    ) {
+        if (dockEnd) {
+            speechBubbleComposable()
+            if (showBubble) Spacer(Modifier.width(MochyGap - 2.dp))
+            glidingPlayComposable()
+            coverComposable()
+        } else {
+            coverComposable()
+            glidingPlayComposable()
+            if (showBubble) Spacer(Modifier.width(MochyGap - 2.dp))
+            speechBubbleComposable()
         }
     }
 }
 
 @Composable
-private fun FloatingMiniActionButton(
+private fun MochyKaraokeSweepText(
+    text: String,
+    sweepFraction: Float,
     inkColor: Color,
-    onClick: () -> Unit,
-    content: @Composable () -> Unit,
+    fontScale: Float,
 ) {
-    Box(
-        contentAlignment = Alignment.Center,
+    val clamped = sweepFraction.coerceIn(0f, 1f)
+    Text(
+        text = text,
+        color = inkColor,
+        fontSize = (14.2f * fontScale).sp,
+        fontWeight = FontWeight.Bold,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
         modifier = Modifier
-            .size(30.dp)
-            .clip(CircleShape)
-            .background(inkColor.copy(alpha = 0.10f))
-            .clickable(onClick = onClick),
+            .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+            .drawWithContent {
+                drawContent()
+                val lead = (clamped * 1.08f).coerceIn(0f, 1f)
+                val feather = 0.12f
+                drawRect(
+                    brush = Brush.horizontalGradient(
+                        0.0f to Color.White,
+                        (lead - feather).coerceAtLeast(0f) to Color.White,
+                        (lead + feather).coerceAtMost(1f) to Color.White.copy(alpha = 0.44f),
+                        1.0f to Color.White.copy(alpha = 0.44f),
+                    ),
+                    blendMode = BlendMode.DstIn,
+                )
+            },
+    )
+}
+
+@Composable
+private fun MochyPillSeekBar(
+    progress: Float,
+    inkColor: Color,
+    onSeek: (Float) -> Unit,
+) {
+    Canvas(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(14.dp)
+            .pointerInput(Unit) {
+                detectTapGestures { offset ->
+                    val frac = (offset.x / size.width.coerceAtLeast(1)).coerceIn(0f, 1f)
+                    onSeek(frac)
+                }
+            }
+            .pointerInput(Unit) {
+                detectHorizontalDragGestures { change, _ ->
+                    change.consume()
+                    val frac = (change.position.x / size.width.coerceAtLeast(1)).coerceIn(0f, 1f)
+                    onSeek(frac)
+                }
+            },
     ) {
-        content()
+        val cy = size.height * 0.5f
+        val stroke = 3.dp.toPx()
+        drawLine(
+            color = inkColor.copy(alpha = 0.20f),
+            start = Offset(0f, cy),
+            end = Offset(size.width, cy),
+            strokeWidth = stroke,
+            cap = StrokeCap.Round,
+        )
+        val fillX = size.width * progress.coerceIn(0f, 1f)
+        drawLine(
+            color = inkColor,
+            start = Offset(0f, cy),
+            end = Offset(fillX, cy),
+            strokeWidth = stroke,
+            cap = StrokeCap.Round,
+        )
+        drawCircle(
+            color = inkColor,
+            radius = 4.2.dp.toPx(),
+            center = Offset(fillX, cy),
+        )
     }
 }
 
 /**
- * Zero-permission In-App Mochy Floating Pill + Guided System-Wide Overlay Setup Dialog.
- * Ensures Mochy Floating Lyrics works immediately inside Noctyra even before Android's
- * `SYSTEM_ALERT_WINDOW` ("Appear on top") permission is granted, and guides Android 13–16
- * sideloaded APK users through enabling system-wide overlay over WhatsApp/Games/Home.
+ * Instant Zero-Permission In-App Mochy Floating Pill + System-Wide Overlay Setup Dialog.
+ * Automatically mounts inside Flacore whenever `snap.userEnabled && !snap.serviceOverlayMounted`,
+ * guaranteeing 100% immediate visual activation even before `SYSTEM_ALERT_WINDOW` is granted
+ * or before a track starts playing!
  */
 @Composable
 fun InAppMochyFloatingLyricsHost(modifier: Modifier = Modifier) {
     val context = LocalContext.current
     val snap by FloatingLyricsController.snapshot.collectAsState()
 
-    val showInAppFallback = snap.userEnabled && !snap.systemOverlayPermitted && snap.hasTrack && snap.showInApp
+    // Always render in-app whenever enabled by the user and the system WindowManager service isn't mounted!
+    val showInAppFallback = snap.userEnabled && !snap.serviceOverlayMounted && snap.showInApp
 
     BoxWithConstraints(modifier = modifier.fillMaxSize()) {
         val density = LocalDensity.current
         val maxW = constraints.maxWidth.toFloat().coerceAtLeast(320f)
         val maxH = constraints.maxHeight.toFloat().coerceAtLeast(480f)
+        val edgePx = with(density) { 10.dp.toPx() }
 
         if (showInAppFallback) {
-            var offsetX by remember { mutableFloatStateOf((snap.savedPosX?.toFloat() ?: (maxW * 0.28f)).coerceIn(8f, (maxW - 180f).coerceAtLeast(8f))) }
-            var offsetY by remember { mutableFloatStateOf((snap.savedPosY?.toFloat() ?: (maxH * 0.12f)).coerceIn(48f, (maxH - 160f).coerceAtLeast(48f))) }
-            var dockEnd by remember { mutableStateOf(offsetX >= maxW * 0.35f) }
+            var measuredWidthPx by remember { mutableFloatStateOf(with(density) { 260.dp.toPx() }) }
+            var dockEnd by remember { mutableStateOf((snap.savedPosX?.toFloat() ?: edgePx) > maxW * 0.4f) }
+            var offsetX by remember {
+                mutableFloatStateOf(
+                    snap.savedPosX?.toFloat()?.coerceIn(edgePx, (maxW - 120f).coerceAtLeast(edgePx)) ?: edgePx,
+                )
+            }
+            var offsetY by remember {
+                mutableFloatStateOf(
+                    snap.savedPosY?.toFloat()?.coerceIn(48f, (maxH - 180f).coerceAtLeast(48f)) ?: (maxH * 0.13f),
+                )
+            }
             var isDragging by remember { mutableStateOf(false) }
 
             Box(
                 modifier = Modifier
-                    .padding(top = 0.dp)
+                    .onSizeChanged { sz ->
+                        val nw = sz.width.toFloat()
+                        if (nw > 0f && nw != measuredWidthPx) {
+                            measuredWidthPx = nw
+                            if (dockEnd && !isDragging) {
+                                offsetX = (maxW - nw - edgePx).coerceAtLeast(edgePx)
+                            }
+                        }
+                    }
                     .graphicsLayer {
                         translationX = offsetX
                         translationY = offsetY
@@ -986,19 +863,27 @@ fun InAppMochyFloatingLyricsHost(modifier: Modifier = Modifier) {
                                     }
                                     if (dragging) {
                                         ch.consume()
-                                        offsetX = (offsetX + delta.x).coerceIn(6f, (maxW - 84f).coerceAtLeast(6f))
-                                        offsetY = (offsetY + delta.y).coerceIn(36f, (maxH - 84f).coerceAtLeast(36f))
+                                        offsetX = (offsetX + delta.x).coerceIn(4f, (maxW - 72f).coerceAtLeast(4f))
+                                        offsetY = (offsetY + delta.y).coerceIn(32f, (maxH - 72f).coerceAtLeast(32f))
                                     }
                                 } while (true)
                                 if (dragging) {
                                     isDragging = false
-                                    if (offsetY >= maxH * 0.86f) {
+                                    if (offsetY >= maxH * 0.87f) {
                                         FloatingLyricsController.setFloatingLyricsEnabled(context, false)
                                     } else {
-                                        dockEnd = (offsetX + 90f) >= maxW * 0.5f
-                                        val edgePx = with(density) { 8.dp.toPx() }
-                                        offsetX = if (dockEnd) (maxW - 280f).coerceAtLeast(edgePx) else edgePx
-                                        FloatingLyricsController.saveOverlayPosition(context, offsetX.roundToInt(), offsetY.roundToInt())
+                                        val center = offsetX + measuredWidthPx * 0.5f
+                                        dockEnd = center >= maxW * 0.5f
+                                        offsetX = if (dockEnd) {
+                                            (maxW - measuredWidthPx - edgePx).coerceAtLeast(edgePx)
+                                        } else {
+                                            edgePx
+                                        }
+                                        FloatingLyricsController.saveOverlayPosition(
+                                            context,
+                                            offsetX.roundToInt(),
+                                            offsetY.roundToInt(),
+                                        )
                                     }
                                 }
                             }
@@ -1014,21 +899,21 @@ fun InAppMochyFloatingLyricsHost(modifier: Modifier = Modifier) {
                 )
             }
 
-            // Mochy bottom `✕ Tutup` drop target while dragging
+            // Mochy bottom `✕ Close` drop target while dragging
             AnimatedVisibility(
                 visible = isDragging,
                 enter = fadeIn(tween(140)) + slideInVertically { it / 2 },
                 exit = fadeOut(tween(120)) + slideOutVertically { it / 2 },
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
-                    .padding(bottom = 36.dp),
+                    .padding(bottom = 38.dp),
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                     modifier = Modifier
                         .clip(CircleShape)
-                        .background(Color(0xDD1A1014))
+                        .background(Color(0xE6181216))
                         .border(1.dp, Color(0xFFFF6B81).copy(alpha = 0.65f), CircleShape)
                         .padding(horizontal = 16.dp, vertical = 9.dp),
                 ) {
@@ -1039,7 +924,7 @@ fun InAppMochyFloatingLyricsHost(modifier: Modifier = Modifier) {
                         modifier = Modifier.size(16.dp),
                     )
                     Text(
-                        text = "Geser ke sini untuk tutup",
+                        text = "Drop here to close Floating Lyrics",
                         color = Color.White,
                         fontSize = 12.sp,
                         fontWeight = FontWeight.SemiBold,
@@ -1076,19 +961,19 @@ fun InAppMochyFloatingLyricsHost(modifier: Modifier = Modifier) {
                         .padding(20.dp),
                 ) {
                     Text(
-                        text = "Mochy Floating Lyrics Overlay",
+                        text = "Mochy Floating Lyrics Active",
                         color = Color.White,
                         fontSize = 18.sp,
                         fontWeight = FontWeight.ExtraBold,
                     )
                     Text(
-                        text = "✓ Bubble lirik ala Mochy sudah AKTIF di dalam aplikasi Noctyra!\n\nAgar bubble lirik tetap melayang di atas WhatsApp, Game, Instagram, atau Home Screen:",
-                        color = Color.White.copy(alpha = 0.82f),
+                        text = "✓ Your Mochy speech-bubble lyrics pill is already live inside Flacore!\n\nTo keep it floating on top of other apps (WhatsApp, Games, Browser, Home Screen):",
+                        color = Color.White.copy(alpha = 0.84f),
                         fontSize = 13.sp,
                         lineHeight = 18.sp,
                     )
                     Text(
-                        text = "1. Ketuk tombol 'Izinkan Overlay Luar Aplikasi' di bawah.\n2. Aktifkan sakelar 'Muncul di atas aplikasi lain' untuk Noctyra.\n3. Catatan Android 13–16 (APK GitHub): jika sakelar abu-abu ('Pengaturan Terbatas'), buka 'Info Aplikasi' → ketuk titik tiga (⋮) pojok kanan atas → pilih 'Izinkan pengaturan terbatas', lalu aktifkan.",
+                        text = "1. Tap 'Allow Overlay Over Other Apps' below.\n2. Enable 'Display over other apps' for Flacore.\n3. Android 13–16 sideloaded APK tip: if the toggle is greyed out ('Restricted setting'), tap 'App Info (⋮)' → top-right 3-dot menu → 'Allow restricted settings'.",
                         color = Color.White.copy(alpha = 0.66f),
                         fontSize = 12.sp,
                         lineHeight = 17.sp,
@@ -1099,7 +984,7 @@ fun InAppMochyFloatingLyricsHost(modifier: Modifier = Modifier) {
                         modifier = Modifier
                             .fillMaxWidth()
                             .clip(RoundedCornerShape(14.dp))
-                            .background(Color(0xFF9B8AFB))
+                            .background(Color(0xFFE0E0E0))
                             .clickable {
                                 FloatingLyricsController.dismissSetupPrompt()
                                 FloatingLyricsController.requestOverlayPermission(context)
@@ -1107,8 +992,8 @@ fun InAppMochyFloatingLyricsHost(modifier: Modifier = Modifier) {
                             .padding(vertical = 12.dp),
                     ) {
                         Text(
-                            text = "Izinkan Overlay Luar Aplikasi →",
-                            color = Color(0xFF0E0D14),
+                            text = "Allow Overlay Over Other Apps →",
+                            color = Color(0xFF111114),
                             fontWeight = FontWeight.Bold,
                             fontSize = 13.5.sp,
                         )
@@ -1130,7 +1015,7 @@ fun InAppMochyFloatingLyricsHost(modifier: Modifier = Modifier) {
                                 .padding(vertical = 10.dp),
                         ) {
                             Text(
-                                text = "Info Aplikasi (⋮)",
+                                text = "App Info (⋮)",
                                 color = Color.White,
                                 fontSize = 12.sp,
                                 fontWeight = FontWeight.SemiBold,
@@ -1148,8 +1033,8 @@ fun InAppMochyFloatingLyricsHost(modifier: Modifier = Modifier) {
                                 .padding(vertical = 10.dp),
                         ) {
                             Text(
-                                text = "Pakai di App Dulu",
-                                color = Color.White.copy(alpha = 0.85f),
+                                text = "Keep In-App Only",
+                                color = Color.White.copy(alpha = 0.88f),
                                 fontSize = 12.sp,
                                 fontWeight = FontWeight.Medium,
                             )

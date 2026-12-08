@@ -36,6 +36,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -46,6 +47,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
@@ -53,12 +55,20 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.datastore.preferences.core.edit
+import kotlinx.coroutines.launch
 import moe.rukamori.archivetune.R
+import moe.rukamori.archivetune.constants.ActiveSkinModuleIdKey
 import moe.rukamori.archivetune.constants.AppFontPreference
 import moe.rukamori.archivetune.constants.AppThemePreset
+import moe.rukamori.archivetune.constants.AppThemePresetKey
+import moe.rukamori.archivetune.constants.DynamicThemeKey
 import moe.rukamori.archivetune.constants.HomeBackgroundBrightnessKey
 import moe.rukamori.archivetune.constants.HomeBackgroundStyle
 import moe.rukamori.archivetune.constants.HomeBackgroundStyleKey
+import moe.rukamori.archivetune.constants.MiniPlayerDesignStyle
+import moe.rukamori.archivetune.constants.MiniPlayerDesignStyleKey
+import moe.rukamori.archivetune.constants.MiniPlayerFollowThemeKey
 import moe.rukamori.archivetune.constants.RandomHomeBackgroundOnStartupKey
 import moe.rukamori.archivetune.constants.SplashShapePreference
 import moe.rukamori.archivetune.home.effects.ZyxAmbientBackground
@@ -71,15 +81,16 @@ import moe.rukamori.archivetune.ui.theme.MeloDotMatrixFontFamily
 import moe.rukamori.archivetune.ui.theme.MochyTerminalFontFamily
 import moe.rukamori.archivetune.ui.theme.ZyxDisplayFontFamily
 import moe.rukamori.archivetune.ui.theme.descriptor
+import moe.rukamori.archivetune.utils.dataStore
 import moe.rukamori.archivetune.utils.rememberEnumPreference
 import moe.rukamori.archivetune.utils.rememberPreference
 import kotlin.math.roundToInt
 
 private enum class ThemeStudioFilter(val label: String) {
-    ALL("All 18"),
-    ZYX("ZYX"),
+    ALL("All 23"),
+    MOCHY("Mochy 13"),
+    ZYX("ZYX 6"),
     MELO("Melo"),
-    MOCHY("Mochy"),
     CORE("Core"),
 }
 
@@ -270,34 +281,33 @@ fun AppearanceThemeSection(
     onPickCustomFont: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val context = LocalContext.current
+    val coroutineScope = rememberCoroutineScope()
     val (homeBackgroundStyle, onHomeBackgroundStyleChange) =
-        rememberEnumPreference(HomeBackgroundStyleKey, defaultValue = HomeBackgroundStyle.AURORA)
+        rememberEnumPreference(HomeBackgroundStyleKey, defaultValue = HomeBackgroundStyle.TONAL)
     val (homeBackgroundBrightness, onHomeBackgroundBrightnessChange) =
         rememberPreference(HomeBackgroundBrightnessKey, defaultValue = 1f)
     val (randomHomeBgOnStartup, onRandomHomeBgOnStartupChange) =
         rememberPreference(RandomHomeBackgroundOnStartupKey, defaultValue = false)
-    val (_, onMiniPlayerDesignStyleChange) = rememberEnumPreference(
-        moe.rukamori.archivetune.constants.MiniPlayerDesignStyleKey,
-        defaultValue = moe.rukamori.archivetune.constants.MiniPlayerDesignStyle.AUTO_THEME,
-    )
-    val (_, onMiniFollowThemeChange) = rememberPreference(
-        moe.rukamori.archivetune.constants.MiniPlayerFollowThemeKey,
-        defaultValue = true,
-    )
 
     val handleSelectPreset: (AppThemePreset) -> Unit = { nextPreset ->
         onThemePresetChange(nextPreset)
-        onMiniFollowThemeChange(true)
-        onMiniPlayerDesignStyleChange(moe.rukamori.archivetune.constants.MiniPlayerDesignStyle.AUTO_THEME)
-        when {
-            defaultZyxMovingSceneFor(nextPreset) != null ->
-                onHomeBackgroundStyleChange(defaultZyxMovingSceneFor(nextPreset)!!)
-            nextPreset == AppThemePreset.MELO ||
-                nextPreset == AppThemePreset.MOCHY_OUTLINE ||
-                nextPreset == AppThemePreset.MOCHY_TERMINAL ||
-                nextPreset == AppThemePreset.MOCHY_IPOD ||
-                nextPreset == AppThemePreset.MOCHY_PAPER ->
-                onHomeBackgroundStyleChange(HomeBackgroundStyle.OFF)
+        coroutineScope.launch {
+            context.dataStore.edit { prefs ->
+                prefs[AppThemePresetKey] = nextPreset.name
+                prefs[ActiveSkinModuleIdKey] = ""
+                prefs[DynamicThemeKey] = (nextPreset == AppThemePreset.DYNAMIC)
+                prefs[MiniPlayerFollowThemeKey] = true
+                prefs[MiniPlayerDesignStyleKey] = MiniPlayerDesignStyle.AUTO_THEME.name
+                prefs[RandomHomeBackgroundOnStartupKey] = false
+                val targetScene =
+                    when {
+                        defaultZyxMovingSceneFor(nextPreset) != null -> defaultZyxMovingSceneFor(nextPreset)!!
+                        nextPreset == AppThemePreset.NOCTYRA -> HomeBackgroundStyle.TONAL
+                        else -> HomeBackgroundStyle.OFF
+                    }
+                prefs[HomeBackgroundStyleKey] = targetScene.name
+            }
         }
     }
 

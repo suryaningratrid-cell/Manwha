@@ -61,6 +61,7 @@ data class FloatingLyricsSnapshot(
     val enabled: Boolean = false,
     val userEnabled: Boolean = false,
     val systemOverlayPermitted: Boolean = false,
+    val serviceOverlayMounted: Boolean = false,
     val showSetupPrompt: Boolean = false,
     val collapsedToOrb: Boolean = false,
     val hasTrack: Boolean = false,
@@ -102,10 +103,59 @@ object FloatingLyricsController {
     @Volatile
     private var attachedService: MusicService? = null
     private var collectorJob: Job? = null
+    private var standalonePrefsJob: Job? = null
     private var playerListener: Player.Listener? = null
 
     @Volatile
     private var pendingEnableAfterPermission: Boolean = false
+
+    fun markServiceOverlayMounted(mounted: Boolean) {
+        _snapshot.update { it.copy(serviceOverlayMounted = mounted) }
+    }
+
+    fun initializeFromContext(context: Context) {
+        val appContext = context.applicationContext
+        if (standalonePrefsJob?.isActive == true) return
+        standalonePrefsJob = fallbackScope.launch {
+            appContext.dataStore.data
+                .map { prefs ->
+                    FloatingPrefsBundle(
+                        enabled = prefs[FloatingLyricsEnabledKey] ?: false,
+                        style = prefs[FloatingLyricsStyleKey]?.let { name ->
+                            FloatingLyricsStyle.entries.find { it.name == name }
+                        } ?: FloatingLyricsStyle.MOCHY_BUBBLE,
+                        showInApp = prefs[FloatingLyricsShowInAppKey] ?: true,
+                        collapsedToOrb = prefs[FloatingLyricsPillCollapsedKey] ?: false,
+                        touchLocked = prefs[FloatingLyricsTouchLockKey] ?: false,
+                        fontScale = (prefs[FloatingLyricsFontScaleKey] ?: 1f).coerceIn(0.75f, 1.45f),
+                        vibrantColor = prefs[LastVibrantColorKey] ?: 0,
+                        posX = prefs[FloatingLyricsPosXKey],
+                        posY = prefs[FloatingLyricsPosYKey],
+                    )
+                }
+                .distinctUntilChanged()
+                .collectLatest { bundle ->
+                    val permitted = canDrawOverlays(appContext)
+                    val effectiveEnabled = bundle.enabled && permitted
+                    _snapshot.update { prev ->
+                        prev.copy(
+                            enabled = effectiveEnabled,
+                            userEnabled = bundle.enabled,
+                            systemOverlayPermitted = permitted,
+                            collapsedToOrb = bundle.collapsedToOrb,
+                            style = bundle.style,
+                            showInApp = bundle.showInApp,
+                            touchLocked = bundle.touchLocked,
+                            fontScale = bundle.fontScale,
+                            vibrantColor = if (bundle.vibrantColor != 0) bundle.vibrantColor else prev.vibrantColor,
+                            savedPosX = bundle.posX ?: prev.savedPosX,
+                            savedPosY = bundle.posY ?: prev.savedPosY,
+                        )
+                    }
+                    syncOverlayService(appContext, effectiveEnabled)
+                }
+        }
+    }
 
     fun canDrawOverlays(context: Context): Boolean =
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {

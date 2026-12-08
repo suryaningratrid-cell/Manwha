@@ -403,6 +403,56 @@ internal fun NoctyraMiniPlayer(
             return
         }
 
+        MiniPlayerDesignStyle.MOCHY_FLAGSHIP -> {
+            MochyFlagshipMiniPlayerCard(
+                state = state,
+                coverImageRequest = coverImageRequest,
+                isAudible = isAudible,
+                darkenedCoverWash = darkenedCoverWash,
+                progressFraction = progressFraction,
+                activeLyricLine = activeLyricState?.lineText,
+                dragOffsetPx = dragOffsetX.value,
+                swipeGestureModifier = swipeGestureModifier,
+                onAction = onAction,
+                onMediaAreaClick = onMediaAreaClick,
+                modifier = modifier,
+            )
+            return
+        }
+
+        MiniPlayerDesignStyle.MOCHY_BEDSIDE -> {
+            MochyBedsideMiniPlayerCard(
+                state = state,
+                coverImageRequest = coverImageRequest,
+                isAudible = isAudible,
+                progressFraction = progressFraction,
+                progressMs = progressMs,
+                activeLyricLine = activeLyricState?.lineText,
+                dragOffsetPx = dragOffsetX.value,
+                swipeGestureModifier = swipeGestureModifier,
+                onAction = onAction,
+                onMediaAreaClick = onMediaAreaClick,
+                modifier = modifier,
+            )
+            return
+        }
+
+        MiniPlayerDesignStyle.MOCHY_PAPER -> {
+            MochyPaperMiniPlayerCard(
+                state = state,
+                coverImageRequest = coverImageRequest,
+                isAudible = isAudible,
+                progressFraction = progressFraction,
+                activeLyricLine = activeLyricState?.lineText,
+                dragOffsetPx = dragOffsetX.value,
+                swipeGestureModifier = swipeGestureModifier,
+                onAction = onAction,
+                onMediaAreaClick = onMediaAreaClick,
+                modifier = modifier,
+            )
+            return
+        }
+
         MiniPlayerDesignStyle.MOCHY_AMBER -> {
             MochyAmberNixieMiniPlayerCard(
                 state = state,

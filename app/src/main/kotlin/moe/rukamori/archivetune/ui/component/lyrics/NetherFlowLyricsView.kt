@@ -165,11 +165,11 @@ internal fun NetherFlowLyricsView(
     }
     val (storedSubEffect, onSubEffectChange) = rememberEnumPreference(
         NetherFlowSubEffectKey,
-        defaultValue = NetherFlowSubEffect.WALL,
+        defaultValue = NetherFlowSubEffect.FLOW,
     )
     val (moodName, onMoodChange) = rememberPreference(NetherFlowMoodKey, "Auto")
-    val (edgeName, onEdgeChange) = rememberPreference(NetherFlowEdgeStyleKey, "Rim")
-    val (fontName, onFontChange) = rememberPreference(NetherFlowFontPairKey, "Poster")
+    val (edgeName, onEdgeChange) = rememberPreference(NetherFlowEdgeStyleKey, "Off")
+    val (fontName, onFontChange) = rememberPreference(NetherFlowFontPairKey, "Clean")
     val (backdropName, onBackdropChange) = rememberPreference(NetherFlowBackdropKey, "Aurora")
     var studioDrawerOpen by remember { mutableStateOf(false) }
 
@@ -307,7 +307,12 @@ internal fun NetherFlowLyricsView(
                 contentAlignment = Alignment.Center,
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(horizontal = 14.dp)
+                    .padding(
+                        start = 18.dp,
+                        end = 24.dp,
+                        top = statusBarTop + 56.dp,
+                        bottom = (bottomOverlayPadding + 48.dp).coerceAtLeast(64.dp),
+                    )
                     .combinedClickable(
                         interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() },
                         indication = null,
@@ -344,12 +349,12 @@ internal fun NetherFlowLyricsView(
                         transitionSpec = {
                             (slideInVertically(
                                 animationSpec = spring(dampingRatio = 0.82f, stiffness = 260f),
-                            ) { h -> (h * 0.28f).roundToInt() } +
-                                scaleIn(initialScale = 0.90f, animationSpec = tween(240)) +
-                                fadeIn(tween(200))) togetherWith
-                                (slideOutVertically(tween(180)) { h -> -(h * 0.22f).roundToInt() } +
-                                    scaleOut(targetScale = 0.92f, animationSpec = tween(180)) +
-                                    fadeOut(tween(150)))
+                            ) { h -> (h * 0.24f).roundToInt() } +
+                                scaleIn(initialScale = 0.92f, animationSpec = tween(220)) +
+                                fadeIn(tween(190))) togetherWith
+                                (slideOutVertically(tween(170)) { h -> -(h * 0.20f).roundToInt() } +
+                                    scaleOut(targetScale = 0.94f, animationSpec = tween(170)) +
+                                    fadeOut(tween(140)))
                         },
                         label = "NetherFlowPosterLine",
                     ) { (lineIdx, style) ->
@@ -367,18 +372,18 @@ internal fun NetherFlowLyricsView(
                                 else -> 1.0f
                             }
                             val baseFontSp = remember(words.size, longestLen, stageWidthDp, style, fontWidthScale) {
-                                val widthFit = (stageWidthDp.value / (longestLen.coerceAtLeast(5) * 0.58f))
+                                val widthFit = ((stageWidthDp.value - 24f).coerceAtLeast(180f) / (longestLen.coerceAtLeast(6) * 0.66f))
                                 val countCap = when {
-                                    words.size <= 3 -> 56f
-                                    words.size <= 6 -> 46f
-                                    words.size <= 10 -> 36f
-                                    else -> 28f
+                                    words.size <= 3 -> 38f
+                                    words.size <= 6 -> 32f
+                                    words.size <= 10 -> 26f
+                                    else -> 21f
                                 }
                                 val raw = minOf(widthFit, countCap) * fontWidthScale
                                 when (style) {
-                                    NetherFlowSubEffect.TOWER -> raw.coerceIn(18f, 48f)
-                                    NetherFlowSubEffect.LENS -> raw.coerceIn(20f, 48f)
-                                    else -> raw.coerceIn(17f, 54f)
+                                    NetherFlowSubEffect.TOWER -> raw.coerceIn(17f, 34f)
+                                    NetherFlowSubEffect.LENS -> raw.coerceIn(18f, 32f)
+                                    else -> raw.coerceIn(16f, 38f)
                                 }.sp
                             }
 
@@ -449,120 +454,126 @@ internal fun NetherFlowLyricsView(
             }
         }
 
-        // Top-Start Scrollable 27-Mode Selector + `⚙ FX` NetherFlow Studio Drawer (auto-hides in Cinema Mode!)
+        // Bottom-Centered Full-Width 27-Mode Selector + `⚙ FX` NetherFlow Studio Drawer (zero top-bar collision!)
         if (hudAlpha > 0.02f) {
-        Column(
-            verticalArrangement = Arrangement.spacedBy(6.dp),
-            modifier = Modifier
-                .align(Alignment.TopStart)
-                .graphicsLayer { alpha = hudAlpha }
-                .padding(start = 12.dp, end = 204.dp, top = statusBarTop + 68.dp),
-        ) {
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(4.dp),
-                verticalAlignment = Alignment.CenterVertically,
+            Column(
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
                 modifier = Modifier
-                    .clip(CircleShape)
-                    .background(Color.Black.copy(alpha = 0.50f))
-                    .border(0.8.dp, Color.White.copy(alpha = 0.14f), CircleShape)
-                    .padding(horizontal = 5.dp, vertical = 4.dp),
+                    .align(Alignment.BottomCenter)
+                    .graphicsLayer { alpha = hudAlpha }
+                    .padding(
+                        start = 12.dp,
+                        end = 12.dp,
+                        bottom = (bottomOverlayPadding - 2.dp).coerceAtLeast(10.dp),
+                    ),
             ) {
-                Box(
-                    modifier = Modifier
-                        .clip(CircleShape)
-                        .background(if (studioDrawerOpen) moodAccent else Color.White.copy(alpha = 0.12f))
-                        .clickable { studioDrawerOpen = !studioDrawerOpen }
-                        .padding(horizontal = 8.dp, vertical = 4.dp),
-                ) {
-                    Text(
-                        text = "FX",
-                        style = TextStyle(
-                            fontSize = 10.5.sp,
-                            fontWeight = FontWeight.Black,
-                            color = if (studioDrawerOpen) darkBlockInk else Color.White,
-                        ),
-                    )
+                AnimatedVisibility(visible = studioDrawerOpen) {
+                    Column(
+                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                        modifier = Modifier
+                            .widthIn(max = 350.dp)
+                            .clip(RoundedCornerShape(18.dp))
+                            .background(Color(0xEE0B0C12))
+                            .border(1.dp, moodAccent.copy(alpha = 0.35f), RoundedCornerShape(18.dp))
+                            .padding(horizontal = 10.dp, vertical = 9.dp),
+                    ) {
+                        NetherFlowFxStrip(
+                            label = "MOOD",
+                            options = NetherFlowMoods.map { it.name },
+                            selected = moodName,
+                            accent = moodAccent,
+                            darkInk = darkBlockInk,
+                            onSelect = onMoodChange,
+                        )
+                        NetherFlowFxStrip(
+                            label = "EDGE",
+                            options = NetherFlowEdgeStyleNames,
+                            selected = edgeName,
+                            accent = moodAccent,
+                            darkInk = darkBlockInk,
+                            onSelect = onEdgeChange,
+                        )
+                        NetherFlowFxStrip(
+                            label = "FONT",
+                            options = NetherFlowFontPairNames,
+                            selected = fontName,
+                            accent = moodAccent,
+                            darkInk = darkBlockInk,
+                            onSelect = onFontChange,
+                        )
+                        NetherFlowFxStrip(
+                            label = "BG",
+                            options = NetherFlowBackdropNames,
+                            selected = backdropName,
+                            accent = moodAccent,
+                            darkInk = darkBlockInk,
+                            onSelect = onBackdropChange,
+                        )
+                    }
                 }
 
                 Row(
                     horizontalArrangement = Arrangement.spacedBy(4.dp),
                     verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.horizontalScroll(rememberScrollState()),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(CircleShape)
+                        .background(Color.Black.copy(alpha = 0.56f))
+                        .border(0.8.dp, Color.White.copy(alpha = 0.14f), CircleShape)
+                        .padding(horizontal = 5.dp, vertical = 4.dp),
                 ) {
-                    AllNetherFlowModes.forEach { style ->
-                        val selected = style == activeStyle
-                        val badge = if (style.is3DShape) "3D·${style.label}" else style.label
-                        Box(
-                            modifier = Modifier
-                                .clip(CircleShape)
-                                .background(if (selected) moodAccent else Color.Transparent)
-                                .clickable {
-                                    hudController?.showHudAndBump()
-                                    onSubEffectChange(style)
-                                }
-                                .padding(horizontal = 8.dp, vertical = 4.dp),
-                        ) {
-                            Text(
-                                text = badge.uppercase(Locale.ROOT),
-                                maxLines = 1,
-                                softWrap = false,
-                                style = TextStyle(
-                                    fontSize = 10.sp,
-                                    fontWeight = FontWeight.Black,
-                                    letterSpacing = 0.5.sp,
-                                    color = if (selected) darkBlockInk else Color.White.copy(alpha = 0.72f),
-                                ),
-                            )
+                    Box(
+                        modifier = Modifier
+                            .clip(CircleShape)
+                            .background(if (studioDrawerOpen) moodAccent else Color.White.copy(alpha = 0.12f))
+                            .clickable { studioDrawerOpen = !studioDrawerOpen }
+                            .padding(horizontal = 9.dp, vertical = 4.dp),
+                    ) {
+                        Text(
+                            text = "FX",
+                            style = TextStyle(
+                                fontSize = 10.5.sp,
+                                fontWeight = FontWeight.Black,
+                                color = if (studioDrawerOpen) darkBlockInk else Color.White,
+                            ),
+                        )
+                    }
+
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.horizontalScroll(rememberScrollState()),
+                    ) {
+                        AllNetherFlowModes.forEach { style ->
+                            val selected = style == activeStyle
+                            val badge = if (style.is3DShape) "3D·${style.label}" else style.label
+                            Box(
+                                modifier = Modifier
+                                    .clip(CircleShape)
+                                    .background(if (selected) moodAccent else Color.Transparent)
+                                    .clickable {
+                                        hudController?.showHudAndBump()
+                                        onSubEffectChange(style)
+                                    }
+                                    .padding(horizontal = 8.dp, vertical = 4.dp),
+                            ) {
+                                Text(
+                                    text = badge.uppercase(Locale.ROOT),
+                                    maxLines = 1,
+                                    softWrap = false,
+                                    style = TextStyle(
+                                        fontSize = 10.sp,
+                                        fontWeight = FontWeight.Black,
+                                        letterSpacing = 0.5.sp,
+                                        color = if (selected) darkBlockInk else Color.White.copy(alpha = 0.76f),
+                                    ),
+                                )
+                            }
                         }
                     }
                 }
             }
-
-            AnimatedVisibility(visible = studioDrawerOpen) {
-                Column(
-                    verticalArrangement = Arrangement.spacedBy(6.dp),
-                    modifier = Modifier
-                        .widthIn(max = 320.dp)
-                        .clip(RoundedCornerShape(18.dp))
-                        .background(Color(0xEB0B0C12))
-                        .border(1.dp, moodAccent.copy(alpha = 0.35f), RoundedCornerShape(18.dp))
-                        .padding(horizontal = 10.dp, vertical = 9.dp),
-                ) {
-                    NetherFlowFxStrip(
-                        label = "MOOD",
-                        options = NetherFlowMoods.map { it.name },
-                        selected = moodName,
-                        accent = moodAccent,
-                        darkInk = darkBlockInk,
-                        onSelect = onMoodChange,
-                    )
-                    NetherFlowFxStrip(
-                        label = "EDGE",
-                        options = NetherFlowEdgeStyleNames,
-                        selected = edgeName,
-                        accent = moodAccent,
-                        darkInk = darkBlockInk,
-                        onSelect = onEdgeChange,
-                    )
-                    NetherFlowFxStrip(
-                        label = "FONT",
-                        options = NetherFlowFontPairNames,
-                        selected = fontName,
-                        accent = moodAccent,
-                        darkInk = darkBlockInk,
-                        onSelect = onFontChange,
-                    )
-                    NetherFlowFxStrip(
-                        label = "BG",
-                        options = NetherFlowBackdropNames,
-                        selected = backdropName,
-                        accent = moodAccent,
-                        darkInk = darkBlockInk,
-                        onSelect = onBackdropChange,
-                    )
-                }
-            }
-        }
         }
     }
 }

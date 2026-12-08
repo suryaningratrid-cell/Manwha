@@ -1,4 +1,4 @@
-name: Build Noctyra Music Release APK
+name: Build Flacore Release APK
 
 on:
   push:
@@ -18,7 +18,7 @@ permissions:
 
 jobs:
   build-arm64-release:
-    name: Build Noctyra Music Release APK (arm64-v8a)
+    name: Build Flacore Release APK (arm64-v8a)
     runs-on: ubuntu-latest
     timeout-minutes: 60
 
@@ -65,7 +65,7 @@ jobs:
               -validity 10000 \
               -storepass noctyra2026 \
               -keypass noctyra2026 \
-              -dname "CN=Noctyra Music, OU=Android, O=Noctyra Open Source, L=Jakarta, ST=ID, C=ID"
+              -dname "CN=Flacore, OU=Android, O=Flacore Open Source, L=Surabaya, ST=ID, C=ID"
           fi
 
       - name: Build Signed Arm64 Release APK
@@ -91,23 +91,23 @@ jobs:
             find app/build/outputs -maxdepth 5 | tee -a build.log
             exit 1
           fi
-          cp "$APK_PATH" Noctyra-Music-v1.8.0-arm64-release.apk
-          ls -lh Noctyra-Music-v1.8.0-arm64-release.apk | tee -a build.log
+          cp "$APK_PATH" Flacore-v1.9.0-arm64-release.apk
+          ls -lh Flacore-v1.9.0-arm64-release.apk | tee -a build.log
 
           APKSIGNER=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -n 1)
           if [ -n "$APKSIGNER" ]; then
-            "$APKSIGNER" verify --verbose --print-certs Noctyra-Music-v1.8.0-arm64-release.apk | tee -a build.log
+            "$APKSIGNER" verify --verbose --print-certs Flacore-v1.9.0-arm64-release.apk | tee -a build.log
           fi
 
       - name: Upload GitHub Actions Artifact
         if: success()
         uses: actions/upload-artifact@v4
         with:
-          name: Noctyra-Music-v1.8.0-arm64-release
-          path: Noctyra-Music-v1.8.0-arm64-release.apk
+          name: Flacore-v1.9.0-arm64-release
+          path: Flacore-v1.9.0-arm64-release.apk
           if-no-files-found: error
 
-      - name: Publish GitHub Release v1.8.0-noctyra
+      - name: Publish Private Draft GitHub Release v1.9.0
         if: success()
         shell: bash
         env:
@@ -116,41 +116,39 @@ jobs:
           SHA: ${{ github.sha }}
         run: |
           set -euo pipefail
-          APK_SHA=$(sha256sum Noctyra-Music-v1.8.0-arm64-release.apk | awk '{print $1}')
-          APK_BYTES=$(stat -c%s Noctyra-Music-v1.8.0-arm64-release.apk)
+          APK_SHA=$(sha256sum Flacore-v1.9.0-arm64-release.apk | awk '{print $1}')
+          APK_BYTES=$(stat -c%s Flacore-v1.9.0-arm64-release.apk)
           APK_MIB=$(python3 -c "print(f'{${APK_BYTES}/(1024*1024):.2f}')")
           cat <<EOF > release_notes.md
-          ### Noctyra Music v1.8.0 — Liquid Glass AGSL, Authentic Melo & Mochy Mini-Players, 60–120fps Live Lyrics + Vinyl Stage, Mochy Floating Lyrics, SimpMusic DJ Mix, Wrapped Studio & Installable Modules (Signed arm64-v8a APK)
-          - **Package ID**: \`app.noctyra.music\` (\`versionCode = 18\`, \`versionName = 1.8.0-Noctyra\`)
+          ### Flacore v1.9.0 — Real-Time AGSL Optical Liquid Glass, 13 Mochy Skins & Mini-Players, 1:1 Mochy Tailed Floating Pill, Harmonized NetherFlow Lyrics & 5-Engine Wrapped Studio (Signed arm64-v8a APK)
+          - **App Name**: **Flacore**
+          - **Package ID**: \`app.noctyra.music\` (\`versionCode = 19\`, \`versionName = 1.9.0-Flacore\`)
           - **File Size**: ${APK_MIB} MiB (${APK_BYTES} bytes)
           - **SHA-256**: \`${APK_SHA}\`
-          - **Signing**: APK Signature Scheme v2/v3 (\`CN=Noctyra Music, O=Noctyra Open Source\`)
+          - **Visibility**: Private Draft Release (\`draft: true\`)
+          - **Signing**: APK Signature Scheme v2/v3
 
-          #### What's New in v1.8.0
-          1. **60–120fps Live Lyrics Synchronization + Unsynced Pacing + Aether Vinyl Turntable Stage**:
-             - Fixed frozen lyric highlight across \`Valen\`, \`NetherFlow\`, \`Aether\`, and \`Karaoke\` by driving real-time \`withFrameNanos\` interpolation inside every stage, auto-staggering flat/zero-timestamp LRC lines, and synthesizing smooth rhythmic pacing when only plain unsynced lyrics exist.
-             - Added **Aether Vinyl LP Stage (\`AetherSubMode.VINYL\`)** with a 33⅓ RPM spinning grooved vinyl record, center album label, interactive finger-scratch scrubbing, tonearm geometry, and side-docked live lyric lines.
-          2. **Mochy Floating Lyrics (Android 11–16 WindowContext Fix + Zero-Permission In-App Bubble + Drag-to-Dismiss)**:
-             - Fixed Android 11–16 (\`API 30+\`) \`Service\` \`WindowContext\` crash in \`FloatingLyricsService\`, added zero-permission **In-App Mochy Floating Bubble/Orb** so Floating Lyrics works immediately even before granting system overlay permission, added Bahasa Indonesia Restricted-Settings setup guide, and implemented Mochy drag-to-bottom-zone dismiss & compact orb collapse.
-          3. **16 Distinct Mini-Player Architectures + AGSL Clear Liquid Glass + Auto-Theme Sync**:
-             - Added \`aarush-io/melo\`'s **Clear Liquid Glass** AGSL optical rim-refraction shader + **Melo Authentic Monochrome Bar** (\`Doto\` dot-matrix timer, \`#131316\`/\`#F4F4F5\` surface, zero color leak), plus **Mochy iPod Click-Wheel**, **Mochy Amber Nixie Tube**, and **Mochy MixIt Club**.
-             - Added **Auto-Follow Active Theme (\`AUTO_THEME\`)** so switching between Melo, ZYX, Mochy, or Noctyra themes automatically transforms the mini-player and displays **contextual per-style customization controls**.
-          4. **1:1 \`aarush-io/melo\` Monochrome Theme Fidelity**:
-             - Replaced tinted Melo tokens with exact \`aarush-io/melo\` neutral zinc/monochrome tokens (\`#000000\`, \`#09090B\`, \`#18181B\`, \`#27272A\`, \`#FAFAFA\`) and suppressed ambient color blobs when Melo or minimal Mochy presets are active.
-          5. **SimpMusic Dual-Deck DJ Mix & Automix Console**:
-             - Added interactive spinning Dual-Deck Platter, Instant DJ Drop/Transition button, 6 instant \`YouTubeQueue.radio\` Auto DJ Sets, Crossfade Curve & Duration controls, DJ Sweep Resonance Filter (\`Bass Kill\` / \`Club Warm\` / \`Airy Highs\`), and Live Tempo + Semitone Pitch / Nightcore / Slowed+Reverb deck.
-          6. **SimpMusic × Namida Wrapped Studio**:
-             - Added 9-slide Story Reel, SimpMusic 24-Hour Radial Sonic Clock, Namida Loyalty Share %, Replay Intensity Ratio, Discovery Score, Weekday Pulse chart, and 4-theme 1080p PNG Poster Exporter (\`SimpMusic Mesh\`, \`Namida Holo\`, \`Melo Dot Receipt\`, \`Mochy Stub\`).
-          7. **Installable Modules & Extensions Hub**:
-             - Added JSON/Mochy Skin, Liquid Glass, DJ DSP, Lyrics Stage, and QuickJS (\`.js\`) module installer (8 built-in modules + file/URL/paste import & JSON export) wired live into \`ArchiveTuneTheme\`.
+          #### What's New in Flacore v1.9.0
+          1. **Real-Time AGSL Optical Liquid Glass Lens (\`LiquidGlassBackdrop\` + \`OpticalLiquidGlassLens\`)**:
+             - Live \`RenderNode\` backdrop recorder capturing real scrolling UI into \`RuntimeShader\` (\`uniform shader content;\`) on Android 13+ (\`API 33+\`).
+             - Combines \`aarush-io/melo\`'s curved meniscus dome refraction (\`refrProfile\`), 86% caustic inner ring, \`1.08x\` exposure & \`1.30x\` saturation boost, and dual specular glints with \`Kyant0/AndroidLiquidGlass\`'s 7-tap spectral chromatic dispersion — crystal-clear (\`0f\` blur by default) with zero opaque grey sheet block behind the mini-player.
+          2. **Full 13-Skin Mochy Theme Engine (23 Total Presets) & Authentic Hardware Mini-Players**:
+             - Added all 13 \`Mochy-Music\` skins (\`Mochy Flagship\`, \`Apple Dark\`, \`iPod Classic Silver/Black/U2/TrueDark\`, \`MixIt Club\`, \`Bedside OLED\`, \`Nothing Outline\`, \`CRT Terminal\`, \`Amber Nixie\`, \`Blush Dark\`, \`Paper Light\`) with intrinsic dark/light polarity, pureBlack protection, and neutral home canvas defaults.
+             - Added dedicated **Mochy Flagship Frosted Pill**, **Bedside OLED Clock**, **Paper Editorial Strip**, 4-finish **iPod Click-Wheel**, and **MixIt Club** (\`#F5D64B\`/\`#7BE3FF\`) mini-player architectures with fixed manual vs \`AUTO_THEME\` precedence.
+          3. **1:1 Mochy Tailed Speech-Bubble Floating Lyrics Pill + Zero-Permission Fallback**:
+             - Exact \`Mochy-Music\` \`FloatingPill\` geometry: \`62dp\` circular cover + \`ProgressRing\` + \`1.08x\` play lift, gliding \`46dp\` Play/Pause button, and \`PathOperation.Union\` \`MochyTailedBubbleShape\` (\`COVER\` / \`PILL\` / \`OPEN\` + \`4.5s\` auto-collapse, 2-slot karaoke sweep, interactive seek scrubber, left/right dock tail flip, and startup DataStore initialization).
+          4. **Harmonized NetherFlow Mobile Lyrics Stage**:
+             - Clean uniform \`Plus Jakarta Sans\` typography by default (\`FLOW\` + \`Off\` + \`Clean\`), clamped mobile-safe font scale (\`21sp..38sp\`) inside status/control safe zones, and relocated bottom-docked \`FX + 27-Mode\` capsule so top header buttons never collide.
+          5. **5-Engine Authentic Wrapped & Rewind Studio**:
+             - Switch live across **SimpMusic Wrapped** (CRT scanlines, 24h \`ListeningRing\`, 5-axis \`FingerprintRadar\`, 8-card reel), **Namida Wrapped** (\`#D2FA39\`/\`#B49BFF\` orbs, interactive 5-option \`#1 Song\` quiz, \`2+3\` album grid), **Prism Rewind** (4-color mesh + \`12×31\` \`YearCalendar\` heatmap), **NomaTune Passport**, and **Mochy Thermal Receipt** (serrated \`ReceiptZigzagShape\` + barcode PNG export).
           EOF
 
-          gh release delete v1.8.0-noctyra --repo "$REPO" --yes --cleanup-tag || true
-          gh release create v1.8.0-noctyra Noctyra-Music-v1.8.0-arm64-release.apk \
+          gh release delete v1.9.0-flacore --repo "$REPO" --yes --cleanup-tag || true
+          gh release create v1.9.0-flacore Flacore-v1.9.0-arm64-release.apk \
             --repo "$REPO" \
             --target "$SHA" \
             --draft \
-            --title "Noctyra Music v1.8.0 — Liquid Glass & Vinyl Studio Edition" \
+            --title "Flacore v1.9.0 — Optical Liquid Glass, 13 Mochy Skins & 5-Engine Wrapped Studio" \
             --notes-file release_notes.md
 
       - name: Publish Build Log & APK Manifest via GitHub API
@@ -190,12 +188,11 @@ jobs:
           manifest = {"commit": commit_sha}
           if os.path.exists("build.log"):
               log_bytes = open("build.log", "rb").read()
-              # Keep tail 4 MB of build.log if huge
               if len(log_bytes) > 4 * 1024 * 1024:
                   log_bytes = log_bytes[-4 * 1024 * 1024:]
               manifest["log_blob_sha"] = create_blob(log_bytes)
 
-          apk_file = "Noctyra-Music-v1.8.0-arm64-release.apk"
+          apk_file = "Flacore-v1.9.0-arm64-release.apk"
           if os.path.exists(apk_file):
               data = open(apk_file, "rb").read()
               manifest["apk_size"] = len(data)

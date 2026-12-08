@@ -53,34 +53,40 @@ internal fun resolveEffectiveMiniPlayerStyle(
     themePreset: AppThemePreset,
     followTheme: Boolean = false,
 ): MiniPlayerDesignStyle {
-    if (followTheme || designStyle == MiniPlayerDesignStyle.AUTO_THEME) {
-        return when (themePreset) {
-            AppThemePreset.MELO -> MiniPlayerDesignStyle.MELO_BAR
-            AppThemePreset.MOCHY_IPOD -> MiniPlayerDesignStyle.MOCHY_IPOD
-            AppThemePreset.MOCHY_AMBER -> MiniPlayerDesignStyle.MOCHY_AMBER
-            AppThemePreset.MOCHY_MIXIT -> MiniPlayerDesignStyle.MOCHY_MIXIT
-            AppThemePreset.MOCHY_TERMINAL -> MiniPlayerDesignStyle.MOCHY_TERMINAL
-            AppThemePreset.MOCHY_OUTLINE -> MiniPlayerDesignStyle.MOCHY_OUTLINE
-            AppThemePreset.MOCHY,
-            AppThemePreset.MOCHY_BLUSH,
-            AppThemePreset.MOCHY_PAPER,
-            -> MiniPlayerDesignStyle.NOCTYRA_CAPSULE
-            AppThemePreset.ZYX_AURORA,
-            AppThemePreset.ZYX_METEOR,
-            AppThemePreset.ZYX_SMOKE,
-            AppThemePreset.ZYX_SAKURA,
-            AppThemePreset.ZYX_FOREST,
-            -> MiniPlayerDesignStyle.LIQUID_GLASS
-            AppThemePreset.ZYX_POP -> MiniPlayerDesignStyle.MOCHY_BUBBLE
-            AppThemePreset.BITCHORD -> MiniPlayerDesignStyle.AURIS_SLIM
-            AppThemePreset.NOCTYRA,
-            AppThemePreset.DYNAMIC,
-            -> MiniPlayerDesignStyle.NOCTYRA_CAPSULE
+    if (designStyle != MiniPlayerDesignStyle.AUTO_THEME) {
+        return when (designStyle) {
+            MiniPlayerDesignStyle.COMPACT_GLASS -> MiniPlayerDesignStyle.LIQUID_GLASS
+            else -> designStyle
         }
     }
-    return when (designStyle) {
-        MiniPlayerDesignStyle.COMPACT_GLASS -> MiniPlayerDesignStyle.LIQUID_GLASS
-        else -> designStyle
+    return when (themePreset) {
+        AppThemePreset.MELO -> MiniPlayerDesignStyle.MELO_BAR
+        AppThemePreset.MOCHY,
+        AppThemePreset.MOCHY_APPLE_DARK,
+        AppThemePreset.MOCHY_BLUSH,
+        -> MiniPlayerDesignStyle.MOCHY_FLAGSHIP
+        AppThemePreset.MOCHY_IPOD,
+        AppThemePreset.MOCHY_IPOD_BLACK,
+        AppThemePreset.MOCHY_IPOD_U2,
+        AppThemePreset.MOCHY_IPOD_DARK,
+        -> MiniPlayerDesignStyle.MOCHY_IPOD
+        AppThemePreset.MOCHY_AMBER -> MiniPlayerDesignStyle.MOCHY_AMBER
+        AppThemePreset.MOCHY_MIXIT -> MiniPlayerDesignStyle.MOCHY_MIXIT
+        AppThemePreset.MOCHY_BEDSIDE -> MiniPlayerDesignStyle.MOCHY_BEDSIDE
+        AppThemePreset.MOCHY_PAPER -> MiniPlayerDesignStyle.MOCHY_PAPER
+        AppThemePreset.MOCHY_TERMINAL -> MiniPlayerDesignStyle.MOCHY_TERMINAL
+        AppThemePreset.MOCHY_OUTLINE -> MiniPlayerDesignStyle.MOCHY_OUTLINE
+        AppThemePreset.ZYX_AURORA,
+        AppThemePreset.ZYX_METEOR,
+        AppThemePreset.ZYX_SMOKE,
+        AppThemePreset.ZYX_SAKURA,
+        AppThemePreset.ZYX_FOREST,
+        -> MiniPlayerDesignStyle.LIQUID_GLASS
+        AppThemePreset.ZYX_POP -> MiniPlayerDesignStyle.MOCHY_BUBBLE
+        AppThemePreset.BITCHORD -> MiniPlayerDesignStyle.AURIS_SLIM
+        AppThemePreset.NOCTYRA,
+        AppThemePreset.DYNAMIC,
+        -> MiniPlayerDesignStyle.NOCTYRA_CAPSULE
     }
 }
 
@@ -92,12 +98,15 @@ internal fun resolveMiniPlayerCornerDp(
         effectiveStyle == MiniPlayerDesignStyle.MOCHY_TERMINAL -> 0.dp
         effectiveStyle == MiniPlayerDesignStyle.MOCHY_AMBER -> 6.dp
         effectiveStyle == MiniPlayerDesignStyle.MOCHY_OUTLINE -> 10.dp
+        effectiveStyle == MiniPlayerDesignStyle.MOCHY_PAPER -> 12.dp
         effectiveStyle == MiniPlayerDesignStyle.MELO_BAR -> 16.dp
         effectiveStyle == MiniPlayerDesignStyle.MOCHY_IPOD -> 16.dp
         effectiveStyle == MiniPlayerDesignStyle.CLASSIC -> 12.dp
         effectiveStyle == MiniPlayerDesignStyle.AURIS_SLIM -> 16.dp
         effectiveStyle == MiniPlayerDesignStyle.LIQUID_GLASS -> 32.dp
-        effectiveStyle == MiniPlayerDesignStyle.MOCHY_MIXIT -> 28.dp
+        effectiveStyle == MiniPlayerDesignStyle.MOCHY_FLAGSHIP -> 22.dp
+        effectiveStyle == MiniPlayerDesignStyle.MOCHY_BEDSIDE -> 20.dp
+        effectiveStyle == MiniPlayerDesignStyle.MOCHY_MIXIT -> 24.dp
         effectiveStyle == MiniPlayerDesignStyle.NOCTYRA_CAPSULE && themePreset.isZyxPopLook -> 14.dp
         effectiveStyle == MiniPlayerDesignStyle.NOCTYRA_CAPSULE && themePreset.isMeloLook -> 14.dp
         effectiveStyle == MiniPlayerDesignStyle.NOCTYRA_CAPSULE -> 22.dp
@@ -132,9 +141,13 @@ internal fun rememberMiniHazeStyle(
     val effectiveStyle = resolveEffectiveMiniPlayerStyle(designStyle, themePreset, followTheme)
     val isLightSurface = MaterialTheme.colorScheme.surface.luminance() > 0.55f
 
-    val effectiveBlurDp = when (effectiveStyle) {
-        MiniPlayerDesignStyle.LIQUID_GLASS -> liquidBlurDp.coerceIn(0f, 24f)
-        MiniPlayerDesignStyle.MELO_BAR -> 18f
+    val isApi33OpticalGlass = android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU
+    val effectiveBlurDp = when {
+        effectiveStyle == MiniPlayerDesignStyle.LIQUID_GLASS && isApi33OpticalGlass -> 0f
+        effectiveStyle == MiniPlayerDesignStyle.LIQUID_GLASS -> liquidBlurDp.coerceIn(0f, 24f)
+        effectiveStyle == MiniPlayerDesignStyle.MOCHY_PAPER -> 0f
+        effectiveStyle == MiniPlayerDesignStyle.MOCHY_FLAGSHIP -> 24f
+        effectiveStyle == MiniPlayerDesignStyle.MELO_BAR -> 18f
         else -> blurRadius
     }
 
@@ -144,28 +157,41 @@ internal fun rememberMiniHazeStyle(
         effectiveStyle,
         themePreset,
         isLightSurface,
+        isApi33OpticalGlass,
     ) {
         when {
-            pureBlack || effectiveStyle == MiniPlayerDesignStyle.MOCHY_TERMINAL || effectiveStyle == MiniPlayerDesignStyle.MOCHY_OUTLINE ->
-                QuadHazeSpec(Color.Black, 0.94f, Color.Black, 0f)
+            effectiveStyle == MiniPlayerDesignStyle.LIQUID_GLASS && isApi33OpticalGlass ->
+                QuadHazeSpec(Color.Transparent, 0f, Color.Transparent, 0f)
             effectiveStyle == MiniPlayerDesignStyle.LIQUID_GLASS -> {
                 val base = if (isLightSurface) Color.White else Color(0xFF0E121B)
-                QuadHazeSpec(base, 0.14f, base.copy(alpha = 0.24f), 0.01f)
+                QuadHazeSpec(base, 0.10f, base.copy(alpha = 0.16f), 0.008f)
             }
-            effectiveStyle == MiniPlayerDesignStyle.MOCHY_IPOD ->
-                QuadHazeSpec(Color(0xFFD9DEE5), 0.94f, Color(0xFFD9DEE5), 0.02f)
+            pureBlack || effectiveStyle == MiniPlayerDesignStyle.MOCHY_TERMINAL || effectiveStyle == MiniPlayerDesignStyle.MOCHY_OUTLINE ->
+                QuadHazeSpec(Color.Black, 0.94f, Color.Black, 0f)
+            effectiveStyle == MiniPlayerDesignStyle.MOCHY_BEDSIDE ->
+                QuadHazeSpec(Color(0xFF040302), 0.95f, Color(0xFF040302), 0f)
+            effectiveStyle == MiniPlayerDesignStyle.MOCHY_PAPER ->
+                QuadHazeSpec(Color(0xFFF2F0EA), 0.96f, Color(0xFFF2F0EA), 0.02f)
+            effectiveStyle == MiniPlayerDesignStyle.MOCHY_IPOD -> {
+                when (themePreset) {
+                    AppThemePreset.MOCHY_IPOD_BLACK -> QuadHazeSpec(Color(0xFF222224), 0.94f, Color(0xFF222224), 0.015f)
+                    AppThemePreset.MOCHY_IPOD_U2 -> QuadHazeSpec(Color(0xFF1E1E20), 0.95f, Color(0xFF1E1E20), 0.015f)
+                    AppThemePreset.MOCHY_IPOD_DARK -> QuadHazeSpec(Color(0xFF0B0B0B), 0.96f, Color(0xFF0B0B0B), 0.01f)
+                    else -> QuadHazeSpec(Color(0xFFE9E9E9), 0.94f, Color(0xFFE9E9E9), 0.015f)
+                }
+            }
             effectiveStyle == MiniPlayerDesignStyle.MOCHY_AMBER ->
                 QuadHazeSpec(Color(0xFF120B04), 0.95f, Color(0xFF120B04), 0.02f)
             effectiveStyle == MiniPlayerDesignStyle.MOCHY_MIXIT ->
-                QuadHazeSpec(Color(0xFF110A1E), 0.88f, Color(0xFF110A1E), 0.02f)
+                QuadHazeSpec(Color(0xFF101013), 0.90f, Color(0xFF101013), 0.02f)
+            effectiveStyle == MiniPlayerDesignStyle.MOCHY_FLAGSHIP -> {
+                val baseChrome = if (themePreset == AppThemePreset.MOCHY_APPLE_DARK) Color(0xFF1C1C1E) else Color(0xFF131313)
+                QuadHazeSpec(baseChrome, 0.78f, baseChrome, 0.035f)
+            }
             effectiveStyle == MiniPlayerDesignStyle.MELO_BAR -> {
                 val meloBg = if (isLightSurface) Color(0xFFF2F2F7) else Color(0xFF161618)
                 QuadHazeSpec(meloBg, 0.72f, meloBg, 0.015f)
             }
-            themePreset == AppThemePreset.MOCHY_BLUSH ->
-                QuadHazeSpec(Color(0xFFFDF0F5), 0.90f, Color(0xFFFDF0F5), 0.02f)
-            themePreset == AppThemePreset.MOCHY_PAPER ->
-                QuadHazeSpec(Color(0xFFF5F1E8), 0.92f, Color(0xFFF5F1E8), 0.02f)
             else -> {
                 val mochyChrome = if (isLightSurface) Color(0xFFF2F2F6) else Color(0xFF131313)
                 val tinted = if (gradientColor != 0 && !isLightSurface) {
@@ -227,35 +253,57 @@ internal fun Modifier.playerSheetBackdrop(
 ): Modifier = this.composed {
     val (blurNavBarPref) = rememberPreference(BlurNavBarKey, defaultValue = true)
     val (disableBlur) = rememberPreference(DisableBlurKey, defaultValue = false)
-    val effectiveBlurNavBar = blurNavBar ?: blurNavBarPref
+    val (designStyle) = rememberEnumPreference(
+        MiniPlayerDesignStyleKey,
+        defaultValue = MiniPlayerDesignStyle.AUTO_THEME,
+    )
+    val (followTheme) = rememberPreference(
+        moe.rukamori.archivetune.constants.MiniPlayerFollowThemeKey,
+        defaultValue = true,
+    )
+    val themePreset = LocalAppThemePreset.current
+    val effectiveStyle = resolveEffectiveMiniPlayerStyle(designStyle, themePreset, followTheme)
+    val isApi33OpticalGlass =
+        android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU &&
+            effectiveStyle == MiniPlayerDesignStyle.LIQUID_GLASS
 
-    val baseBackground = if (pureBlack) {
-        Modifier.background(Color.Black)
-    } else {
-        Modifier.background(backgroundBrush)
+    val currentProvider by rememberUpdatedState(expansionFractionProvider)
+    val isCollapsedOpticalLens by remember(isApi33OpticalGlass) {
+        derivedStateOf { isApi33OpticalGlass && currentProvider() < 0.14f }
     }
 
-    if (hazeState != null && !pureBlack && effectiveBlurNavBar && !disableBlur) {
-        val currentProvider by rememberUpdatedState(expansionFractionProvider)
-        val isBlurEnabled by remember {
-            derivedStateOf { currentProvider() < 0.99f }
+    if (isCollapsedOpticalLens) {
+        Modifier
+    } else {
+        val effectiveBlurNavBar = blurNavBar ?: blurNavBarPref
+
+        val baseBackground = if (pureBlack) {
+            Modifier.background(Color.Black)
+        } else {
+            Modifier.background(backgroundBrush)
         }
-        val dynamicStyle = remember(hazeStyle, isBlurEnabled) {
-            hazeStyle.then {
-                blurEnabled(isBlurEnabled)
+
+        if (hazeState != null && !pureBlack && effectiveBlurNavBar && !disableBlur) {
+            val isBlurEnabled by remember {
+                derivedStateOf { currentProvider() < 0.99f }
             }
-        }
-        if (isBlurEnabled) {
-            Modifier.hazeBlur(
-                input = HazeInput.Sources(hazeState),
-                style = dynamicStyle,
-                performanceMode = HazePerformanceMode.Fixed(SettingsDimensions.HazeQualityFraction),
-            )
+            val dynamicStyle = remember(hazeStyle, isBlurEnabled) {
+                hazeStyle.then {
+                    blurEnabled(isBlurEnabled)
+                }
+            }
+            if (isBlurEnabled) {
+                Modifier.hazeBlur(
+                    input = HazeInput.Sources(hazeState),
+                    style = dynamicStyle,
+                    performanceMode = HazePerformanceMode.Fixed(SettingsDimensions.HazeQualityFraction),
+                )
+            } else {
+                baseBackground
+            }
         } else {
             baseBackground
         }
-    } else {
-        baseBackground
     }
 }
 

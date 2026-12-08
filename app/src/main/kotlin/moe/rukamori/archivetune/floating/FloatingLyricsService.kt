@@ -147,7 +147,7 @@ class FloatingLyricsService : Service() {
             gravity = Gravity.TOP or Gravity.START
             x = initialX
             y = initialY
-            title = "Noctyra Floating Lyrics"
+            title = "Flacore Floating Lyrics"
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
                 fitInsetsTypes = 0
             }
@@ -182,25 +182,39 @@ class FloatingLyricsService : Service() {
                     FloatingLyricsController.setFloatingLyricsEnabled(this@FloatingLyricsService, false)
                     return@DraggableOverlayFrame
                 }
-                val style = FloatingLyricsController.snapshot.value.style
-                if (style == FloatingLyricsStyle.MOCHY_BUBBLE) {
-                    val centerX = lp.x + viewW / 2
-                    val snapRight = centerX >= sw / 2
-                    dockEndState = snapRight
-                    val edgeMargin = (8 * resources.displayMetrics.density).roundToInt()
-                    lp.x = if (snapRight) {
-                        (sw - viewW - edgeMargin).coerceAtLeast(0)
-                    } else {
-                        edgeMargin
-                    }
+                val edgeMargin = (10 * resources.displayMetrics.density).roundToInt()
+                val centerX = lp.x + viewW / 2
+                val snapRight = centerX >= sw / 2
+                dockEndState = snapRight
+                lp.x = if (snapRight) {
+                    (sw - viewW - edgeMargin).coerceAtLeast(0)
                 } else {
-                    lp.x = lp.x.coerceIn(0, (sw - viewW).coerceAtLeast(0))
+                    edgeMargin
                 }
                 lp.y = lp.y.coerceIn(24, (sh - viewH).coerceAtLeast(24))
                 runCatching { wm.updateViewLayout(rootFrame, lp) }
                 FloatingLyricsController.saveOverlayPosition(this@FloatingLyricsService, lp.x, lp.y)
             },
         )
+
+        dragContainer.addOnLayoutChangeListener { _, left, _, right, _, oldLeft, _, oldRight, _ ->
+            val newW = right - left
+            val oldW = oldRight - oldLeft
+            if (newW > 0 && newW != oldW && dockEndState && !isDraggingState && attached) {
+                val lp = layoutParams ?: return@addOnLayoutChangeListener
+                val (sw, _) = screenDimensionsPx()
+                val edgeMargin = (10 * resources.displayMetrics.density).roundToInt()
+                val targetX = (sw - newW - edgeMargin).coerceAtLeast(0)
+                if (lp.x != targetX) {
+                    lp.x = targetX
+                    dragContainer.post {
+                        if (attached && rootFrame != null) {
+                            runCatching { wm.updateViewLayout(rootFrame, lp) }
+                        }
+                    }
+                }
+            }
+        }
 
         dragContainer.setViewTreeLifecycleOwner(owner)
         dragContainer.setViewTreeViewModelStoreOwner(owner)
@@ -231,8 +245,10 @@ class FloatingLyricsService : Service() {
         val added = runCatching { wm.addView(dragContainer, params) }.isSuccess
         if (added) {
             attached = true
+            FloatingLyricsController.markServiceOverlayMounted(true)
             owner.onResume()
         } else {
+            FloatingLyricsController.markServiceOverlayMounted(false)
             owner.onDestroy()
             stopSelf()
         }
@@ -249,8 +265,8 @@ class FloatingLyricsService : Service() {
                 val wm = windowManager ?: return@collectLatest
                 val lp = layoutParams ?: return@collectLatest
 
-                // Visibility: hide when inside app if showInApp == false, or when no track is loaded
-                val shouldShow = snap.hasTrack && (snap.showInApp || !snap.appInForeground)
+                // Show immediately whenever Floating Lyrics is enabled (including ready preview before playback!)
+                val shouldShow = snap.showInApp || !snap.appInForeground
                 val targetVis = if (shouldShow) View.VISIBLE else View.GONE
                 if (root.visibility != targetVis) {
                     root.visibility = targetVis
@@ -273,6 +289,7 @@ class FloatingLyricsService : Service() {
     }
 
     private fun teardownOverlayWindow() {
+        FloatingLyricsController.markServiceOverlayMounted(false)
         if (!attached) {
             overlayOwner?.onDestroy()
             overlayOwner = null

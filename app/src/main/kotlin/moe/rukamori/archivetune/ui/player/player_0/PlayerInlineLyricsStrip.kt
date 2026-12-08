@@ -194,9 +194,9 @@ internal fun PlayerInlineLyricsStrip(
 
     val (lyricsMode) = rememberEnumPreference(LyricsAnimationModeKey, defaultValue = LyricsAnimationMode.AETHER)
     val (aetherSubMode) = rememberEnumPreference(AetherSubModeKey, defaultValue = AetherSubMode.CONSTELLATIONS)
-    val (netherSubEffect) = rememberEnumPreference(NetherFlowSubEffectKey, defaultValue = NetherFlowSubEffect.WALL)
+    val (netherSubEffect) = rememberEnumPreference(NetherFlowSubEffectKey, defaultValue = NetherFlowSubEffect.FLOW)
     val (netherMoodName) = rememberPreference(NetherFlowMoodKey, "Auto")
-    val (netherFontName) = rememberPreference(NetherFlowFontPairKey, "Poster")
+    val (netherFontName) = rememberPreference(NetherFlowFontPairKey, "Clean")
     val autoAccent = MaterialTheme.colorScheme.primary
 
     Box(

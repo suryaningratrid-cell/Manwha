@@ -194,8 +194,7 @@ fun ArchiveTuneTheme(
                 pureBlack &&
                 themePreset != AppThemePreset.MELO &&
                 !themePreset.isZyxFamily &&
-                !themePreset.isTerminalLook &&
-                themePreset != AppThemePreset.MOCHY_MIXIT
+                !themePreset.isMochyFamily
             ) {
                 baseColorScheme.pureBlack(true)
             } else {
@@ -246,7 +245,11 @@ fun ArchiveTuneTheme(
                     large = androidx.compose.foundation.shape.RoundedCornerShape(14.dp),
                     extraLarge = androidx.compose.foundation.shape.RoundedCornerShape(18.dp),
                 )
-                AppThemePreset.MOCHY_IPOD -> Shapes(
+                AppThemePreset.MOCHY_IPOD,
+                AppThemePreset.MOCHY_IPOD_BLACK,
+                AppThemePreset.MOCHY_IPOD_U2,
+                AppThemePreset.MOCHY_IPOD_DARK,
+                -> Shapes(
                     extraSmall = androidx.compose.foundation.shape.RoundedCornerShape(6.dp),
                     small = androidx.compose.foundation.shape.RoundedCornerShape(8.dp),
                     medium = androidx.compose.foundation.shape.RoundedCornerShape(12.dp),
@@ -289,6 +292,8 @@ fun ArchiveTuneTheme(
                     extraLarge = androidx.compose.foundation.shape.RoundedCornerShape(28.dp),
                 )
                 AppThemePreset.MOCHY,
+                AppThemePreset.MOCHY_APPLE_DARK,
+                AppThemePreset.MOCHY_BEDSIDE,
                 AppThemePreset.MOCHY_BLUSH,
                 AppThemePreset.MOCHY_MIXIT,
                 AppThemePreset.MOCHY_PAPER,

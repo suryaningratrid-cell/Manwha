@@ -139,7 +139,7 @@ private fun NoctyraVisualsSection() {
             ListPreference(
                 title = { Text(stringResource(R.string.mini_player_design_title)) },
                 icon = { Icon(painterResource(R.drawable.nav_bar), null, modifier = Modifier.size(24.dp)) },
-                selectedValue = if (followTheme) MiniPlayerDesignStyle.AUTO_THEME else miniStyle,
+                selectedValue = miniStyle,
                 values = selectableStyles,
                 onValueSelected = { picked ->
                     if (picked == MiniPlayerDesignStyle.AUTO_THEME) {
@@ -152,13 +152,16 @@ private fun NoctyraVisualsSection() {
                 },
                 valueText = { s ->
                     when (s) {
-                        MiniPlayerDesignStyle.AUTO_THEME -> "Auto · Ikuti Tema Aktif (${activeThemePreset.name})"
-                        MiniPlayerDesignStyle.LIQUID_GLASS -> "Liquid Glass (AGSL Optical Lens)"
+                        MiniPlayerDesignStyle.AUTO_THEME -> "Auto · Follow Active Theme (${activeThemePreset.name})"
+                        MiniPlayerDesignStyle.LIQUID_GLASS -> "Liquid Glass (Live Optical Refraction Lens)"
                         MiniPlayerDesignStyle.MELO_BAR -> "Melo Glass & Dot-Matrix (aarush-io/melo)"
-                        MiniPlayerDesignStyle.NOCTYRA_CAPSULE -> "Mochy Frosted / Pastel Pill"
-                        MiniPlayerDesignStyle.MOCHY_IPOD -> "Mochy iPod Classic ClickWheel LCD"
+                        MiniPlayerDesignStyle.MOCHY_FLAGSHIP -> "Mochy Flagship Frosted Chrome (#131313)"
+                        MiniPlayerDesignStyle.NOCTYRA_CAPSULE -> "Flacore Frosted Capsule"
+                        MiniPlayerDesignStyle.MOCHY_IPOD -> "Mochy iPod Classic Click-Wheel (Silver/Black/U2/Dark)"
                         MiniPlayerDesignStyle.MOCHY_AMBER -> "Mochy Amber Nixie & Dual VU Deck"
-                        MiniPlayerDesignStyle.MOCHY_MIXIT -> "Mochy MixIt Club DJ Platter"
+                        MiniPlayerDesignStyle.MOCHY_MIXIT -> "Mochy MixIt DJ Deck (#F5D64B Gold + Sync)"
+                        MiniPlayerDesignStyle.MOCHY_BEDSIDE -> "Mochy Bedside OLED Nightstand (#FF8A3D)"
+                        MiniPlayerDesignStyle.MOCHY_PAPER -> "Mochy Thermal Paper Receipt (#F2F0EA)"
                         MiniPlayerDesignStyle.VALEN_GLASS -> stringResource(R.string.mini_player_style_valen_glass)
                         MiniPlayerDesignStyle.MOCHY_OUTLINE -> "Mochy Pure Ink Wireframe"
                         MiniPlayerDesignStyle.MOCHY_BUBBLE -> "Mochy PillLook Accent Bubble"

@@ -41,6 +41,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -290,7 +292,8 @@ fun NoctyraWrappedScreen(
     navController: NavController,
     viewModel: StatsViewModel = hiltViewModel(),
 ) {
-    var wrappedMode by rememberSaveable { mutableIntStateOf(0) } // 0 = Simp × Namida (default), 1 = NomaTune, 2 = Prism
+    // 0 = SimpMusic, 1 = Namida, 2 = Prism Rewind, 3 = NomaTune, 4 = Mochy Receipt
+    var wrappedMode by rememberSaveable { mutableIntStateOf(0) }
     val currentEntry = navController.currentBackStackEntry
     val recapImmersiveFlow = remember(currentEntry) {
         currentEntry?.savedStateHandle?.getStateFlow("recap_immersive", false)
@@ -301,20 +304,28 @@ fun NoctyraWrappedScreen(
 
     Box(modifier = Modifier.fillMaxSize()) {
         when (wrappedMode) {
-            0 -> SimpNamidaWrappedContent(
+            0 -> SimpMusicAuthenticWrappedContent(
                 navController = navController,
                 viewModel = viewModel,
                 storyOpen = simpStoryOpen,
                 onStoryOpenChange = { simpStoryOpen = it },
             )
-            1 -> moe.rukamori.archivetune.nomarecap.NomaYearInMusicScreen(
+            1 -> NamidaAuthenticWrappedContent(
                 navController = navController,
+                viewModel = viewModel,
             )
-            else -> PrismWrappedContent(
+            2 -> PrismWrappedContent(
                 navController = navController,
                 viewModel = viewModel,
                 storyOpen = prismStoryOpen,
                 onStoryOpenChange = { prismStoryOpen = it },
+            )
+            3 -> moe.rukamori.archivetune.nomarecap.NomaYearInMusicScreen(
+                navController = navController,
+            )
+            else -> MochyReceiptWrappedContent(
+                navController = navController,
+                viewModel = viewModel,
             )
         }
 
@@ -322,23 +333,28 @@ fun NoctyraWrappedScreen(
             val bottomInset = LocalPlayerAwareWindowInsets.current.asPaddingValues().calculateBottomPadding()
             Surface(
                 shape = CircleShape,
-                color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.94f),
+                color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.95f),
                 tonalElevation = 6.dp,
-                shadowElevation = 8.dp,
+                shadowElevation = 10.dp,
                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)),
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
+                    .padding(horizontal = 12.dp, vertical = 0.dp)
                     .padding(bottom = bottomInset + 14.dp),
             ) {
                 Row(
-                    modifier = Modifier.padding(horizontal = 5.dp, vertical = 4.dp),
+                    modifier = Modifier
+                        .horizontalScroll(rememberScrollState())
+                        .padding(horizontal = 6.dp, vertical = 4.dp),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(3.dp),
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
                     listOf(
-                        0 to "Simp × Namida",
-                        1 to "NomaTune",
+                        0 to "SimpMusic",
+                        1 to "Namida",
                         2 to "Prism",
+                        3 to "NomaTune",
+                        4 to "Mochy Receipt",
                     ).forEach { (modeIdx, label) ->
                         val selected = wrappedMode == modeIdx
                         Surface(
@@ -350,6 +366,7 @@ fun NoctyraWrappedScreen(
                                 text = label,
                                 style = MaterialTheme.typography.labelMedium,
                                 fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                                maxLines = 1,
                                 color = if (selected) {
                                     MaterialTheme.colorScheme.onPrimary
                                 } else {
@@ -540,6 +557,20 @@ private fun PrismWrappedContent(
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .padding(horizontal = 16.dp, vertical = 6.dp),
+                                )
+                            }
+
+                            item(key = "prism_year_calendar", contentType = "calendar") {
+                                val dayArray = remember(listeningByDayOfWeek) {
+                                    val arr = LongArray(7)
+                                    listeningByDayOfWeek.forEach { if (it.slot in 0..6) arr[it.slot] = it.timeListened }
+                                    arr
+                                }
+                                PrismYearCalendarCard(
+                                    byWeekday = dayArray,
+                                    totalPlays = listeningSummary.totalPlayCount,
+                                    accent = personality.accentHex,
+                                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
                                 )
                             }
 

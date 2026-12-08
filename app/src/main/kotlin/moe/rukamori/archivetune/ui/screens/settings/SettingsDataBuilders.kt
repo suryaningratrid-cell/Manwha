@@ -54,10 +54,10 @@ fun buildSettingsGroups(
             ),
         )
 
-        // Noctyra Studio Hub (DJ Mix, Modules, Wrapped, Aura Flow, SpatialFlow)
+        // Flacore Studio Hub (DJ Mix, Modules, Wrapped, Aura Flow, SpatialFlow)
         add(
             SettingsGroup(
-                title = "Noctyra Studio",
+                title = "Flacore Studio",
                 items =
                     listOf(
                         SettingsItem(
@@ -72,15 +72,15 @@ fun buildSettingsGroups(
                             key = "noctyra_modules",
                             icon = painterResource(R.drawable.ic_palette),
                             title = "Modules & Extensions",
-                            subtitle = "Pasang modul Skin JSON, Liquid Glass, DJ DSP & skrip QuickJS (.js)",
+                            subtitle = "Install Skin JSON, Liquid Glass, DJ DSP & QuickJS (.js) extensions",
                             accentColor = MaterialTheme.colorScheme.secondary,
                             onClick = { navController.navigate("noctyra_modules") },
                         ),
                         SettingsItem(
                             key = "noctyra_wrapped",
                             icon = painterResource(R.drawable.stats),
-                            title = "Wrapped · SimpMusic × Namida",
-                            subtitle = "Story Reel 9-Slide, 24h Clock, Sonic DNA & 4 Poster PNG",
+                            title = "5-Engine Wrapped & Rewind",
+                            subtitle = "SimpMusic · Namida Quiz · Prism · NomaTune · Mochy Receipt",
                             accentColor = MaterialTheme.colorScheme.tertiary,
                             onClick = { navController.navigate("noctyra_wrapped") },
                         ),

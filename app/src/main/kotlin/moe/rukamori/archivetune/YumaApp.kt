@@ -130,7 +130,7 @@ fun YumaApp(
     val homeBackgroundStyle by
     rememberEnumPreference(
         HomeBackgroundStyleKey,
-        HomeBackgroundStyle.AURORA,
+        HomeBackgroundStyle.TONAL,
     )
 
     val randomHomeBackgroundOnStartup by
@@ -147,21 +147,25 @@ fun YumaApp(
     val effectiveHomeBackgroundStyle =
         when {
             randomHomeBackgroundOnStartup -> randomStartupStyle
-            themePreset == AppThemePreset.MELO ||
-                themePreset == AppThemePreset.MOCHY_OUTLINE ||
-                themePreset == AppThemePreset.MOCHY_TERMINAL ||
-                themePreset == AppThemePreset.MOCHY_IPOD ||
-                themePreset == AppThemePreset.MOCHY_PAPER ->
+            themePreset.isMochyFamily ||
+                themePreset == AppThemePreset.MELO ||
+                themePreset == AppThemePreset.ZYX_POP ||
+                themePreset == AppThemePreset.BITCHORD ->
                 HomeBackgroundStyle.OFF
-            homeBackgroundStyle == HomeBackgroundStyle.TONAL && themePreset == AppThemePreset.ZYX_AURORA ->
+            (homeBackgroundStyle == HomeBackgroundStyle.TONAL || homeBackgroundStyle == HomeBackgroundStyle.OFF) &&
+                themePreset == AppThemePreset.ZYX_AURORA ->
                 HomeBackgroundStyle.AURORA
-            homeBackgroundStyle == HomeBackgroundStyle.TONAL && themePreset == AppThemePreset.ZYX_METEOR ->
+            (homeBackgroundStyle == HomeBackgroundStyle.TONAL || homeBackgroundStyle == HomeBackgroundStyle.OFF) &&
+                themePreset == AppThemePreset.ZYX_METEOR ->
                 HomeBackgroundStyle.STARRY_METEOR
-            homeBackgroundStyle == HomeBackgroundStyle.TONAL && themePreset == AppThemePreset.ZYX_SMOKE ->
+            (homeBackgroundStyle == HomeBackgroundStyle.TONAL || homeBackgroundStyle == HomeBackgroundStyle.OFF) &&
+                themePreset == AppThemePreset.ZYX_SMOKE ->
                 HomeBackgroundStyle.SMOKE_NEBULA
-            homeBackgroundStyle == HomeBackgroundStyle.TONAL && themePreset == AppThemePreset.ZYX_SAKURA ->
+            (homeBackgroundStyle == HomeBackgroundStyle.TONAL || homeBackgroundStyle == HomeBackgroundStyle.OFF) &&
+                themePreset == AppThemePreset.ZYX_SAKURA ->
                 HomeBackgroundStyle.SAKURA
-            homeBackgroundStyle == HomeBackgroundStyle.TONAL && themePreset == AppThemePreset.ZYX_FOREST ->
+            (homeBackgroundStyle == HomeBackgroundStyle.TONAL || homeBackgroundStyle == HomeBackgroundStyle.OFF) &&
+                themePreset == AppThemePreset.ZYX_FOREST ->
                 HomeBackgroundStyle.AUTUMN_LEAVES
             else -> homeBackgroundStyle
         }
@@ -191,8 +195,11 @@ fun YumaApp(
             useDarkTheme &&
             !themePreset.isMeloLook &&
             !themePreset.isZyxFamily &&
-            !themePreset.isTerminalLook &&
-            themePreset != AppThemePreset.MOCHY_MIXIT
+            !themePreset.isMochyFamily
+
+    LaunchedEffect(Unit) {
+        moe.rukamori.archivetune.floating.FloatingLyricsController.initializeFromContext(activity.applicationContext)
+    }
 
     val dynamicThemeColorState =
         rememberDynamicThemeColor(

@@ -1,88 +1,70 @@
 <div align="center">
 
-  <img src="assets/noctyra_logo.png" width="148" height="148" alt="Noctyra Music Logo" />
+<img src="assets/flacore_banner.png" alt="Flacore Banner" width="100%" />
 
-  <h1>Noctyra Music</h1>
-  <p>
-    <strong>Audiophile Hybrid Music Client for Android — Liquid Glass Aesthetics, 60–120fps Synced Lyrics, Vinyl Turntable & Dual-Deck DJ Studio</strong><br />
-    <sub>YouTube Music + Spotify Ecosystem + Local Hi-Res FLAC · Zero Ads · Zero Telemetry</sub>
-  </p>
+<br />
 
-  <p>
-    <img src="assets/badges/release-v1.8.0.svg" height="26" alt="Release v1.8.0-Noctyra" />
-    <img src="assets/badges/visibility-draft.svg" height="26" alt="Private Draft Release" />
-    <img src="assets/badges/platform-android.svg" height="26" alt="Android 8.0 - 16" />
-    <img src="assets/badges/arch-arm64.svg" height="26" alt="arm64-v8a Signed" />
-    <img src="assets/badges/engine-audio.svg" height="26" alt="Hi-Res & Liquid Glass" />
-  </p>
+<img src="assets/flacore_logo.png" alt="Flacore Logo" width="104" height="104" style="border-radius: 26px;" />
 
-  <br />
+# Flacore
 
-  <img src="assets/noctyra_banner.png" width="92%" alt="Noctyra Music Player Showcase" />
+**Audiophile Hi-Res Streaming, Real-Time AGSL Optical Liquid Glass & 23-Skin Music Studio for Android**
+
+[![Version](https://img.shields.io/badge/Release-v1.9.0--Flacore-E8E2DC?style=for-the-badge&logo=android&logoColor=080910)](#)
+[![Architecture](https://img.shields.io/badge/ABI-arm64--v8a-5EEAD4?style=for-the-badge)](#)
+[![Android](https://img.shields.io/badge/Android-8.0%2B%20(API%2026--37)-B39DFF?style=for-the-badge)](#)
+[![License](https://img.shields.io/badge/License-GPL--3.0-F5D64B?style=for-the-badge)](LICENSE)
 
 </div>
 
 ---
 
-## Ringkasan Proyek
+## Overview
 
-**Noctyra Music (`app.noctyra.music`)** adalah pemutar musik hibrida kelas audiophile untuk Android yang memadukan mesin audio **Dual-Deck Gapless/Automix**, shader optik **AGSL Clear Liquid Glass**, **4 mesin lirik 60–120fps** lengkap dengan panggung piringan hitam **33⅓ RPM Vinyl LP**, **18 preset tema autentik**, **16 arsitektur Mini-Player**, analitik **SimpMusic × Namida Wrapped**, serta sistem **Modules & Extensions (`.json` / `.js`)**.
-
-> **Catatan Privasi Rilis**: Seluruh paket instalasi APK disimpan dalam mode **Private Draft Release** di halaman *Releases* repositori ini sehingga hanya pemilik akun yang dapat melihat dan mengunduhnya.
+**Flacore** (`v1.9.0-Flacore`, `versionCode = 19`) is a precision-engineered Android music & streaming studio combining Hi-Res local + YouTube Music playback with real-time **AGSL Optical Liquid Glass**, all **13 authentic `Mochy-Music` hardware & editorial skins**, a **1:1 Mochy tailed speech-bubble Floating Lyrics Pill**, harmonized **NetherFlow + Vinyl LP** live lyrics stages, **SimpMusic Dual-Deck DJ Mix**, and a **5-Engine Wrapped & Rewind Studio**.
 
 ---
 
-## Sorotan Fitur Utama (`v1.8.0-Noctyra`)
+## Key Highlights in Flacore v1.9.0
 
-<table>
-  <tr>
-    <td width="50%" valign="top">
-      <h3>1. 4 Mesin Lirik 60–120fps + Vinyl LP Stage</h3>
-      <ul>
-        <li><b>Valen, NetherFlow, Aether & Karaoke</b> berjalan mulus dengan interpolasi frame real-time (<code>withFrameNanos</code>).</li>
-        <li><b>Panggung Vinyl LP 33⅓ RPM</b> interaktif dengan fitur <i>finger-scratch scrubbing</i>, lengan jarum (<i>tonearm</i>), dan lirik tersinkronisasi.</li>
-        <li><b>Mochy Floating Lyrics</b>: Kapsul & Orb melayang di dalam aplikasi maupun di atas aplikasi lain (Android 11–16).</li>
-      </ul>
-    </td>
-    <td width="50%" valign="top">
-      <h3>2. Clear Liquid Glass & 16 Mini-Player</h3>
-      <ul>
-        <li><b>AGSL Clear Liquid Glass</b> dengan refraksi tepi optik, dispersi kromatik, <i>caustic</i>, dan kilau spekular.</li>
-        <li><b>16 Desain Mini-Player</b> termasuk <i>Melo Monochrome Dot-Matrix</i>, <i>Mochy iPod Click-Wheel</i>, <i>Amber Nixie Tube</i>, dan <i>MixIt Club</i>.</li>
-        <li><b>Auto-Follow Theme</b> & panel kustomisasi kontekstual per gaya.</li>
-      </ul>
-    </td>
-  </tr>
-  <tr>
-    <td width="50%" valign="top">
-      <h3>3. SimpMusic Dual-Deck DJ Mix & DSP</h3>
-      <ul>
-        <li>Konsol <b>Dual-Deck Turntable</b> dengan <i>Instant DJ Drop</i> dan 6 stasiun <b>Auto DJ Sets</b> instan.</li>
-        <li>Kontrol <b>Crossfade Curve</b>, <b>DJ Sweep Resonance Filter</b> (<i>Bass Kill</i>, <i>Club Warm</i>, <i>Airy Highs</i>), serta <b>Live Tempo & Semitone Pitch</b> (<i>Nightcore</i> / <i>Slowed + Reverb</i>).</li>
-      </ul>
-    </td>
-    <td width="50%" valign="top">
-      <h3>4. Wrapped Studio & Installable Modules</h3>
-      <ul>
-        <li><b>SimpMusic × Namida Wrapped</b>: Story Reel 9-Slide, <i>24-Hour Radial Sonic Clock</i>, <i>Loyalty Share %</i>, dan ekspor poster PNG 1080p dalam 4 tema.</li>
-        <li><b>Modules & Extensions Hub</b>: Pasang modul Skin JSON, preset DSP, panggung lirik, dan skrip <b>QuickJS (<code>.js</code>)</b>.</li>
-      </ul>
-    </td>
-  </tr>
-</table>
+### 1. Real-Time AGSL Optical Liquid Glass (`API 33+`)
+- **Live `RenderNode` Backdrop Capture**: Captures the live scrolling home feed & artwork behind the mini-player into an Android 13+ `RuntimeShader` (`uniform shader content;`) with zero opaque grey sheet block.
+- **Curved Meniscus Dome + Chromatic Dispersion**: Combines `aarush-io/melo`'s 3-zone dome refraction (`refrProfile`), 86% inner caustic ring, `1.08×` exposure & `1.30×` saturation boost, and dual specular glints with `Kyant0/AndroidLiquidGlass`'s 7-tap spectral RGB dispersion (`0f` frost by default for crystal-clear refraction).
+
+### 2. 23 Authentic Theme Skins (Including All 13 `Mochy-Music` Skins)
+- **Mochy Hardware & Editorial Suite (13 Skins)**: `Mochy Flagship` (`#0B0B0B` / `#E8E2DC` warm bone), `Apple Dark` (`#FA2D48`), `iPod Classic Silver`, `iPod Classic Black`, `iPod U2 Special Edition` (`#DE2029`), `iPod True Dark`, `MixIt Club` (`#F5D64B` + `#7BE3FF`), `Bedside OLED` (`#86E6A9`), `Nothing Outline`, `CRT Terminal` (`#52E06A`), `Amber Nixie` (`#FFB74D`), `Blush Dark` (`#F4A9C2` on `#0C0C0C`), and `Paper Editorial` (`#F7F5F0`).
+- **Studio Collection**: `Flacore Obsidian`, `Melo Monochrome` (`#000000` / `#18181B` / `#FAFAFA`), `ZYX Aurora / Meteor / Smoke / Sakura / Forest / Pop`, `BitChord`, and `Android Monet Dynamic`.
+
+### 3. 19 Mini-Player Architectures
+- Dedicated hardware-faithful cards for **Optical Liquid Glass**, **Melo Authentic Dot-Matrix**, **Mochy Flagship Frosted Pill**, **Mochy iPod Click-Wheel** (4 finishes including U2 Red wheel), **Mochy MixIt Club**, **Mochy Bedside OLED**, **Mochy Paper Strip**, **Nothing Dot-Matrix**, **Amber Nixie Tube**, **CRT Terminal**, and **Dynamic Island**.
+- Explicit manual override precedence alongside **Auto-Follow Active Theme (`AUTO_THEME`)**.
+
+### 4. 1:1 Mochy Tailed Speech-Bubble Floating Lyrics Pill
+- **Authentic `PathOperation.Union` Geometry**: `62dp` circular cover with live `ProgressRing` (`1.08×` lift while playing), gliding `46dp` circular Play/Pause button, and `58dp`/`98dp` tailed speech-bubble (`MochyTailedBubbleShape`) that flips its pointer tail automatically when docked left vs right.
+- **3 Interactive States (`COVER` · `PILL` · `OPEN`)**: Tap cover to tuck/summon, tap lyric bubble to open the interactive seek scrubber (`4.5s` auto-collapse), 2-slot `MochyKaraokeSweepText` word sweep, and automatic zero-permission in-app fallback when system overlay isn't active.
+
+### 5. Harmonized Mobile Lyrics Stages (`NetherFlow`, `Aether Vinyl`, `Valen`, `Karaoke`)
+- **NetherFlow Mobile Studio**: Uniform `Plus Jakarta Sans` (`Clean`) typography, `FLOW` vertical cascade, mobile-safe `21sp..38sp` auto-fit scaling inside status/control safe zones, and a bottom-docked `FX + 27-Mode` drawer that never collides with top player actions.
+- **Aether 33⅓ RPM Vinyl Stage**: Interactive finger-scratchable grooved LP turntable with live side-docked lyrics.
+
+### 6. 5-Engine Wrapped & Rewind Studio
+Switch seamlessly at the bottom of the Wrapped Studio across five distinct upstream-faithful recap experiences:
+1. **SimpMusic Wrapped**: Artwork-seeded dark palette, CRT scanlines, `2026` mosaic opener, 24-hour `ListeningRing`, 5-axis `FingerprintRadar`, 8-card story reel, and 9:16 PNG poster export.
+2. **Namida Wrapped**: `#121212` dark canvas with `#D2FA39` lime & `#B49BFF` purple glowing orbs, `-1°` tilted genre stickers, **interactive 5-option `#1 Song` quiz**, `2+3` asymmetric album grid, and `#F2F0E9` summary card.
+3. **Prism Rewind**: 4-color drifting mesh backdrop, `12×31` annual **YearCalendar** quartile heatmap, 7-day radial `WeekClock`, and listening personality archetype.
+4. **NomaTune Year-in-Music**: Pastel gradient showcase, tilted `#D9FF42` ribbons, `MY MUSICAL PASSPORT` 3-pill strip, and monumental minutes counter.
+5. **Mochy Thermal Receipt**: Serrated `ReceiptZigzagShape` (`#F2F0EA` paper, `#191919` monospace ink), itemized play counts, total listening duration, barcode footer, and high-res PNG thermal receipt export.
 
 ---
 
-## Unduhan Rilis Pribadi (Private Draft)
+## Building from Source
 
-Buka tab **[Releases](../../releases)** saat masuk (*login*) dengan akun pemilik GitHub untuk mengunduh berkas APK bertanda tangan resmi (`v2/v3 Signature Scheme`):
-
-| Varian Paket | Arsitektur | Package ID | Versi | Status |
-| :--- | :--- | :--- | :--- | :--- |
-| **`Noctyra-Music-v1.8.0-arm64-release.apk`** | `arm64-v8a` (64-bit) | `app.noctyra.music` | `1.8.0-Noctyra (18)` | **Private Draft** |
+```bash
+./gradlew assembleFossMobileArm64Release
+```
 
 ---
 
-## Lisensi
+## License
 
-Dirilis di bawah lisensi **GNU General Public License v3.0 (GPL-3.0)**.
+Licensed under the **GNU General Public License v3.0 (GPL-3.0)**. Built upon open-source foundations from InnerTune, ArchiveTune, YumaPlayer, Mochy-Music, Melo, AndroidLiquidGlass, NetherFlow, SimpMusic, Prism, Namida, and NomaTune.
