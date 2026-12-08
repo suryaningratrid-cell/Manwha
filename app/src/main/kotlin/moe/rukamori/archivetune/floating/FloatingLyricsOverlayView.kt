@@ -766,7 +766,7 @@ private fun MochyKaraokeSweepText(
         ) {
             val topY = ((size.height - layoutResult.size.height) * 0.5f).coerceAtLeast(0f)
             val drawX = -animatedPanPx
-            androidx.compose.ui.text.drawText(
+            drawText(
                 textLayoutResult = layoutResult,
                 color = inkColor,
                 topLeft = Offset(drawX, topY),
