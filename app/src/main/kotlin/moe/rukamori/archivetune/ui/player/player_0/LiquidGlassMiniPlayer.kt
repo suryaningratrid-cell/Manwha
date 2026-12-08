@@ -1,9 +1,11 @@
 /*
- * Flacore Music v1.9.0 — Live Optical Liquid Glass (RenderNode + AGSL) & Authentic Mochy / Melo Mini-Players
- * Ported & adapted from:
+ * Noctyra Music v1.9.0 — Live Optical Liquid Glass (RenderNode + AGSL) & Authentic Ported Mini-Players
+ * Ported 1:1 from:
+ * - `realidkroo/Mochy-Music` (`BottomSheet.kt` `PhoneMiniPill`, `MorphingCover.kt`, `MorphingSongInfo.kt`, `FrostedGlass.kt`) — GPL-3.0
+ * - `TycamiTech/FlaCore` (`lib/presentation/widgets/mini_player.dart`, `lib/core/theme/app_theme.dart`) — MIT
+ * - `LUC4N3X/Levyra-deepsound` (`MiniPlayerStyles.kt` `SuperExpressive` & `Connected`, `LevyraMiniPlayerStudio.kt`) — GPL-3.0
  * - `aarush-io/melo` (`ClearLiquidGlass.kt`, `MeloGlass.kt`, `MeloColors.kt`) — GPL-3.0
  * - `Kyant0/AndroidLiquidGlass` (`Shaders.kt` Chromatic Dispersion) — Apache-2.0
- * - `realidkroo/Mochy-Music` (`FrostedGlass.kt`, `IpodLook.kt`, `MixItTheme.kt`, `BedsideChrome.kt`, `RecapReceipt.kt`) — GPL-3.0
  */
 
 package moe.rukamori.archivetune.ui.player.player_0
@@ -11,15 +13,20 @@ package moe.rukamori.archivetune.ui.player.player_0
 import android.os.Build
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -34,6 +41,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.GenericShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -45,11 +53,15 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.StrokeCap
@@ -70,6 +82,7 @@ import androidx.compose.ui.unit.sp
 import coil3.request.ImageRequest
 import kotlin.math.PI
 import kotlin.math.abs
+import kotlin.math.cos
 import kotlin.math.roundToInt
 import kotlin.math.sin
 import moe.rukamori.archivetune.R
@@ -332,9 +345,18 @@ internal fun LiquidGlassMiniPlayerCard(
 }
 
 /**
- * Authentic `realidkroo/Mochy-Music` Flagship Frosted Chrome Mini-Player (`MOCHY_FLAGSHIP`):
- * `#131313` (`0.78f` frosted chrome, or `#1C1C1E` on Apple Dark) + subtle darkened cover wash +
- * `2px` `White.copy(alpha = 0.05f)` hairline + `12.dp` rounded cover + bone/crimson/blush accent!
+ * 1:1 Authentic `realidkroo/Mochy-Music` Collapsed Mini-Player (`BottomSheet.kt` `PhoneMiniPill`,
+ * `MorphingCover.kt` lines 790–865 & 1821–1846, `MorphingSongInfo.kt`, `FrostedGlass.kt`):
+ * - `height = 64.dp` stadium pill (`pillCorner = height / 2 = 32.dp`, or `0.dp` on square skins)
+ * - `#131313` (`0.78f` frosted chrome, `#1C1C1E` on Apple Dark) + subtle cover-palette tint wash +
+ *   procedural `0.035f` anti-banding grain + `2px` `White.copy(alpha = 0.05f)` `drawChromeOutline`
+ * - `48.dp × 48.dp` circular album cover (`ThumbnailCornerRadius = 24.dp`, `0.dp` on square skins)
+ *   inset `8.dp` from left/top/bottom (`(64.dp - 48.dp) / 2`)
+ * - `12.dp` gap to `MiniSongInfo` (`bodyMedium` `SemiBold` title + `artist` `bodySmall` with
+ *   `CompositingStrategy.Offscreen` + `0.82f..1.0f` `BlendMode.DstIn` right-edge fade)
+ * - Two `36.dp` borderless `onSurface` transport buttons (`8.dp` apart, `12.dp` from right edge,
+ *   `pressBounce` `0.88f` + circular `White.copy(alpha = 0.09f)` highlight + spring Play/Pause swap)
+ * - NO bottom progress bar (faithful to upstream Mochy collapsed `PhoneMiniPill`)!
  */
 @Composable
 internal fun MochyFlagshipMiniPlayerCard(
@@ -342,7 +364,7 @@ internal fun MochyFlagshipMiniPlayerCard(
     coverImageRequest: ImageRequest?,
     isAudible: Boolean,
     darkenedCoverWash: Color,
-    progressFraction: Float,
+    @Suppress("UNUSED_PARAMETER") progressFraction: Float,
     activeLyricLine: String?,
     dragOffsetPx: Float,
     swipeGestureModifier: Modifier,
@@ -352,56 +374,68 @@ internal fun MochyFlagshipMiniPlayerCard(
 ) {
     val haptics = rememberYumaHaptics()
     val preset = LocalAppThemePreset.current
+    val isSquare = preset.isSquareLook
     val baseChrome = if (preset == AppThemePreset.MOCHY_APPLE_DARK) Color(0xFF1C1C1E) else Color(0xFF131313)
-    val accent = when (preset) {
-        AppThemePreset.MOCHY_APPLE_DARK -> Color(0xFFFA2D48)
-        AppThemePreset.MOCHY_BLUSH -> Color(0xFFF4B8E4)
+    val onSurfaceInk = when (preset) {
+        AppThemePreset.MOCHY_BLUSH -> Color(0xFFFCEBF6)
         else -> Color(0xFFE0E0E0)
     }
-    val shape = RoundedCornerShape(22.dp)
-    val coverShape = RoundedCornerShape(12.dp)
-    val surfaceColor = lerp(baseChrome, darkenedCoverWash, 0.28f).copy(alpha = 0.84f)
+    val subInk = Color(0xFF9A9AA0)
+    val lyricAccent = when (preset) {
+        AppThemePreset.MOCHY_APPLE_DARK -> Color(0xFFFA2D48)
+        AppThemePreset.MOCHY_BLUSH -> Color(0xFFF4B8E4)
+        else -> onSurfaceInk
+    }
+
+    val pillRadius = if (isSquare) 0.dp else 32.dp
+    val pillShape = RoundedCornerShape(pillRadius)
+    val coverShape = if (isSquare) RoundedCornerShape(0.dp) else CircleShape
+    val surfaceTint = lerp(baseChrome, darkenedCoverWash, 0.16f).copy(alpha = 0.78f)
 
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .height(MiniPlayerHeight)
-            .clip(shape)
-            .background(surfaceColor)
-            .border(width = 1.dp, color = Color.White.copy(alpha = 0.07f), shape = shape)
+            .height(64.dp)
+            .clip(pillShape)
+            .background(surfaceTint)
             .drawBehind {
-                val trackY = size.height - 1.4.dp.toPx()
-                drawLine(
-                    color = Color.White.copy(alpha = 0.06f),
-                    start = Offset(18.dp.toPx(), trackY),
-                    end = Offset(size.width - 18.dp.toPx(), trackY),
-                    strokeWidth = 2.dp.toPx(),
-                    cap = StrokeCap.Round,
-                )
-                if (progressFraction > 0.003f) {
-                    val startX = 18.dp.toPx()
-                    val usable = (size.width - 36.dp.toPx()).coerceAtLeast(0f)
-                    drawLine(
-                        color = accent.copy(alpha = 0.88f),
-                        start = Offset(startX, trackY),
-                        end = Offset(startX + usable * progressFraction.coerceIn(0f, 1f), trackY),
-                        strokeWidth = 2.dp.toPx(),
-                        cap = StrokeCap.Round,
-                    )
+                // Exact `FrostedGlass.kt` 3.5% anti-banding grain + `drawChromeOutline` (`2px` `5%` white)
+                val step = 13.dp.toPx().coerceAtLeast(10f)
+                val cols = (size.width / step).toInt()
+                val rows = (size.height / step).toInt()
+                for (r in 0..rows) {
+                    for (c in 0..cols) {
+                        val h = ((c * 73856093) xor (r * 19349663)) and 0xFF
+                        if ((h and 3) == 0) {
+                            val gx = (c * step + (h % 9)).coerceIn(0f, size.width)
+                            val gy = (r * step + ((h shr 3) % 9)).coerceIn(0f, size.height)
+                            drawCircle(
+                                color = Color.White.copy(alpha = 0.035f),
+                                radius = 0.85f,
+                                center = Offset(gx, gy),
+                            )
+                        }
+                    }
                 }
+                val cr = if (isSquare) 0f else size.height * 0.5f
+                drawRoundRect(
+                    color = Color.White.copy(alpha = 0.05f),
+                    cornerRadius = CornerRadius(cr, cr),
+                    style = Stroke(width = 2f),
+                )
             },
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier
                 .fillMaxSize()
-                .padding(horizontal = 10.dp),
+                .padding(start = 8.dp, end = 12.dp),
         ) {
+            // `48.dp × 48.dp` `CircleShape` cover inset `8.dp` (`(64 - 48) / 2`)
             Box(
                 modifier = Modifier
-                    .size(45.dp)
+                    .size(48.dp)
                     .clip(coverShape)
-                    .border(0.6.dp, Color.White.copy(alpha = 0.10f), coverShape)
                     .clickable(onClick = onMediaAreaClick),
             ) {
                 MiniArtworkSlot(
@@ -411,10 +445,11 @@ internal fun MochyFlagshipMiniPlayerCard(
                 )
             }
 
-            Spacer(Modifier.width(11.dp))
+            Spacer(Modifier.width(12.dp))
 
+            // `MiniSongInfo` with `CompositingStrategy.Offscreen` + `0.82f..1.0f` `BlendMode.DstIn` right-edge fade
             Column(
-                verticalArrangement = Arrangement.Center,
+                verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterVertically),
                 modifier = Modifier
                     .weight(1f)
                     .then(swipeGestureModifier)
@@ -423,71 +458,123 @@ internal fun MochyFlagshipMiniPlayerCard(
                         interactionSource = remember { MutableInteractionSource() },
                         indication = null,
                         onClick = onMediaAreaClick,
-                    ),
+                    )
+                    .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+                    .drawWithContent {
+                        drawContent()
+                        drawRect(
+                            brush = Brush.horizontalGradient(
+                                0.0f to Color.Black,
+                                0.82f to Color.Black,
+                                1.0f to Color.Transparent,
+                            ),
+                            blendMode = BlendMode.DstIn,
+                        )
+                    },
             ) {
-                MarqueeText(
+                Text(
                     text = state.title.ifEmpty { "Mochy" },
-                    style = TextStyle(
-                        color = Color(0xFFF2F2F4),
-                        fontSize = 14.5.sp,
+                    style = MaterialTheme.typography.bodyMedium.copy(
+                        color = onSurfaceInk,
                         fontWeight = FontWeight.SemiBold,
-                        letterSpacing = (-0.15).sp,
                     ),
                     maxLines = 1,
-                    isVisible = true,
+                    softWrap = false,
+                    overflow = TextOverflow.Clip,
                 )
                 Text(
                     text = activeLyricLine?.takeIf { it.isNotBlank() } ?: state.artist,
-                    color = if (!activeLyricLine.isNullOrBlank()) accent else Color(0xFF9A9AA0),
-                    fontSize = 12.sp,
-                    fontWeight = if (!activeLyricLine.isNullOrBlank()) FontWeight.SemiBold else FontWeight.Normal,
+                    style = MaterialTheme.typography.bodySmall.copy(
+                        color = if (!activeLyricLine.isNullOrBlank()) lyricAccent else subInk,
+                        fontWeight = if (!activeLyricLine.isNullOrBlank()) FontWeight.Medium else FontWeight.Normal,
+                    ),
                     maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
+                    softWrap = false,
+                    overflow = TextOverflow.Clip,
                 )
             }
+
+            Spacer(Modifier.width(10.dp))
+
+            // Two `36.dp` borderless `onSurface` buttons (`8.dp` apart) with `pressBounce` + circular press highlight
+            MochyMiniChromeButton(
+                iconRes = if (isAudible) R.drawable.pause else R.drawable.play,
+                tint = onSurfaceInk,
+                animateSwapKey = isAudible,
+                onClick = {
+                    haptics.click()
+                    onAction(PlayerAction.PlayPause)
+                },
+            )
 
             Spacer(Modifier.width(8.dp))
 
-            Box(
-                contentAlignment = Alignment.Center,
-                modifier = Modifier
-                    .size(38.dp)
-                    .clip(RoundedCornerShape(13.dp))
-                    .background(Color.White.copy(alpha = 0.08f))
-                    .border(0.6.dp, Color.White.copy(alpha = 0.07f), RoundedCornerShape(13.dp))
-                    .clickable {
-                        haptics.click()
-                        onAction(PlayerAction.PlayPause)
-                    },
-            ) {
-                Icon(
-                    painter = painterResource(if (isAudible) R.drawable.pause else R.drawable.play),
-                    contentDescription = null,
-                    tint = accent,
-                    modifier = Modifier.size(19.dp),
-                )
-            }
-
-            Spacer(Modifier.width(5.dp))
-
-            Box(
-                contentAlignment = Alignment.Center,
-                modifier = Modifier
-                    .size(34.dp)
-                    .clip(RoundedCornerShape(11.dp))
-                    .clickable {
-                        haptics.click()
-                        onAction(PlayerAction.Next)
-                    },
-            ) {
-                Icon(
-                    painter = painterResource(R.drawable.skip_next),
-                    contentDescription = null,
-                    tint = Color(0xFFD4D4D8),
-                    modifier = Modifier.size(18.dp),
-                )
-            }
+            MochyMiniChromeButton(
+                iconRes = R.drawable.skip_next,
+                tint = onSurfaceInk,
+                animateSwapKey = null,
+                onClick = {
+                    haptics.click()
+                    onAction(PlayerAction.Next)
+                },
+            )
         }
+    }
+}
+
+@Composable
+private fun MochyMiniChromeButton(
+    iconRes: Int,
+    tint: Color,
+    animateSwapKey: Boolean?,
+    onClick: () -> Unit,
+) {
+    val interactionSource = remember { MutableInteractionSource() }
+    val pressed by interactionSource.collectIsPressedAsState()
+    val scale by animateFloatAsState(
+        targetValue = if (pressed) 0.88f else 1f,
+        animationSpec = spring(
+            dampingRatio = Spring.DampingRatioMediumBouncy,
+            stiffness = Spring.StiffnessMediumLow,
+        ),
+        label = "mochy_mini_btn_bounce",
+    )
+    val swapScale by animateFloatAsState(
+        targetValue = if (animateSwapKey == true) 1f else 0.94f,
+        animationSpec = spring(
+            dampingRatio = Spring.DampingRatioMediumBouncy,
+            stiffness = Spring.StiffnessMedium,
+        ),
+        label = "mochy_mini_icon_swap",
+    )
+
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier = Modifier
+            .size(36.dp)
+            .graphicsLayer {
+                scaleX = scale
+                scaleY = scale
+            }
+            .clip(CircleShape)
+            .background(if (pressed) Color.White.copy(alpha = 0.09f) else Color.Transparent)
+            .clickable(
+                interactionSource = interactionSource,
+                indication = null,
+                onClick = onClick,
+            ),
+    ) {
+        Icon(
+            painter = painterResource(iconRes),
+            contentDescription = null,
+            tint = tint,
+            modifier = Modifier
+                .size(19.dp)
+                .graphicsLayer {
+                    scaleX = swapScale
+                    scaleY = swapScale
+                },
+        )
     }
 }
 
@@ -1540,6 +1627,727 @@ internal fun MochyMixItClubMiniPlayerCard(
                     contentDescription = null,
                     tint = syncCyan,
                     modifier = Modifier.size(17.dp),
+                )
+            }
+        }
+    }
+}
+
+// ============================================================================================
+// 1:1 `TycamiTech/FlaCore` Soft Porcelain Neumorphic Mini-Player (`lib/presentation/widgets/mini_player.dart`)
+// ============================================================================================
+
+/**
+ * 1:1 Authentic Port of `TycamiTech/FlaCore` `MiniPlayer` (`mini_player.dart` + `app_theme.dart`):
+ * - `66.dp` `#FFFFFF` convex Soft Porcelain Neumorphic card (`22.dp` radius, dual diffused
+ *   white `-6,-6` & `#1F7A859E` `+6,+6` shadows + `#99FFFFFF` specular rim)
+ * - `46.dp` `#14171E` 12-second rotating grooved vinyl disc with `#22FFFFFF` groove ring,
+ *   `26.dp` circular album cover center label, and `5.dp` `#0F1218` center spindle hole
+ * - `14.5.sp` Bold `#1E232E` title + `12.sp` Medium `#6B7385` artist / synced lyric
+ * - `38.dp` Play/Pause & `36.dp` Skip Next white convex neumorphic circular buttons
+ * - Bottom `2.dp` slim progress bar (`#E5E9F0` track + `#7E8695` fill) clipped inside `22.dp`!
+ */
+@Composable
+internal fun FlaCoreNeumorphicMiniPlayerCard(
+    state: PlayerUiState,
+    coverImageRequest: ImageRequest?,
+    isAudible: Boolean,
+    progressFraction: Float,
+    activeLyricLine: String?,
+    dragOffsetPx: Float,
+    swipeGestureModifier: Modifier,
+    onAction: (PlayerAction) -> Unit,
+    onMediaAreaClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val haptics = rememberYumaHaptics()
+    val cardShape = RoundedCornerShape(22.dp)
+    val charcoal = Color(0xFF1E232E)
+    val slate = Color(0xFF6B7385)
+
+    // Exact 12-second linear vinyl rotation (`Duration(seconds: 12)` in `mini_player.dart`)
+    val spinDeg = if (isAudible) {
+        val spinTransition = rememberInfiniteTransition(label = "flacore_vinyl_spin")
+        spinTransition.animateFloat(
+            initialValue = 0f,
+            targetValue = 360f,
+            animationSpec = infiniteRepeatable(
+                animation = tween(durationMillis = 12_000, easing = LinearEasing),
+                repeatMode = RepeatMode.Restart,
+            ),
+            label = "flacore_vinyl_deg",
+        ).value
+    } else {
+        0f
+    }
+
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .height(66.dp)
+            .drawBehind {
+                val cr = CornerRadius(22.dp.toPx(), 22.dp.toPx())
+                // Bottom-right cool slate neumorphic drop shadow (`+4,+6` `#1F7A859E`)
+                drawRoundRect(
+                    color = Color(0x227A859E),
+                    topLeft = Offset(3.dp.toPx(), 4.dp.toPx()),
+                    size = size,
+                    cornerRadius = cr,
+                )
+                // Top-left porcelain white highlight (`-3,-3` `#E6FFFFFF`)
+                drawRoundRect(
+                    color = Color(0xE6FFFFFF),
+                    topLeft = Offset((-2).dp.toPx(), (-2.5).dp.toPx()),
+                    size = size,
+                    cornerRadius = cr,
+                )
+            }
+            .clip(cardShape)
+            .background(
+                Brush.linearGradient(
+                    colors = listOf(Color(0xFFFFFFFF), Color(0xFFF6F9FD)),
+                ),
+            )
+            .border(width = 1.dp, color = Color(0x307A859E), shape = cardShape),
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(start = 12.dp, end = 12.dp, bottom = 2.dp),
+        ) {
+            // 46dp Rotating Grooved Vinyl Disc (`#14171E`, `#22FFFFFF` groove, `26.dp` cover, `5.dp` spindle)
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier
+                    .size(46.dp)
+                    .graphicsLayer { rotationZ = spinDeg }
+                    .clip(CircleShape)
+                    .background(Color(0xFF14171E))
+                    .border(width = 0.8.dp, color = Color(0x337A859E), shape = CircleShape)
+                    .drawBehind {
+                        // Concentric micro-grooves + diagonal vinyl sheen (`mini_player.dart`)
+                        drawCircle(
+                            color = Color(0x22FFFFFF),
+                            radius = size.minDimension * 0.41f,
+                            style = Stroke(width = 1.dp.toPx()),
+                        )
+                        drawCircle(
+                            color = Color(0x16FFFFFF),
+                            radius = size.minDimension * 0.34f,
+                            style = Stroke(width = 0.8.dp.toPx()),
+                        )
+                    }
+                    .clickable(onClick = onMediaAreaClick),
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(26.dp)
+                        .clip(CircleShape),
+                ) {
+                    MiniArtworkSlot(
+                        coverImageRequest = coverImageRequest,
+                        placeholderResId = state.placeholderResId,
+                        hideForMorph = false,
+                    )
+                }
+                // 5dp center spindle hole (`#0F1218`)
+                Box(
+                    modifier = Modifier
+                        .size(5.dp)
+                        .clip(CircleShape)
+                        .background(Color(0xFF0F1218))
+                        .border(0.5.dp, Color.White.copy(alpha = 0.35f), CircleShape),
+                )
+            }
+
+            Spacer(Modifier.width(12.dp))
+
+            Column(
+                verticalArrangement = Arrangement.Center,
+                modifier = Modifier
+                    .weight(1f)
+                    .then(swipeGestureModifier)
+                    .offset { IntOffset(dragOffsetPx.roundToInt(), 0) }
+                    .clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null,
+                        onClick = onMediaAreaClick,
+                    ),
+            ) {
+                MarqueeText(
+                    text = state.title.ifEmpty { "Noctyra Music" },
+                    style = TextStyle(
+                        color = charcoal,
+                        fontSize = 14.5.sp,
+                        fontWeight = FontWeight.Bold,
+                        letterSpacing = (-0.2).sp,
+                    ),
+                    maxLines = 1,
+                    isVisible = true,
+                )
+                Text(
+                    text = activeLyricLine?.takeIf { it.isNotBlank() } ?: state.artist,
+                    color = if (!activeLyricLine.isNullOrBlank()) charcoal.copy(alpha = 0.85f) else slate,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Medium,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+
+            Spacer(Modifier.width(8.dp))
+
+            // 38dp Play/Pause convex porcelain circle
+            FlaCoreConvexCircleButton(
+                sizeDp = 38,
+                iconRes = if (isAudible) R.drawable.pause else R.drawable.play,
+                iconSizeDp = 19,
+                tint = charcoal,
+                onClick = {
+                    haptics.click()
+                    onAction(PlayerAction.PlayPause)
+                },
+            )
+
+            Spacer(Modifier.width(8.dp))
+
+            // 36dp Skip Next convex porcelain circle
+            FlaCoreConvexCircleButton(
+                sizeDp = 36,
+                iconRes = R.drawable.skip_next,
+                iconSizeDp = 18,
+                tint = charcoal,
+                onClick = {
+                    haptics.click()
+                    onAction(PlayerAction.Next)
+                },
+            )
+        }
+
+        // Bottom 2.dp slim progress bar (`#E5E9F0` track + `#7E8695` fill)
+        Box(
+            modifier = Modifier
+                .align(Alignment.BottomStart)
+                .fillMaxWidth()
+                .height(2.dp)
+                .background(Color(0xFFE5E9F0)),
+        ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxHeight()
+                    .fillMaxWidth(progressFraction.coerceIn(0f, 1f))
+                    .background(Color(0xFF7E8695)),
+            )
+        }
+    }
+}
+
+@Composable
+private fun FlaCoreConvexCircleButton(
+    sizeDp: Int,
+    iconRes: Int,
+    iconSizeDp: Int,
+    tint: Color,
+    onClick: () -> Unit,
+) {
+    val interactionSource = remember { MutableInteractionSource() }
+    val pressed by interactionSource.collectIsPressedAsState()
+    val scale by animateFloatAsState(
+        targetValue = if (pressed) 0.92f else 1f,
+        animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy),
+        label = "flacore_btn_scale",
+    )
+
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier = Modifier
+            .size(sizeDp.dp)
+            .graphicsLayer {
+                scaleX = scale
+                scaleY = scale
+            }
+            .drawBehind {
+                if (!pressed) {
+                    drawCircle(
+                        color = Color(0x247A859E),
+                        radius = size.minDimension * 0.50f,
+                        center = Offset(center.x + 1.5.dp.toPx(), center.y + 2.dp.toPx()),
+                    )
+                }
+            }
+            .clip(CircleShape)
+            .background(
+                if (pressed) Color(0xFFEAEFF7) else Color(0xFFFFFFFF),
+            )
+            .border(width = 0.8.dp, color = Color(0x2E7A859E), shape = CircleShape)
+            .clickable(
+                interactionSource = interactionSource,
+                indication = null,
+                onClick = onClick,
+            ),
+    ) {
+        Icon(
+            painter = painterResource(iconRes),
+            contentDescription = null,
+            tint = tint,
+            modifier = Modifier.size(iconSizeDp.dp),
+        )
+    }
+}
+
+// ============================================================================================
+// 1:1 `LUC4N3X/Levyra-deepsound` MiniPlayerStudio (`MiniPlayerStyles.kt`: SuperExpressive & Connected)
+// ============================================================================================
+
+private val LevyraCookie12Shape = GenericShape { size, _ ->
+    val cx = size.width * 0.5f
+    val cy = size.height * 0.5f
+    val baseR = minOf(cx, cy)
+    val steps = 120
+    for (s in 0..steps) {
+        val theta = (s.toFloat() / steps.toFloat()) * (2f * PI.toFloat())
+        val r = baseR * (0.90f + 0.10f * cos(12f * theta))
+        val px = cx + r * cos(theta)
+        val py = cy + r * sin(theta)
+        if (s == 0) moveTo(px, py) else lineTo(px, py)
+    }
+    close()
+}
+
+/**
+ * 1:1 Authentic Port of `LUC4N3X/Levyra-deepsound` `MiniPlayerStyle.SuperExpressive` (`MiniPlayerStyles.kt`):
+ * - Spring-morphing outer corner (`32.dp` stadium pill when playing ↔ `22.dp` squircle when paused)
+ * - 12-lobed Material 3 Expressive Cookie scalloped spinning cover (`18s` per revolution)
+ * - Dynamic spring-morphing Play/Pause button (`CircleShape` playing ↔ `14.dp` squircle paused)
+ * - Animated sinusoidal Wavy progress bar along the bottom edge!
+ */
+@Composable
+internal fun LevyraExpressiveMiniPlayerCard(
+    state: PlayerUiState,
+    coverImageRequest: ImageRequest?,
+    isAudible: Boolean,
+    accentColor: Color,
+    progressFraction: Float,
+    activeLyricLine: String?,
+    dragOffsetPx: Float,
+    swipeGestureModifier: Modifier,
+    onAction: (PlayerAction) -> Unit,
+    onMediaAreaClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val haptics = rememberYumaHaptics()
+    val scheme = MaterialTheme.colorScheme
+    val accent = if (scheme.primary.luminance() > 0.04f) scheme.primary else accentColor
+
+    val outerCorner by animateDpAsState(
+        targetValue = if (isAudible) 32.dp else 22.dp,
+        animationSpec = spring(
+            dampingRatio = Spring.DampingRatioMediumBouncy,
+            stiffness = Spring.StiffnessMediumLow,
+        ),
+        label = "levyra_expressive_corner",
+    )
+    val playBtnCorner by animateDpAsState(
+        targetValue = if (isAudible) 20.dp else 13.dp,
+        animationSpec = spring(
+            dampingRatio = Spring.DampingRatioMediumBouncy,
+            stiffness = Spring.StiffnessMedium,
+        ),
+        label = "levyra_play_corner",
+    )
+
+    val infinite = rememberInfiniteTransition(label = "levyra_expressive_wave")
+    val cookieRot = if (isAudible) {
+        infinite.animateFloat(
+            initialValue = 0f,
+            targetValue = 360f,
+            animationSpec = infiniteRepeatable(
+                animation = tween(durationMillis = 18_000, easing = LinearEasing),
+                repeatMode = RepeatMode.Restart,
+            ),
+            label = "levyra_cookie_rot",
+        ).value
+    } else {
+        0f
+    }
+    val wavePhase = if (isAudible) {
+        infinite.animateFloat(
+            initialValue = 0f,
+            targetValue = (2f * PI).toFloat(),
+            animationSpec = infiniteRepeatable(
+                animation = tween(durationMillis = 1_600, easing = LinearEasing),
+                repeatMode = RepeatMode.Restart,
+            ),
+            label = "levyra_wave_phase",
+        ).value
+    } else {
+        0f
+    }
+
+    val shape = RoundedCornerShape(outerCorner)
+    val wavePath = remember { Path() }
+
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .height(66.dp)
+            .clip(shape)
+            .background(
+                Brush.horizontalGradient(
+                    listOf(
+                        scheme.surfaceContainerHigh.copy(alpha = 0.94f),
+                        lerp(scheme.surfaceContainer, accent, 0.14f).copy(alpha = 0.94f),
+                    ),
+                ),
+            )
+            .border(
+                width = 1.dp,
+                brush = Brush.linearGradient(
+                    listOf(accent.copy(alpha = 0.42f), Color.White.copy(alpha = 0.10f)),
+                ),
+                shape = shape,
+            ),
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(start = 10.dp, end = 12.dp, bottom = 5.dp),
+        ) {
+            // 12-lobed Cookie scalloped spinning cover (`MiniPlayerStyle.SuperExpressive`)
+            Box(
+                modifier = Modifier
+                    .size(46.dp)
+                    .graphicsLayer { rotationZ = cookieRot }
+                    .clip(LevyraCookie12Shape)
+                    .border(1.dp, accent.copy(alpha = 0.55f), LevyraCookie12Shape)
+                    .clickable(onClick = onMediaAreaClick),
+            ) {
+                MiniArtworkSlot(
+                    coverImageRequest = coverImageRequest,
+                    placeholderResId = state.placeholderResId,
+                    hideForMorph = false,
+                )
+            }
+
+            Spacer(Modifier.width(11.dp))
+
+            Column(
+                verticalArrangement = Arrangement.Center,
+                modifier = Modifier
+                    .weight(1f)
+                    .then(swipeGestureModifier)
+                    .offset { IntOffset(dragOffsetPx.roundToInt(), 0) }
+                    .clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null,
+                        onClick = onMediaAreaClick,
+                    ),
+            ) {
+                MarqueeText(
+                    text = state.title.ifEmpty { "Levyra Studio" },
+                    style = TextStyle(
+                        color = scheme.onSurface,
+                        fontSize = 14.5.sp,
+                        fontWeight = FontWeight.Bold,
+                    ),
+                    maxLines = 1,
+                    isVisible = true,
+                )
+                Text(
+                    text = activeLyricLine?.takeIf { it.isNotBlank() } ?: state.artist,
+                    color = if (!activeLyricLine.isNullOrBlank()) accent else scheme.onSurfaceVariant,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Medium,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+
+            Spacer(Modifier.width(8.dp))
+
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier
+                    .size(40.dp)
+                    .clip(RoundedCornerShape(playBtnCorner))
+                    .background(accent)
+                    .clickable {
+                        haptics.click()
+                        onAction(PlayerAction.PlayPause)
+                    },
+            ) {
+                Icon(
+                    painter = painterResource(if (isAudible) R.drawable.pause else R.drawable.play),
+                    contentDescription = null,
+                    tint = if (accent.luminance() > 0.52f) Color(0xFF0E1015) else Color.White,
+                    modifier = Modifier.size(19.dp),
+                )
+            }
+
+            Spacer(Modifier.width(6.dp))
+
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier
+                    .size(34.dp)
+                    .clip(CircleShape)
+                    .background(scheme.onSurface.copy(alpha = 0.08f))
+                    .clickable {
+                        haptics.click()
+                        onAction(PlayerAction.Next)
+                    },
+            ) {
+                Icon(
+                    painter = painterResource(R.drawable.skip_next),
+                    contentDescription = null,
+                    tint = scheme.onSurface,
+                    modifier = Modifier.size(18.dp),
+                )
+            }
+        }
+
+        // Sinusoidal Wavy Progress Bar (`MiniPlayerStyles.kt` `WavyMiniProgress`)
+        Canvas(
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .fillMaxWidth()
+                .padding(horizontal = 20.dp)
+                .height(8.dp),
+        ) {
+            val midY = size.height * 0.5f
+            val frac = progressFraction.coerceIn(0f, 1f)
+            val activeEndX = size.width * frac
+            val amp = if (isAudible) 2.1.dp.toPx() else 0.7.dp.toPx()
+            val wavelength = 18.dp.toPx().coerceAtLeast(8f)
+
+            if (activeEndX > 2f) {
+                wavePath.reset()
+                var x = 0f
+                var first = true
+                while (x <= activeEndX) {
+                    val y = midY + sin((x / wavelength) * (2f * PI.toFloat()) - wavePhase) * amp
+                    if (first) {
+                        wavePath.moveTo(x, y)
+                        first = false
+                    } else {
+                        wavePath.lineTo(x, y)
+                    }
+                    x += 3f
+                }
+                drawPath(
+                    path = wavePath,
+                    color = accent,
+                    style = Stroke(width = 2.2.dp.toPx(), cap = StrokeCap.Round),
+                )
+            }
+
+            if (activeEndX < size.width) {
+                drawLine(
+                    color = scheme.onSurface.copy(alpha = 0.16f),
+                    start = Offset(activeEndX, midY),
+                    end = Offset(size.width, midY),
+                    strokeWidth = 2.dp.toPx(),
+                    cap = StrokeCap.Round,
+                )
+            }
+        }
+    }
+}
+
+/**
+ * 1:1 Authentic Port of `LUC4N3X/Levyra-deepsound` `MiniPlayerStyle.Connected` (`MiniPlayerStyles.kt` +
+ * `LevyraMiniPlayerStudio.kt`):
+ * - Dual-Island Connected Bridge: Left Track Info Island (`28dp` outer, `10dp` inner seam) +
+ *   animated elastic seam gap (`4.dp` playing ↔ `8.dp` paused) + Right Controls Island (`10dp` inner, `28dp` outer)
+ * - Diagonal `liquidCapsuleRim` specular border across both islands!
+ */
+@Composable
+internal fun LevyraConnectedMiniPlayerCard(
+    state: PlayerUiState,
+    coverImageRequest: ImageRequest?,
+    isAudible: Boolean,
+    accentColor: Color,
+    progressFraction: Float,
+    activeLyricLine: String?,
+    dragOffsetPx: Float,
+    swipeGestureModifier: Modifier,
+    onAction: (PlayerAction) -> Unit,
+    onMediaAreaClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val haptics = rememberYumaHaptics()
+    val scheme = MaterialTheme.colorScheme
+    val accent = if (scheme.primary.luminance() > 0.04f) scheme.primary else accentColor
+
+    val bridgeGap by animateDpAsState(
+        targetValue = if (isAudible) 4.dp else 8.dp,
+        animationSpec = spring(
+            dampingRatio = Spring.DampingRatioMediumBouncy,
+            stiffness = Spring.StiffnessMediumLow,
+        ),
+        label = "levyra_connected_gap",
+    )
+
+    val leftShape = RoundedCornerShape(
+        topStart = 28.dp,
+        bottomStart = 28.dp,
+        topEnd = 10.dp,
+        bottomEnd = 10.dp,
+    )
+    val rightShape = RoundedCornerShape(
+        topStart = 10.dp,
+        bottomStart = 10.dp,
+        topEnd = 28.dp,
+        bottomEnd = 28.dp,
+    )
+    val rimBrush = Brush.linearGradient(
+        listOf(
+            Color.White.copy(alpha = 0.22f),
+            accent.copy(alpha = 0.36f),
+            Color.White.copy(alpha = 0.06f),
+        ),
+    )
+
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = modifier
+            .fillMaxWidth()
+            .height(64.dp),
+    ) {
+        // Left Island: Track Info + Slim Progress Accent
+        Box(
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxHeight()
+                .clip(leftShape)
+                .background(scheme.surfaceContainerHigh.copy(alpha = 0.92f))
+                .border(1.dp, rimBrush, leftShape)
+                .drawBehind {
+                    val y = size.height - 1.5.dp.toPx()
+                    val startX = 20.dp.toPx()
+                    val usable = (size.width - 30.dp.toPx()).coerceAtLeast(0f)
+                    drawLine(
+                        color = scheme.onSurface.copy(alpha = 0.12f),
+                        start = Offset(startX, y),
+                        end = Offset(startX + usable, y),
+                        strokeWidth = 2.dp.toPx(),
+                        cap = StrokeCap.Round,
+                    )
+                    if (progressFraction > 0.004f) {
+                        drawLine(
+                            color = accent,
+                            start = Offset(startX, y),
+                            end = Offset(startX + usable * progressFraction.coerceIn(0f, 1f), y),
+                            strokeWidth = 2.dp.toPx(),
+                            cap = StrokeCap.Round,
+                        )
+                    }
+                },
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(start = 8.dp, end = 12.dp),
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(46.dp)
+                        .clip(CircleShape)
+                        .border(0.8.dp, accent.copy(alpha = 0.40f), CircleShape)
+                        .clickable(onClick = onMediaAreaClick),
+                ) {
+                    MiniArtworkSlot(
+                        coverImageRequest = coverImageRequest,
+                        placeholderResId = state.placeholderResId,
+                        hideForMorph = false,
+                    )
+                }
+
+                Spacer(Modifier.width(10.dp))
+
+                Column(
+                    verticalArrangement = Arrangement.Center,
+                    modifier = Modifier
+                        .weight(1f)
+                        .then(swipeGestureModifier)
+                        .offset { IntOffset(dragOffsetPx.roundToInt(), 0) }
+                        .clickable(
+                            interactionSource = remember { MutableInteractionSource() },
+                            indication = null,
+                            onClick = onMediaAreaClick,
+                        ),
+                ) {
+                    MarqueeText(
+                        text = state.title.ifEmpty { "Levyra Connected" },
+                        style = TextStyle(
+                            color = scheme.onSurface,
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.SemiBold,
+                        ),
+                        maxLines = 1,
+                        isVisible = true,
+                    )
+                    Text(
+                        text = activeLyricLine?.takeIf { it.isNotBlank() } ?: state.artist,
+                        color = if (!activeLyricLine.isNullOrBlank()) accent else scheme.onSurfaceVariant,
+                        fontSize = 11.5.sp,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
+        }
+
+        Spacer(Modifier.width(bridgeGap))
+
+        // Right Island: Connected Transport Controls Pod
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            modifier = Modifier
+                .fillMaxHeight()
+                .clip(rightShape)
+                .background(lerp(scheme.surfaceContainerHigh, accent, 0.16f).copy(alpha = 0.94f))
+                .border(1.dp, rimBrush, rightShape)
+                .padding(start = 10.dp, end = 12.dp),
+        ) {
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier
+                    .size(38.dp)
+                    .clip(CircleShape)
+                    .background(accent)
+                    .clickable {
+                        haptics.click()
+                        onAction(PlayerAction.PlayPause)
+                    },
+            ) {
+                Icon(
+                    painter = painterResource(if (isAudible) R.drawable.pause else R.drawable.play),
+                    contentDescription = null,
+                    tint = if (accent.luminance() > 0.52f) Color(0xFF0E1015) else Color.White,
+                    modifier = Modifier.size(19.dp),
+                )
+            }
+
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier
+                    .size(34.dp)
+                    .clip(CircleShape)
+                    .clickable {
+                        haptics.click()
+                        onAction(PlayerAction.Next)
+                    },
+            ) {
+                Icon(
+                    painter = painterResource(R.drawable.skip_next),
+                    contentDescription = null,
+                    tint = scheme.onSurface,
+                    modifier = Modifier.size(18.dp),
                 )
             }
         }

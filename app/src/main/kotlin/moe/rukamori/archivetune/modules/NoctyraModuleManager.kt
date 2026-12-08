@@ -56,7 +56,7 @@ enum class NoctyraModuleType {
 data class NoctyraModuleManifest(
     val id: String,
     val name: String,
-    val author: String = "Flacore Community",
+    val author: String = "Noctyra Community",
     val version: String = "1.0.0",
     val description: String = "",
     val type: NoctyraModuleType = NoctyraModuleType.SKIN,

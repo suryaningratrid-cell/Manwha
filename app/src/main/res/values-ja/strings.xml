@@ -430,7 +430,7 @@
     <string name="contrast">コントラスト</string>
     <string name="brightness">明るさ</string>
     <string name="custom_value">カスタム値</string>
-    <string name="archivetune_canvas">Flacore Canvas</string>
+    <string name="archivetune_canvas">Noctyra Canvas</string>
     <string name="archivetune_canvas_desc">再生中にアルバムアートをアニメーション表示（BetterLyrics提供）</string>
     <string name="player_background_style_v8_v9_desc">V8/V9プレイヤースタイルでは利用不可</string>
     <string name="show_button1_description">Discord Rich Presenceのボタン1の表示を切り替える</string>
@@ -843,7 +843,7 @@
     <string name="update_notification_channel_name">アプリ更新</string>
     <string name="update_notification_channel_desc">新しいアプリ更新の通知</string>
     <string name="update_notification_title">更新あり</string>
-    <string name="update_notification_text">Flacore %s が利用可能</string>
+    <string name="update_notification_text">Noctyra %s が利用可能</string>
     <string name="download">ダウンロード</string>
     <string name="download_complete">ダウンロード完了</string>
     <string name="permissions_title">Yumaが最適に動作するよう許可</string>
@@ -893,7 +893,7 @@
     <string name="playlist_suggestion_source_title">プレイリストタイトル</string>
     <string name="playlist_suggestion_source_content">プレイリスト内容</string>
     <string name="playlist_suggestion_source_both">プレイリストタイトルと内容</string>
-    <string name="music_together">Flacore Together</string>
+    <string name="music_together">Noctyra Music Together</string>
     <string name="together_display_name">表示名</string>
     <string name="together_display_name_placeholder">あなたの名前</string>
     <string name="together_port">セッションポート</string>
@@ -966,7 +966,7 @@
     <string name="together_activity_error">エラー: %1$s</string>
     <string name="got_it">了解</string>
     <string name="together_dont_show_again">今後表示しない</string>
-    <string name="together_welcome_title">Flacore Togetherへようこそ</string>
+    <string name="together_welcome_title">Noctyra Music Togetherへようこそ</string>
     <string name="together_welcome_body">Music Togetherでは、複数の端末で同期キューと再生を共有するライブセッションが使える。</string>
     <string name="together_welcome_host_title">セッションをホスト</string>
     <string name="together_welcome_host_body">「セッションを開始」をタップしてセッションリンクを共有。ホスト中はYumaをバックグラウンドで開いたままにしてね。</string>
@@ -1638,7 +1638,7 @@
     <string name="player_stream_client_android_vr_desc">署名復号なしで直接ストリーミングし、最高速度を提供。ほとんどのユーザーに適している。</string>
     <string name="player_stream_client_web_remix">Web Remix</string>
     <string name="player_stream_client_web_remix_desc">速度と引き換えに拡張フォーマットをサポート。JavaScript署名復号により起動に約5〜10秒の遅延が発生。</string>
-    <string name="player_stream_client_archivetune_extractor">Flacore Extractor</string>
+    <string name="player_stream_client_archivetune_extractor">Noctyra Extractor</string>
     <string name="player_stream_client_archivetune_extractor_desc">再生ストリームにYumaバックエンド抽出器を使用。Auto High Quality Audioを推奨。</string>
     <string name="settings_section_player_content">プレイヤーとコンテンツ</string>
     <string name="settings_appearance_subtitle">テーマ、レイアウト、ビジュアルスタイル</string>

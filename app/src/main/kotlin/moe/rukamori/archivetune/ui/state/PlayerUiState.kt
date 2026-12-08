@@ -18,7 +18,7 @@ import androidx.compose.runtime.Immutable
 @Immutable
 data class PlayerUiState(
     // Метаданные текущего трека
-    val title: String = "Flacore",
+    val title: String = "Noctyra",
     val artist: String = "Playback...",
     val album: String? = null,
     val queueTitle: String? = null,

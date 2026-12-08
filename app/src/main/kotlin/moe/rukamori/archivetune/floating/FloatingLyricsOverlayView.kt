@@ -1,5 +1,5 @@
 /*
- * Flacore Music v1.9.0 — 1:1 Mochy Floating Lyrics Pill & Speech-Bubble Engine
+ * Noctyra Music v1.9.0 — 1:1 Mochy Floating Lyrics Pill & Speech-Bubble Engine
  * Faithfully ported from `realidkroo/Mochy-Music` (GPL-3.0):
  * - `floating/FloatingPill.kt` (`CoverSize = 62.dp`, `BubbleHeight = 58.dp`, `BubbleCorner = 18.dp`,
  *   `TailWidth = 8.dp`, `TailHeight = 13.dp`, `TailAt = 0.64f`, `PathOperation.Union`, `TuckSlide = 18.dp`)
@@ -795,7 +795,7 @@ private fun MochyPillSeekBar(
 
 /**
  * Instant Zero-Permission In-App Mochy Floating Pill + System-Wide Overlay Setup Dialog.
- * Automatically mounts inside Flacore whenever `snap.userEnabled && !snap.serviceOverlayMounted`,
+ * Automatically mounts inside Noctyra Music whenever `snap.userEnabled && !snap.serviceOverlayMounted`,
  * guaranteeing 100% immediate visual activation even before `SYSTEM_ALERT_WINDOW` is granted
  * or before a track starts playing!
  */
@@ -967,13 +967,13 @@ fun InAppMochyFloatingLyricsHost(modifier: Modifier = Modifier) {
                         fontWeight = FontWeight.ExtraBold,
                     )
                     Text(
-                        text = "✓ Your Mochy speech-bubble lyrics pill is already live inside Flacore!\n\nTo keep it floating on top of other apps (WhatsApp, Games, Browser, Home Screen):",
+                        text = "✓ Your Mochy speech-bubble lyrics pill is already live inside Noctyra Music!\n\nTo keep it floating on top of other apps (WhatsApp, Games, Browser, Home Screen):",
                         color = Color.White.copy(alpha = 0.84f),
                         fontSize = 13.sp,
                         lineHeight = 18.sp,
                     )
                     Text(
-                        text = "1. Tap 'Allow Overlay Over Other Apps' below.\n2. Enable 'Display over other apps' for Flacore.\n3. Android 13–16 sideloaded APK tip: if the toggle is greyed out ('Restricted setting'), tap 'App Info (⋮)' → top-right 3-dot menu → 'Allow restricted settings'.",
+                        text = "1. Tap 'Allow Overlay Over Other Apps' below.\n2. Enable 'Display over other apps' for Noctyra Music.\n3. Android 13–16 sideloaded APK tip: if the toggle is greyed out ('Restricted setting'), tap 'App Info (⋮)' → top-right 3-dot menu → 'Allow restricted settings'.",
                         color = Color.White.copy(alpha = 0.66f),
                         fontSize = 12.sp,
                         lineHeight = 17.sp,

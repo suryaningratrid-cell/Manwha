@@ -54,10 +54,10 @@ fun buildSettingsGroups(
             ),
         )
 
-        // Flacore Studio Hub (DJ Mix, Modules, Wrapped, Aura Flow, SpatialFlow)
+        // Noctyra Studio Hub (DJ Mix, Modules, Wrapped, Aura Flow, SpatialFlow)
         add(
             SettingsGroup(
-                title = "Flacore Studio",
+                title = "Noctyra Studio",
                 items =
                     listOf(
                         SettingsItem(

@@ -1,8 +1,10 @@
 /*
- * Flacore Music (2026)
+ * Noctyra Music (2026)
  * Complete Theme & Design System Presets ported natively from:
  * - Mochy-Music (https://github.com/realidkroo/Mochy-Music) — GPL-3.0
  * - ZYX (https://github.com/henrywizzrd/zyx) — MIT
+ * - Levyra (https://github.com/LUC4N3X/Levyra-deepsound) — GPL-3.0
+ * - FlaCore (https://github.com/TycamiTech/FlaCore) — Soft Porcelain Neumorphism
  * - Melo (https://github.com/aarush-io/melo) — GPL-3.0
  * - BitChord (https://github.com/kushagrasinghx/BitChord) — GPL-3.0
  */
@@ -11,6 +13,7 @@ package moe.rukamori.archivetune.constants
 
 enum class AppThemePreset {
     NOCTYRA,
+    // realidkroo/Mochy-Music (13 Skins)
     MOCHY,
     MOCHY_APPLE_DARK,
     MOCHY_IPOD,
@@ -24,12 +27,26 @@ enum class AppThemePreset {
     MOCHY_AMBER,
     MOCHY_BLUSH,
     MOCHY_PAPER,
+    // LUC4N3X/Levyra-deepsound (5 Skins)
+    LEVYRA_AURA,
+    LEVYRA_ATELIER,
+    LEVYRA_NOCTURNE,
+    LEVYRA_PRISM,
+    LEVYRA_NEON_CYAN,
+    // TycamiTech/FlaCore (Soft Porcelain Neumorphism)
+    FLACORE_PORCELAIN,
+    // aarush-io/melo
     MELO,
+    // henrywizzrd/zyx (10 Presets)
     ZYX_AURORA,
     ZYX_METEOR,
+    ZYX_STARRY,
     ZYX_SMOKE,
     ZYX_SAKURA,
     ZYX_FOREST,
+    ZYX_OCEAN,
+    ZYX_LATTE,
+    ZYX_SNOW,
     ZYX_POP,
     BITCHORD,
     DYNAMIC,
@@ -66,14 +83,33 @@ enum class AppThemePreset {
                 else -> false
             }
 
+    val isLevyraFamily: Boolean
+        get() =
+            when (this) {
+                LEVYRA_AURA,
+                LEVYRA_ATELIER,
+                LEVYRA_NOCTURNE,
+                LEVYRA_PRISM,
+                LEVYRA_NEON_CYAN,
+                -> true
+                else -> false
+            }
+
+    val isFlaCoreLook: Boolean
+        get() = this == FLACORE_PORCELAIN
+
     val isZyxFamily: Boolean
         get() =
             when (this) {
                 ZYX_AURORA,
                 ZYX_METEOR,
+                ZYX_STARRY,
                 ZYX_SMOKE,
                 ZYX_SAKURA,
                 ZYX_FOREST,
+                ZYX_OCEAN,
+                ZYX_LATTE,
+                ZYX_SNOW,
                 ZYX_POP,
                 -> true
                 else -> false
@@ -94,11 +130,6 @@ enum class AppThemePreset {
     val isPureOutlineLook: Boolean
         get() = this == MOCHY_OUTLINE
 
-    /**
-     * Skins with a fixed dark/light visual identity in their upstream repos (`Mochy-Music` & `ZYX`)
-     * return `true` (always dark) or `false` (always light) so clicking them in Settings or Player
-     * immediately renders their signature skin regardless of the phone's system Dark Mode toggle!
-     */
     val intrinsicDarkMode: Boolean?
         get() =
             when (this) {
@@ -113,17 +144,25 @@ enum class AppThemePreset {
                 MOCHY_TERMINAL,
                 MOCHY_AMBER,
                 MOCHY_BLUSH,
+                LEVYRA_AURA,
+                LEVYRA_ATELIER,
+                LEVYRA_NOCTURNE,
+                LEVYRA_PRISM,
+                LEVYRA_NEON_CYAN,
                 ZYX_AURORA,
                 ZYX_METEOR,
+                ZYX_STARRY,
                 ZYX_SMOKE,
                 ZYX_FOREST,
                 -> true
-
                 MOCHY_IPOD,
                 MOCHY_PAPER,
+                FLACORE_PORCELAIN,
                 ZYX_SAKURA,
+                ZYX_OCEAN,
+                ZYX_LATTE,
+                ZYX_SNOW,
                 -> false
-
                 NOCTYRA,
                 MELO,
                 ZYX_POP,
@@ -132,6 +171,6 @@ enum class AppThemePreset {
                 -> null
             }
 
-    fun resolveEffectiveDarkTheme(systemOrPrefDark: Boolean): Boolean =
-        intrinsicDarkMode ?: systemOrPrefDark
+    fun resolveEffectiveDarkTheme(userDarkTheme: Boolean): Boolean =
+        intrinsicDarkMode ?: userDarkTheme
 }

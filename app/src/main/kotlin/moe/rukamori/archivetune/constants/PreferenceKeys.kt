@@ -702,6 +702,9 @@ enum class HomeBackgroundStyle {
     SMOKE_NEBULA,
     OCEAN_RIPPLE,
     AUTUMN_LEAVES,
+    ZYX_SNOW,
+    ZYX_STARRY,
+    ZYX_COFFEE,
     RAIN_NEON,
 }
 
@@ -728,6 +731,9 @@ enum class MiniPlayerDesignStyle {
     LIQUID_GLASS,
     MELO_BAR,
     MOCHY_FLAGSHIP,
+    FLACORE_NEUMORPHIC,
+    LEVYRA_EXPRESSIVE,
+    LEVYRA_CONNECTED,
     NOCTYRA_CAPSULE,
     MOCHY_IPOD,
     MOCHY_AMBER,

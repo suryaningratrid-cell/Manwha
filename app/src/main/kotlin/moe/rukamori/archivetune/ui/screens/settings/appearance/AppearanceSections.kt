@@ -155,8 +155,11 @@ private fun NoctyraVisualsSection() {
                         MiniPlayerDesignStyle.AUTO_THEME -> "Auto · Follow Active Theme (${activeThemePreset.name})"
                         MiniPlayerDesignStyle.LIQUID_GLASS -> "Liquid Glass (Live Optical Refraction Lens)"
                         MiniPlayerDesignStyle.MELO_BAR -> "Melo Glass & Dot-Matrix (aarush-io/melo)"
-                        MiniPlayerDesignStyle.MOCHY_FLAGSHIP -> "Mochy Flagship Frosted Chrome (#131313)"
-                        MiniPlayerDesignStyle.NOCTYRA_CAPSULE -> "Flacore Frosted Capsule"
+                        MiniPlayerDesignStyle.MOCHY_FLAGSHIP -> "Mochy 1:1 Stadium Pill (#131313 + Circle Cover)"
+                        MiniPlayerDesignStyle.FLACORE_NEUMORPHIC -> "FlaCore Porcelain Neumorphic + Rotating Vinyl"
+                        MiniPlayerDesignStyle.LEVYRA_EXPRESSIVE -> "Levyra SuperExpressive (Cookie Cover + Wavy Bar)"
+                        MiniPlayerDesignStyle.LEVYRA_CONNECTED -> "Levyra Connected Dual-Island Bridge"
+                        MiniPlayerDesignStyle.NOCTYRA_CAPSULE -> "Noctyra Frosted Capsule"
                         MiniPlayerDesignStyle.MOCHY_IPOD -> "Mochy iPod Classic Click-Wheel (Silver/Black/U2/Dark)"
                         MiniPlayerDesignStyle.MOCHY_AMBER -> "Mochy Amber Nixie & Dual VU Deck"
                         MiniPlayerDesignStyle.MOCHY_MIXIT -> "Mochy MixIt DJ Deck (#F5D64B Gold + Sync)"
@@ -307,9 +310,12 @@ private fun NoctyraVisualsSection() {
                     HomeBackgroundStyle.AURORA,
                     HomeBackgroundStyle.SAKURA,
                     HomeBackgroundStyle.STARRY_METEOR,
+                    HomeBackgroundStyle.ZYX_STARRY,
                     HomeBackgroundStyle.SMOKE_NEBULA,
                     HomeBackgroundStyle.OCEAN_RIPPLE,
                     HomeBackgroundStyle.AUTUMN_LEAVES,
+                    HomeBackgroundStyle.ZYX_COFFEE,
+                    HomeBackgroundStyle.ZYX_SNOW,
                     HomeBackgroundStyle.RAIN_NEON,
                 ),
                 valueText = { style ->
@@ -318,9 +324,12 @@ private fun NoctyraVisualsSection() {
                         HomeBackgroundStyle.AURORA -> stringResource(R.string.home_bg_aurora)
                         HomeBackgroundStyle.SAKURA -> stringResource(R.string.home_bg_sakura)
                         HomeBackgroundStyle.STARRY_METEOR -> stringResource(R.string.home_bg_starry_meteor)
+                        HomeBackgroundStyle.ZYX_STARRY -> "ZYX Galactic Starry"
                         HomeBackgroundStyle.SMOKE_NEBULA -> stringResource(R.string.home_bg_smoke_nebula)
                         HomeBackgroundStyle.OCEAN_RIPPLE -> stringResource(R.string.home_bg_ocean_ripple)
                         HomeBackgroundStyle.AUTUMN_LEAVES -> stringResource(R.string.home_bg_autumn_leaves)
+                        HomeBackgroundStyle.ZYX_COFFEE -> "ZYX Roasted Coffee Beans"
+                        HomeBackgroundStyle.ZYX_SNOW -> "ZYX Crystal Snowfall"
                         HomeBackgroundStyle.RAIN_NEON -> stringResource(R.string.home_bg_rain_neon)
                         else -> style.name
                     }

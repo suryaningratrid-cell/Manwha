@@ -1,5 +1,5 @@
 /*
- * Flacore Music (2026)
+ * Noctyra Music (2026)
  * Real-Time Live Optical Liquid Glass Capture & AGSL Curved-Dome Refraction Engine.
  * Combines:
  * - Melo `ClearLiquidGlass.kt` (https://github.com/aarush-io/melo — GPL-3.0)
@@ -50,7 +50,7 @@ class LiquidGlassBackdropState {
     @get:RequiresApi(Build.VERSION_CODES.Q)
     val renderNode: RenderNode? =
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            RenderNode("FlacoreLiquidGlassBackdrop")
+            RenderNode("NoctyraLiquidGlassBackdrop")
         } else {
             null
         }

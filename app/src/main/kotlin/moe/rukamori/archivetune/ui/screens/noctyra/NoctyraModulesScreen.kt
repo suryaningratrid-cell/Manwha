@@ -139,7 +139,7 @@ fun NoctyraModulesScreen(navController: NavController) {
                 title = {
                     Column {
                         Text(
-                            text = "Flacore Modules & Extensions",
+                            text = "Noctyra Modules & Extensions",
                             fontWeight = FontWeight.ExtraBold,
                             fontSize = 19.sp,
                         )

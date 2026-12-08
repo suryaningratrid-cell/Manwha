@@ -87,11 +87,13 @@ import moe.rukamori.archivetune.utils.rememberPreference
 import kotlin.math.roundToInt
 
 private enum class ThemeStudioFilter(val label: String) {
-    ALL("All 23"),
+    ALL("All 33"),
     MOCHY("Mochy 13"),
-    ZYX("ZYX 6"),
+    ZYX("ZYX 10"),
+    LEVYRA("Levyra 5"),
+    FLACORE("FlaCore"),
     MELO("Melo"),
-    CORE("Core"),
+    CORE("Noctyra"),
 }
 
 private data class MovingSceneDescriptor(
@@ -121,17 +123,25 @@ private val MovingSceneCatalog = listOf(
         bgBottom = Color(0xFF070914),
     ),
     MovingSceneDescriptor(
+        style = HomeBackgroundStyle.ZYX_STARRY,
+        title = "ZYX Galactic Starry",
+        subtitle = "-28° Milky Way nebula + 2-layer parallax",
+        accent = Color(0xFFAFC0FF),
+        bgTop = Color(0xFF161B45),
+        bgBottom = Color(0xFF0B0F2E),
+    ),
+    MovingSceneDescriptor(
         style = HomeBackgroundStyle.SMOKE_NEBULA,
-        title = "ZYX Smoke Nebula",
-        subtitle = "Drifting atmospheric FBM plumes",
-        accent = Color(0xFFD8B4FE),
-        bgTop = Color(0xFF1C1F2E),
-        bgBottom = Color(0xFF0B0D14),
+        title = "ZYX Velvet Smoke",
+        subtitle = "Swirling espresso-amber FBM plumes",
+        accent = Color(0xFFE8A862),
+        bgTop = Color(0xFF2C160B),
+        bgBottom = Color(0xFF120905),
     ),
     MovingSceneDescriptor(
         style = HomeBackgroundStyle.SAKURA,
         title = "ZYX Sakura",
-        subtitle = "3D fluttering blossom petals",
+        subtitle = "V-notched 3D fluttering blossom petals",
         accent = Color(0xFFFF7EB6),
         bgTop = Color(0xFF2B1222),
         bgBottom = Color(0xFF120812),
@@ -139,18 +149,34 @@ private val MovingSceneCatalog = listOf(
     MovingSceneDescriptor(
         style = HomeBackgroundStyle.AUTUMN_LEAVES,
         title = "ZYX Canopy Leaves",
-        subtitle = "Emerald forest / golden leaves",
-        accent = Color(0xFF4ADE80),
-        bgTop = Color(0xFF14291E),
-        bgBottom = Color(0xFF08120D),
+        subtitle = "Even-odd veined woodland leaves",
+        accent = Color(0xFF74C657),
+        bgTop = Color(0xFF1E321E),
+        bgBottom = Color(0xFF0B150B),
     ),
     MovingSceneDescriptor(
         style = HomeBackgroundStyle.OCEAN_RIPPLE,
-        title = "ZYX Ocean",
-        subtitle = "Bioluminescent waves & bubbles",
-        accent = Color(0xFF4DD0E1),
-        bgTop = Color(0xFF062834),
-        bgBottom = Color(0xFF041018),
+        title = "ZYX Ocean Aquarium",
+        subtitle = "Sunbeams, wagging fish & shine bubbles",
+        accent = Color(0xFF3FA7E8),
+        bgTop = Color(0xFF103862),
+        bgBottom = Color(0xFF061526),
+    ),
+    MovingSceneDescriptor(
+        style = HomeBackgroundStyle.ZYX_COFFEE,
+        title = "ZYX Coffee Latte",
+        subtitle = "Rising steam + S-crevice roasted beans",
+        accent = Color(0xFF9A6340),
+        bgTop = Color(0xFF382418),
+        bgBottom = Color(0xFF180E08),
+    ),
+    MovingSceneDescriptor(
+        style = HomeBackgroundStyle.ZYX_SNOW,
+        title = "ZYX Crystal Snow",
+        subtitle = "6-arm dendritic crystal snowflakes",
+        accent = Color(0xFF93C5FD),
+        bgTop = Color(0xFF15263D),
+        bgBottom = Color(0xFF080F1A),
     ),
     MovingSceneDescriptor(
         style = HomeBackgroundStyle.RAIN_NEON,
@@ -214,9 +240,13 @@ private fun defaultZyxMovingSceneFor(preset: AppThemePreset): HomeBackgroundStyl
     when (preset) {
         AppThemePreset.ZYX_AURORA -> HomeBackgroundStyle.AURORA
         AppThemePreset.ZYX_METEOR -> HomeBackgroundStyle.STARRY_METEOR
+        AppThemePreset.ZYX_STARRY -> HomeBackgroundStyle.ZYX_STARRY
         AppThemePreset.ZYX_SMOKE -> HomeBackgroundStyle.SMOKE_NEBULA
         AppThemePreset.ZYX_SAKURA -> HomeBackgroundStyle.SAKURA
         AppThemePreset.ZYX_FOREST -> HomeBackgroundStyle.AUTUMN_LEAVES
+        AppThemePreset.ZYX_OCEAN -> HomeBackgroundStyle.OCEAN_RIPPLE
+        AppThemePreset.ZYX_LATTE -> HomeBackgroundStyle.ZYX_COFFEE
+        AppThemePreset.ZYX_SNOW -> HomeBackgroundStyle.ZYX_SNOW
         else -> null
     }
 
@@ -671,6 +701,8 @@ fun MochyThemeStudioGallery(
             when (activeFilter) {
                 ThemeStudioFilter.ALL -> true
                 ThemeStudioFilter.ZYX -> desc.preset.isZyxFamily
+                ThemeStudioFilter.LEVYRA -> desc.preset.isLevyraFamily
+                ThemeStudioFilter.FLACORE -> desc.preset.isFlaCoreLook
                 ThemeStudioFilter.MELO -> desc.preset.isMeloLook
                 ThemeStudioFilter.MOCHY -> desc.preset.isMochyFamily
                 ThemeStudioFilter.CORE ->
@@ -694,7 +726,7 @@ fun MochyThemeStudioGallery(
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
             Text(
-                text = "ZYX · Melo · Mochy Theme Studio",
+                text = "ZYX · Mochy · Levyra · FlaCore Theme Studio",
                 style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.SemiBold,
                 color = MaterialTheme.colorScheme.onSurface,

@@ -281,7 +281,10 @@ internal fun calculateGpuLoad(state: GraphicsSettingsUiState): Float {
         HomeBackgroundStyle.SPACE,
         HomeBackgroundStyle.SAKURA,
         HomeBackgroundStyle.STARRY_METEOR,
+        HomeBackgroundStyle.ZYX_STARRY,
         HomeBackgroundStyle.AUTUMN_LEAVES,
+        HomeBackgroundStyle.ZYX_SNOW,
+        HomeBackgroundStyle.ZYX_COFFEE,
         -> 25f
         HomeBackgroundStyle.AURORA,
         HomeBackgroundStyle.OCEAN_RIPPLE,

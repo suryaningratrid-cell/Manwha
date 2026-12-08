@@ -112,9 +112,9 @@ fun CustomizationMenuContent(
             modifier = Modifier.padding(start = 4.dp, bottom = 14.dp),
         )
 
-        // 0. ZYX · Melo · Mochy · Flacore Theme Studio (All 23 Looks)
+        // 0. ZYX · Mochy · Levyra · FlaCore · Noctyra Theme Studio (All 33 Looks)
         NoctyraQuickChipGroup(
-            title = "Mochy · ZYX · Melo · Flacore Theme Studio (23)",
+            title = "Mochy · ZYX · Levyra · FlaCore Theme Studio (33)",
             accent = vibrant,
             items = listOf(
                 AppThemePreset.MOCHY to "Mochy Flagship",
@@ -130,14 +130,24 @@ fun CustomizationMenuContent(
                 AppThemePreset.MOCHY_AMBER to "Mochy Amber",
                 AppThemePreset.MOCHY_BLUSH to "Mochy Sakura",
                 AppThemePreset.MOCHY_PAPER to "Mochy Paper",
+                AppThemePreset.FLACORE_PORCELAIN to "FlaCore Porcelain",
+                AppThemePreset.LEVYRA_AURA to "Levyra Aura",
+                AppThemePreset.LEVYRA_ATELIER to "Levyra Atelier",
+                AppThemePreset.LEVYRA_NOCTURNE to "Levyra Nocturne 78",
+                AppThemePreset.LEVYRA_PRISM to "Levyra Prism",
+                AppThemePreset.LEVYRA_NEON_CYAN to "Levyra Neon Cyan",
                 AppThemePreset.MELO to "Melo Monochrome",
                 AppThemePreset.ZYX_AURORA to "ZYX Aurora",
                 AppThemePreset.ZYX_METEOR to "ZYX Meteor",
+                AppThemePreset.ZYX_STARRY to "ZYX Starry",
                 AppThemePreset.ZYX_SMOKE to "ZYX Smoke",
                 AppThemePreset.ZYX_SAKURA to "ZYX Sakura",
                 AppThemePreset.ZYX_FOREST to "ZYX Forest",
+                AppThemePreset.ZYX_OCEAN to "ZYX Ocean",
+                AppThemePreset.ZYX_LATTE to "ZYX Latte",
+                AppThemePreset.ZYX_SNOW to "ZYX Snow",
                 AppThemePreset.ZYX_POP to "ZYX Neo-Pop",
-                AppThemePreset.NOCTYRA to "Flacore",
+                AppThemePreset.NOCTYRA to "Noctyra",
                 AppThemePreset.BITCHORD to "BitChord",
                 AppThemePreset.DYNAMIC to "Dynamic",
             ),
@@ -151,9 +161,13 @@ fun CustomizationMenuContent(
                 when {
                     next == AppThemePreset.ZYX_AURORA -> onHomeBackgroundStyleChange(HomeBackgroundStyle.AURORA)
                     next == AppThemePreset.ZYX_METEOR -> onHomeBackgroundStyleChange(HomeBackgroundStyle.STARRY_METEOR)
+                    next == AppThemePreset.ZYX_STARRY -> onHomeBackgroundStyleChange(HomeBackgroundStyle.ZYX_STARRY)
                     next == AppThemePreset.ZYX_SMOKE -> onHomeBackgroundStyleChange(HomeBackgroundStyle.SMOKE_NEBULA)
                     next == AppThemePreset.ZYX_SAKURA -> onHomeBackgroundStyleChange(HomeBackgroundStyle.SAKURA)
                     next == AppThemePreset.ZYX_FOREST -> onHomeBackgroundStyleChange(HomeBackgroundStyle.AUTUMN_LEAVES)
+                    next == AppThemePreset.ZYX_OCEAN -> onHomeBackgroundStyleChange(HomeBackgroundStyle.OCEAN_RIPPLE)
+                    next == AppThemePreset.ZYX_LATTE -> onHomeBackgroundStyleChange(HomeBackgroundStyle.ZYX_COFFEE)
+                    next == AppThemePreset.ZYX_SNOW -> onHomeBackgroundStyleChange(HomeBackgroundStyle.ZYX_SNOW)
                     next == AppThemePreset.NOCTYRA -> onHomeBackgroundStyleChange(HomeBackgroundStyle.TONAL)
                     else -> onHomeBackgroundStyleChange(HomeBackgroundStyle.OFF)
                 }
@@ -164,20 +178,22 @@ fun CustomizationMenuContent(
 
         // 0b. ZYX Live Moving Backgrounds Quick Switcher
         NoctyraQuickChipGroup(
-            title = "ZYX Live Moving Backgrounds",
+            title = "ZYX Live Moving Backgrounds (9 Scenes)",
             accent = vibrant,
             items = listOf(
                 HomeBackgroundStyle.AURORA to "Aurora",
                 HomeBackgroundStyle.STARRY_METEOR to "Meteor Sky",
-                HomeBackgroundStyle.SMOKE_NEBULA to "Smoke Nebula",
+                HomeBackgroundStyle.ZYX_STARRY to "Galactic Starry",
+                HomeBackgroundStyle.SMOKE_NEBULA to "Velvet Smoke",
                 HomeBackgroundStyle.SAKURA to "Sakura",
                 HomeBackgroundStyle.AUTUMN_LEAVES to "Canopy Leaves",
-                HomeBackgroundStyle.OCEAN_RIPPLE to "Ocean",
+                HomeBackgroundStyle.OCEAN_RIPPLE to "Ocean Fish",
+                HomeBackgroundStyle.ZYX_COFFEE to "Coffee Beans",
+                HomeBackgroundStyle.ZYX_SNOW to "Crystal Snow",
                 HomeBackgroundStyle.RAIN_NEON to "Rain Neon",
                 HomeBackgroundStyle.SPACE to "Space",
                 HomeBackgroundStyle.PARTICLES to "Particles",
                 HomeBackgroundStyle.LAVA to "Lava",
-                HomeBackgroundStyle.SNOW to "Snow",
                 HomeBackgroundStyle.OFF to "Off",
             ),
             selected = homeBackgroundStyle,
@@ -227,7 +243,10 @@ fun CustomizationMenuContent(
             items = listOf(
                 MiniPlayerDesignStyle.AUTO_THEME to "Auto (Follow Theme)",
                 MiniPlayerDesignStyle.LIQUID_GLASS to "✦ Liquid Glass",
-                MiniPlayerDesignStyle.MOCHY_FLAGSHIP to "Mochy Flagship",
+                MiniPlayerDesignStyle.MOCHY_FLAGSHIP to "Mochy Pill (1:1)",
+                MiniPlayerDesignStyle.FLACORE_NEUMORPHIC to "FlaCore Vinyl",
+                MiniPlayerDesignStyle.LEVYRA_EXPRESSIVE to "Levyra Cookie+Wave",
+                MiniPlayerDesignStyle.LEVYRA_CONNECTED to "Levyra Bridge",
                 MiniPlayerDesignStyle.MOCHY_IPOD to "Mochy iPod",
                 MiniPlayerDesignStyle.MOCHY_MIXIT to "Mochy MixIt DJ",
                 MiniPlayerDesignStyle.MOCHY_BEDSIDE to "Mochy Bedside",
@@ -237,7 +256,7 @@ fun CustomizationMenuContent(
                 MiniPlayerDesignStyle.MOCHY_BUBBLE to "Mochy Bubble",
                 MiniPlayerDesignStyle.MOCHY_TERMINAL to "Mochy TTY0",
                 MiniPlayerDesignStyle.MELO_BAR to "Melo Dot",
-                MiniPlayerDesignStyle.NOCTYRA_CAPSULE to "Flacore Pill",
+                MiniPlayerDesignStyle.NOCTYRA_CAPSULE to "Noctyra Capsule",
                 MiniPlayerDesignStyle.VALEN_GLASS to "Valen Glass",
                 MiniPlayerDesignStyle.AETHER_LIQUID to "Aether Vinyl",
                 MiniPlayerDesignStyle.NZIK_DOCK to "N-Zik 4-Btn",

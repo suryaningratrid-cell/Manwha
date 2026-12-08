@@ -194,7 +194,9 @@ fun ArchiveTuneTheme(
                 pureBlack &&
                 themePreset != AppThemePreset.MELO &&
                 !themePreset.isZyxFamily &&
-                !themePreset.isMochyFamily
+                !themePreset.isMochyFamily &&
+                !themePreset.isLevyraFamily &&
+                !themePreset.isFlaCoreLook
             ) {
                 baseColorScheme.pureBlack(true)
             } else {
@@ -244,6 +246,30 @@ fun ArchiveTuneTheme(
                     medium = androidx.compose.foundation.shape.RoundedCornerShape(10.dp),
                     large = androidx.compose.foundation.shape.RoundedCornerShape(14.dp),
                     extraLarge = androidx.compose.foundation.shape.RoundedCornerShape(18.dp),
+                )
+                AppThemePreset.LEVYRA_ATELIER -> Shapes(
+                    // Exact `LUC4N3X/Levyra-deepsound` AtelierShapeScale (`AtelierTheme.kt`)
+                    extraSmall = androidx.compose.foundation.shape.RoundedCornerShape(3.dp),
+                    small = androidx.compose.foundation.shape.RoundedCornerShape(4.dp),
+                    medium = androidx.compose.foundation.shape.RoundedCornerShape(10.dp),
+                    large = androidx.compose.foundation.shape.RoundedCornerShape(16.dp),
+                    extraLarge = androidx.compose.foundation.shape.RoundedCornerShape(24.dp),
+                )
+                AppThemePreset.LEVYRA_NOCTURNE -> Shapes(
+                    // Exact `LUC4N3X/Levyra-deepsound` Nocturne78Shapes (`Nocturne78.kt`)
+                    extraSmall = androidx.compose.foundation.shape.RoundedCornerShape(4.dp),
+                    small = androidx.compose.foundation.shape.RoundedCornerShape(6.dp),
+                    medium = androidx.compose.foundation.shape.RoundedCornerShape(10.dp),
+                    large = androidx.compose.foundation.shape.RoundedCornerShape(14.dp),
+                    extraLarge = androidx.compose.foundation.shape.RoundedCornerShape(18.dp),
+                )
+                AppThemePreset.FLACORE_PORCELAIN -> Shapes(
+                    // Exact `TycamiTech/FlaCore` Soft Neumorphic 18dp..28dp radius ladder (`app_theme.dart`)
+                    extraSmall = androidx.compose.foundation.shape.RoundedCornerShape(10.dp),
+                    small = androidx.compose.foundation.shape.RoundedCornerShape(14.dp),
+                    medium = androidx.compose.foundation.shape.RoundedCornerShape(18.dp),
+                    large = androidx.compose.foundation.shape.RoundedCornerShape(22.dp),
+                    extraLarge = androidx.compose.foundation.shape.RoundedCornerShape(28.dp),
                 )
                 AppThemePreset.MOCHY_IPOD,
                 AppThemePreset.MOCHY_IPOD_BLACK,

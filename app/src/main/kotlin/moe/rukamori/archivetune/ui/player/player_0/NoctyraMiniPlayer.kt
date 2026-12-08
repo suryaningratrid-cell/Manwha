@@ -420,6 +420,56 @@ internal fun NoctyraMiniPlayer(
             return
         }
 
+        MiniPlayerDesignStyle.FLACORE_NEUMORPHIC -> {
+            FlaCoreNeumorphicMiniPlayerCard(
+                state = state,
+                coverImageRequest = coverImageRequest,
+                isAudible = isAudible,
+                progressFraction = progressFraction,
+                activeLyricLine = activeLyricState?.lineText,
+                dragOffsetPx = dragOffsetX.value,
+                swipeGestureModifier = swipeGestureModifier,
+                onAction = onAction,
+                onMediaAreaClick = onMediaAreaClick,
+                modifier = modifier,
+            )
+            return
+        }
+
+        MiniPlayerDesignStyle.LEVYRA_EXPRESSIVE -> {
+            LevyraExpressiveMiniPlayerCard(
+                state = state,
+                coverImageRequest = coverImageRequest,
+                isAudible = isAudible,
+                accentColor = vibrantAccent,
+                progressFraction = progressFraction,
+                activeLyricLine = activeLyricState?.lineText,
+                dragOffsetPx = dragOffsetX.value,
+                swipeGestureModifier = swipeGestureModifier,
+                onAction = onAction,
+                onMediaAreaClick = onMediaAreaClick,
+                modifier = modifier,
+            )
+            return
+        }
+
+        MiniPlayerDesignStyle.LEVYRA_CONNECTED -> {
+            LevyraConnectedMiniPlayerCard(
+                state = state,
+                coverImageRequest = coverImageRequest,
+                isAudible = isAudible,
+                accentColor = vibrantAccent,
+                progressFraction = progressFraction,
+                activeLyricLine = activeLyricState?.lineText,
+                dragOffsetPx = dragOffsetX.value,
+                swipeGestureModifier = swipeGestureModifier,
+                onAction = onAction,
+                onMediaAreaClick = onMediaAreaClick,
+                modifier = modifier,
+            )
+            return
+        }
+
         MiniPlayerDesignStyle.MOCHY_BEDSIDE -> {
             MochyBedsideMiniPlayerCard(
                 state = state,

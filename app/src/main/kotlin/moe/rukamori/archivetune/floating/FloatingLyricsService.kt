@@ -147,7 +147,7 @@ class FloatingLyricsService : Service() {
             gravity = Gravity.TOP or Gravity.START
             x = initialX
             y = initialY
-            title = "Flacore Floating Lyrics"
+            title = "Noctyra Floating Lyrics"
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
                 fitInsetsTypes = 0
             }

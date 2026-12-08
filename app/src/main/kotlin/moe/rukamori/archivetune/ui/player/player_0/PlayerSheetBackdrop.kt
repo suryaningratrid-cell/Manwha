@@ -76,11 +76,23 @@ internal fun resolveEffectiveMiniPlayerStyle(
         AppThemePreset.MOCHY_PAPER -> MiniPlayerDesignStyle.MOCHY_PAPER
         AppThemePreset.MOCHY_TERMINAL -> MiniPlayerDesignStyle.MOCHY_TERMINAL
         AppThemePreset.MOCHY_OUTLINE -> MiniPlayerDesignStyle.MOCHY_OUTLINE
+        AppThemePreset.FLACORE_PORCELAIN -> MiniPlayerDesignStyle.FLACORE_NEUMORPHIC
+        AppThemePreset.LEVYRA_AURA,
+        AppThemePreset.LEVYRA_PRISM,
+        AppThemePreset.LEVYRA_NEON_CYAN,
+        -> MiniPlayerDesignStyle.LEVYRA_EXPRESSIVE
+        AppThemePreset.LEVYRA_ATELIER,
+        AppThemePreset.LEVYRA_NOCTURNE,
+        -> MiniPlayerDesignStyle.LEVYRA_CONNECTED
         AppThemePreset.ZYX_AURORA,
         AppThemePreset.ZYX_METEOR,
+        AppThemePreset.ZYX_STARRY,
         AppThemePreset.ZYX_SMOKE,
         AppThemePreset.ZYX_SAKURA,
         AppThemePreset.ZYX_FOREST,
+        AppThemePreset.ZYX_OCEAN,
+        AppThemePreset.ZYX_LATTE,
+        AppThemePreset.ZYX_SNOW,
         -> MiniPlayerDesignStyle.LIQUID_GLASS
         AppThemePreset.ZYX_POP -> MiniPlayerDesignStyle.MOCHY_BUBBLE
         AppThemePreset.BITCHORD -> MiniPlayerDesignStyle.AURIS_SLIM
@@ -104,7 +116,10 @@ internal fun resolveMiniPlayerCornerDp(
         effectiveStyle == MiniPlayerDesignStyle.CLASSIC -> 12.dp
         effectiveStyle == MiniPlayerDesignStyle.AURIS_SLIM -> 16.dp
         effectiveStyle == MiniPlayerDesignStyle.LIQUID_GLASS -> 32.dp
-        effectiveStyle == MiniPlayerDesignStyle.MOCHY_FLAGSHIP -> 22.dp
+        effectiveStyle == MiniPlayerDesignStyle.MOCHY_FLAGSHIP -> if (themePreset.isSquareLook) 0.dp else 32.dp
+        effectiveStyle == MiniPlayerDesignStyle.FLACORE_NEUMORPHIC -> 22.dp
+        effectiveStyle == MiniPlayerDesignStyle.LEVYRA_EXPRESSIVE -> 28.dp
+        effectiveStyle == MiniPlayerDesignStyle.LEVYRA_CONNECTED -> 28.dp
         effectiveStyle == MiniPlayerDesignStyle.MOCHY_BEDSIDE -> 20.dp
         effectiveStyle == MiniPlayerDesignStyle.MOCHY_MIXIT -> 24.dp
         effectiveStyle == MiniPlayerDesignStyle.NOCTYRA_CAPSULE && themePreset.isZyxPopLook -> 14.dp
@@ -145,7 +160,9 @@ internal fun rememberMiniHazeStyle(
     val effectiveBlurDp = when {
         effectiveStyle == MiniPlayerDesignStyle.LIQUID_GLASS && isApi33OpticalGlass -> 0f
         effectiveStyle == MiniPlayerDesignStyle.LIQUID_GLASS -> liquidBlurDp.coerceIn(0f, 24f)
-        effectiveStyle == MiniPlayerDesignStyle.MOCHY_PAPER -> 0f
+        effectiveStyle == MiniPlayerDesignStyle.MOCHY_PAPER ||
+            effectiveStyle == MiniPlayerDesignStyle.FLACORE_NEUMORPHIC ||
+            effectiveStyle == MiniPlayerDesignStyle.LEVYRA_CONNECTED -> 0f
         effectiveStyle == MiniPlayerDesignStyle.MOCHY_FLAGSHIP -> 24f
         effectiveStyle == MiniPlayerDesignStyle.MELO_BAR -> 18f
         else -> blurRadius
@@ -162,6 +179,10 @@ internal fun rememberMiniHazeStyle(
         when {
             effectiveStyle == MiniPlayerDesignStyle.LIQUID_GLASS && isApi33OpticalGlass ->
                 QuadHazeSpec(Color.Transparent, 0f, Color.Transparent, 0f)
+            effectiveStyle == MiniPlayerDesignStyle.LEVYRA_CONNECTED ->
+                QuadHazeSpec(Color.Transparent, 0f, Color.Transparent, 0f)
+            effectiveStyle == MiniPlayerDesignStyle.FLACORE_NEUMORPHIC ->
+                QuadHazeSpec(Color.White, 0.98f, Color.White, 0f)
             effectiveStyle == MiniPlayerDesignStyle.LIQUID_GLASS -> {
                 val base = if (isLightSurface) Color.White else Color(0xFF0E121B)
                 QuadHazeSpec(base, 0.10f, base.copy(alpha = 0.16f), 0.008f)

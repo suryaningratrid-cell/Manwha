@@ -84,6 +84,9 @@ fun HomeBackgroundSelector(
                 HomeBackgroundStyle.SMOKE_NEBULA -> stringResource(R.string.home_background_smoke_nebula)
                 HomeBackgroundStyle.OCEAN_RIPPLE -> stringResource(R.string.home_background_ocean_ripple)
                 HomeBackgroundStyle.AUTUMN_LEAVES -> stringResource(R.string.home_background_autumn_leaves)
+                HomeBackgroundStyle.ZYX_SNOW -> "ZYX Crystal Snowfall"
+                HomeBackgroundStyle.ZYX_STARRY -> "ZYX Galactic Starry"
+                HomeBackgroundStyle.ZYX_COFFEE -> "ZYX Roasted Coffee Beans"
                 HomeBackgroundStyle.RAIN_NEON -> stringResource(R.string.home_background_rain_neon)
             }
         },

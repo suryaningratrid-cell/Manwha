@@ -54,7 +54,7 @@ android {
         minSdk = 26
         targetSdk = 37
         versionCode = 19
-        versionName = "1.9.0-Flacore"
+        versionName = "1.9.0-Noctyra"
 
         manifestPlaceholders["appName"] = "@string/app_name"
 

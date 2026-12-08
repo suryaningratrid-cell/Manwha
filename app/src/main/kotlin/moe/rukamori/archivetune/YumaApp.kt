@@ -167,6 +167,18 @@ fun YumaApp(
             (homeBackgroundStyle == HomeBackgroundStyle.TONAL || homeBackgroundStyle == HomeBackgroundStyle.OFF) &&
                 themePreset == AppThemePreset.ZYX_FOREST ->
                 HomeBackgroundStyle.AUTUMN_LEAVES
+            (homeBackgroundStyle == HomeBackgroundStyle.TONAL || homeBackgroundStyle == HomeBackgroundStyle.OFF) &&
+                themePreset == AppThemePreset.ZYX_STARRY ->
+                HomeBackgroundStyle.ZYX_STARRY
+            (homeBackgroundStyle == HomeBackgroundStyle.TONAL || homeBackgroundStyle == HomeBackgroundStyle.OFF) &&
+                themePreset == AppThemePreset.ZYX_OCEAN ->
+                HomeBackgroundStyle.OCEAN_RIPPLE
+            (homeBackgroundStyle == HomeBackgroundStyle.TONAL || homeBackgroundStyle == HomeBackgroundStyle.OFF) &&
+                themePreset == AppThemePreset.ZYX_LATTE ->
+                HomeBackgroundStyle.ZYX_COFFEE
+            (homeBackgroundStyle == HomeBackgroundStyle.TONAL || homeBackgroundStyle == HomeBackgroundStyle.OFF) &&
+                themePreset == AppThemePreset.ZYX_SNOW ->
+                HomeBackgroundStyle.ZYX_SNOW
             else -> homeBackgroundStyle
         }
 
@@ -195,7 +207,9 @@ fun YumaApp(
             useDarkTheme &&
             !themePreset.isMeloLook &&
             !themePreset.isZyxFamily &&
-            !themePreset.isMochyFamily
+            !themePreset.isMochyFamily &&
+            !themePreset.isLevyraFamily &&
+            !themePreset.isFlaCoreLook
 
     LaunchedEffect(Unit) {
         moe.rukamori.archivetune.floating.FloatingLyricsController.initializeFromContext(activity.applicationContext)
