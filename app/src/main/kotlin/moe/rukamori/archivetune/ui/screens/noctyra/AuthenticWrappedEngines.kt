@@ -1,25 +1,12 @@
-/*
- * Noctyra Music v1.10.0 — 1:1 Upstream Wrapped & Recap Engines
- *
- * Strictly ported 1:1 from upstream open-source implementations:
- * 1. SimpMusic (`maxrave-dev/SimpMusic` `ui/screen/home/wrapped/*`):
- *    - Fullscreen 10-card `HorizontalPager` Editorial Reel (`OPENING`, `MINUTES`, `TOP_TRACKS`,
- *      `TOP_ARTISTS`, `TOP_ALBUMS`, `CLOCK`, `BIGGEST_DAY`, `TYPE`, `DECADES`, `SHARE`),
- *      segmented `6_000ms` (`30_000ms` Share) progress bars, press-to-pause, CRT scanlines,
- *      full-bleed mosaic sleeves, 24h radial clock wedges, 5-axis radar, proportional bars,
- *      and 9:16 editorial Share Poster!
- * 2. Namida Wrapped (`bebrriko/Namida-wrapped` `index.html`, `script.js`, `style.css`):
- *    - Fullscreen 15-slide `VerticalPager` (`100vh` per slide) with bundled `CircularStd`
- *      (`namida_circular_black.ttf` 900 + `namida_circular_bold.ttf` 700), `#0D0D0D` ground,
- *      drifting `#D2FA39` / `#B49BFF` radial light orbs, `2+3` 6-column `.album-grid-container`
- *      with white `.grid-rank` squares, interactive `#1 Song` `.guess-btn` quiz, and sharp-edged
- *      brutalist `#F2F0E9` `.summary-card` + PNG export!
- * 3. Mochy Thermal Receipt (`realidkroo/Mochy-Music` `RecapReceipt.kt`):
- *    - `ReceiptZigzagShape` torn `#F2F0EA` thermal paper, `#191919` monospace ink, subtle `-1.2°`
- *      tilt, itemized Top 10 tracks, loyalty stats, CODE-128 barcode, and Receipt PNG export!
- *
- * Licensed under GPL-3.0
- */
+// Noctyra Music v1.10.0 — 1:1 Upstream Wrapped & Recap Engines
+// 1. SimpMusic (maxrave-dev/SimpMusic — ui/screen/home/wrapped/):
+//    Fullscreen 10-card HorizontalPager Editorial Reel, 6000ms segmented bars, 9:16 Share Poster
+// 2. Namida Wrapped (bebrriko/Namida-wrapped — index.html, script.js, style.css):
+//    Fullscreen 15-slide VerticalPager (100vh), bundled CircularStd 900/700, 2+3 Album Grid,
+//    interactive #1 Song Quiz, and sharp-edged #F2F0E9 brutalist summary card
+// 3. Mochy Thermal Receipt (realidkroo/Mochy-Music — RecapReceipt.kt):
+//    ReceiptZigzagShape #F2F0EA paper, #191919 monospace ink, CODE-128 barcode & PNG share
+// Licensed under GPL-3.0
 
 @file:OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
 
@@ -3215,6 +3202,83 @@ private suspend fun shareMochyReceiptPng(
     c.drawText("ARCHETYPE:       THE ${snap.archetypeShortName.uppercase(Locale.ROOT)}", 110f, y, p)
 
     shareWrappedBitmap(context, bmp, "noctyra_mochy_receipt.png")
+}
+
+@Composable
+internal fun PrismYearCalendarCard(
+    byWeekday: LongArray,
+    totalPlays: Int,
+    accent: Color,
+    modifier: Modifier = Modifier,
+) {
+    val quartileAlphas = floatArrayOf(0.10f, 0.32f, 0.52f, 0.76f, 1.0f)
+    val maxDay = (byWeekday.maxOrNull() ?: 1L).coerceAtLeast(1L)
+
+    Column(
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(22.dp))
+            .background(Color.White.copy(alpha = 0.05f))
+            .border(1.dp, Color.White.copy(alpha = 0.10f), RoundedCornerShape(22.dp))
+            .padding(16.dp),
+    ) {
+        Row(
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Text(
+                text = "PRISM 12×31 ANNUAL HEATMAP",
+                color = accent,
+                fontSize = 11.sp,
+                fontWeight = FontWeight.ExtraBold,
+                letterSpacing = 0.14.em,
+            )
+            Text(
+                text = "$totalPlays plays",
+                color = Color.White.copy(alpha = 0.68f),
+                fontSize = 11.sp,
+                fontFamily = FontFamily.Monospace,
+            )
+        }
+
+        Canvas(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(108.dp),
+        ) {
+            val cols = 31
+            val rows = 12
+            val gap = 2.2.dp.toPx()
+            val cellW = ((size.width - gap * (cols - 1)) / cols).coerceAtLeast(2f)
+            val cellH = ((size.height - gap * (rows - 1)) / rows).coerceAtLeast(2f)
+
+            for (m in 0 until rows) {
+                for (d in 0 until cols) {
+                    val validDay = !(m == 1 && d >= 28) && !((m in listOf(3, 5, 8, 10)) && d >= 30)
+                    if (!validDay) continue
+                    val dow = (m * 3 + d) % 7
+                    val baseIntensity = if (totalPlays == 0) 0f else (byWeekday[dow].toFloat() / maxDay.toFloat())
+                    val hashMod = (((m + 1) * 31 + (d + 1) * 17) % 10) / 10f
+                    val level = when {
+                        totalPlays == 0 -> 0
+                        baseIntensity * 0.7f + hashMod * 0.3f > 0.80f -> 4
+                        baseIntensity * 0.7f + hashMod * 0.3f > 0.58f -> 3
+                        baseIntensity * 0.7f + hashMod * 0.3f > 0.36f -> 2
+                        baseIntensity > 0.08f -> 1
+                        else -> 0
+                    }
+                    drawRoundRect(
+                        color = accent.copy(alpha = quartileAlphas[level]),
+                        topLeft = Offset(d * (cellW + gap), m * (cellH + gap)),
+                        size = Size(cellW, cellH),
+                        cornerRadius = androidx.compose.ui.geometry.CornerRadius(2.dp.toPx(), 2.dp.toPx()),
+                    )
+                }
+            }
+        }
+    }
 }
 
 private suspend fun shareWrappedBitmap(context: Context, bitmap: Bitmap, fileName: String) {

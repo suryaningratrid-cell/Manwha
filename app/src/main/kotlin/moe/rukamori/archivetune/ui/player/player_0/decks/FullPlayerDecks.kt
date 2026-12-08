@@ -122,13 +122,10 @@ fun resolveEffectiveFullPlayerDeck(
 ): FullPlayerDeckStyle {
     if (selected != FullPlayerDeckStyle.AUTO_THEME) return selected
     return when {
-        themePreset == AppThemePreset.FLACORE_PORCELAIN -> FullPlayerDeckStyle.FLACORE_TURNTABLE
-        themePreset == AppThemePreset.MOCHY_IPOD ||
-            themePreset == AppThemePreset.MOCHY_IPOD_BLACK ||
-            themePreset == AppThemePreset.MOCHY_IPOD_U2 ||
-            themePreset == AppThemePreset.MOCHY_IPOD_DARK -> FullPlayerDeckStyle.MOCHY_IPOD
-        themePreset.isMochy -> FullPlayerDeckStyle.MOCHY_FLAGSHIP
-        themePreset.isLevyra -> FullPlayerDeckStyle.LEVYRA_EXPRESSIVE
+        themePreset.isFlaCoreLook -> FullPlayerDeckStyle.FLACORE_TURNTABLE
+        themePreset.isMochyIpodFamily -> FullPlayerDeckStyle.MOCHY_IPOD
+        themePreset.isMochyFamily -> FullPlayerDeckStyle.MOCHY_FLAGSHIP
+        themePreset.isLevyraFamily -> FullPlayerDeckStyle.LEVYRA_EXPRESSIVE
         else -> FullPlayerDeckStyle.NOCTYRA_DEFAULT
     }
 }
@@ -292,7 +289,7 @@ internal fun UpstreamFullPlayerDeckHost(
             onAction = onAction,
             onSeek = onSeek,
             onSeekStarted = onSeekStarted,
-            onOpenMore = { onOpenSettingsMenu(PlayerMenuScreen.MAIN) },
+            onOpenMore = { onOpenSettingsMenu(PlayerMenuScreen.SETTINGS) },
             onOpenQueue = onOpenQueue,
             onOpenDeckPicker = onOpenDeckPicker,
             modifier = modifier,
@@ -309,7 +306,7 @@ internal fun UpstreamFullPlayerDeckHost(
             onAction = onAction,
             onSeek = onSeek,
             onSeekStarted = onSeekStarted,
-            onOpenMore = { onOpenSettingsMenu(PlayerMenuScreen.MAIN) },
+            onOpenMore = { onOpenSettingsMenu(PlayerMenuScreen.SETTINGS) },
             onOpenQueue = onOpenQueue,
             onOpenDeckPicker = onOpenDeckPicker,
             modifier = modifier,
@@ -326,7 +323,7 @@ internal fun UpstreamFullPlayerDeckHost(
             onAction = onAction,
             onSeek = onSeek,
             onSeekStarted = onSeekStarted,
-            onOpenMore = { onOpenSettingsMenu(PlayerMenuScreen.MAIN) },
+            onOpenMore = { onOpenSettingsMenu(PlayerMenuScreen.SETTINGS) },
             onOpenQueue = onOpenQueue,
             onOpenDeckPicker = onOpenDeckPicker,
             modifier = modifier,
@@ -343,7 +340,7 @@ internal fun UpstreamFullPlayerDeckHost(
             onAction = onAction,
             onSeek = onSeek,
             onSeekStarted = onSeekStarted,
-            onOpenMore = { onOpenSettingsMenu(PlayerMenuScreen.MAIN) },
+            onOpenMore = { onOpenSettingsMenu(PlayerMenuScreen.SETTINGS) },
             onOpenQueue = onOpenQueue,
             onOpenDeckPicker = onOpenDeckPicker,
             modifier = modifier,
@@ -2365,7 +2362,7 @@ private fun MochyIpodClassicFullDeck(
                                     val down = awaitPointerEvent().changes.firstOrNull { it.pressed } ?: continue
                                     val cx = size.width / 2f
                                     val cy = size.height / 2f
-                                    val outerR = size.minDimension / 2f
+                                    val outerR = minOf(size.width, size.height) / 2f
                                     val innerR = outerR * 0.36f
                                     val dist0 = hypot(down.position.x - cx, down.position.y - cy)
                                     if (dist0 < innerR || dist0 > outerR) continue
@@ -2511,7 +2508,7 @@ private fun MochyIpodClassicFullDeck(
                                     onOpenQueue()
                                 },
                             ),
-                    )
+                    ) {}
                 }
             }
         }
