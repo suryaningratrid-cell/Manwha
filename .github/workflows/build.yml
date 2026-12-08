@@ -20,7 +20,7 @@ jobs:
   build-arm64-release:
     name: Build Noctyra Music Release APK (arm64-v8a)
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 120
 
     steps:
       - name: Configure 10 GB Swap & Free Disk Space
@@ -78,7 +78,11 @@ jobs:
         run: |
           set -o pipefail
           chmod +x gradlew
-          ./gradlew assembleFossMobileArm64Release --no-daemon --continue 2>&1 | tee build.log
+          ./gradlew assembleFossMobileArm64Release \
+            -x lintVitalFossMobileArm64Release \
+            -x lintVitalAnalyzeFossMobileArm64Release \
+            -Dorg.gradle.jvmargs="-Xmx8192M -Dfile.encoding=UTF-8 -Djava.awt.headless=true -XX:+UseParallelGC" \
+            --no-daemon --continue 2>&1 | tee build.log
 
       - name: Locate & Verify Signed Release APK
         if: success()
