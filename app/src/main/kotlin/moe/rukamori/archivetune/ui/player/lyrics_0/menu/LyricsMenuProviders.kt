@@ -5,17 +5,17 @@
 package moe.rukamori.archivetune.ui.player.lyrics_0.menu
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -29,6 +29,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -70,7 +71,10 @@ internal fun LyricsMenuProviders(
     val currentProvider = PreferredLyricsProvider.entries.find { it.name == currentProviderStr }
         ?: PreferredLyricsProvider.BETTER_LYRICS
 
-    val availableProviders = PreferredLyricsProvider.entries
+    // Keep provider order stable while candidate checks finish. The old ranking moved rows
+    // during loading, which made the choice list feel like it was jumping under the finger.
+    val visibleProviders = PreferredLyricsProvider.entries
+    val providerListMaxHeight = (LocalConfiguration.current.screenHeightDp * 0.55f).dp
 
     val songId = mediaMetadata?.id ?: state.trackUrl
     val title = mediaMetadata?.title ?: state.title
@@ -82,13 +86,13 @@ internal fun LyricsMenuProviders(
 
     var providerStates by remember(songId) {
         mutableStateOf(
-            cachedStates ?: availableProviders.associateWith { CandidateState(isChecking = true) }
+            cachedStates ?: visibleProviders.associateWith { CandidateState(isChecking = true) }
         )
     }
 
     LaunchedEffect(songId) {
         if (songId.isBlank() || title.isBlank()) {
-            providerStates = availableProviders.associateWith { CandidateState(isChecking = false) }
+            providerStates = visibleProviders.associateWith { CandidateState(isChecking = false) }
             return@LaunchedEffect
         }
 
@@ -97,7 +101,7 @@ internal fun LyricsMenuProviders(
             return@LaunchedEffect
         }
 
-        availableProviders.forEach { provider ->
+        visibleProviders.forEach { provider ->
             launch(Dispatchers.IO) {
                 val newState = LyricsCandidatesManager.checkCandidate(
                     provider = provider,
@@ -118,9 +122,7 @@ internal fun LyricsMenuProviders(
     }
 
     Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .verticalScroll(rememberScrollState())
+        modifier = Modifier.fillMaxWidth(),
     ) {
         Row(
             modifier = Modifier
@@ -148,31 +150,14 @@ internal fun LyricsMenuProviders(
             }
         }
 
-        val visibleProviders = availableProviders
-            .filter { provider ->
-                val providerState = providerStates[provider]
-                providerState == null || providerState.isChecking || providerState.lyrics != null
-            }
-            .sortedWith(
-                compareBy<PreferredLyricsProvider> { provider ->
-                    val providerState = providerStates[provider]
-                    when {
-                        providerState == null || providerState.isChecking -> 3
-                        else -> providerState.syncKind.priority()
-                    }
-                }.thenBy { availableProviders.indexOf(it) }
-            )
 
-        if (visibleProviders.isEmpty()) {
-            Text(
-                text = stringResource(R.string.lyrics_provider_not_found),
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                fontSize = 14.sp,
-                fontFamily = font,
-                modifier = Modifier.padding(horizontal = 4.dp, vertical = 12.dp),
-            )
-        } else {
-            visibleProviders.forEachIndexed { index, provider ->
+        LazyColumn(
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(max = providerListMaxHeight),
+            verticalArrangement = Arrangement.spacedBy(SettingsDimensions.SegmentedItemGap),
+        ) {
+            items(visibleProviders, key = { it.name }) { provider ->
                 val isSelected = currentProvider == provider
                 val providerState = providerStates[provider] ?: CandidateState(isChecking = false)
 
@@ -197,8 +182,8 @@ internal fun LyricsMenuProviders(
                         }
                         onBack()
                     },
-                    index = index,
-                    count = visibleProviders.size,
+                    index = 0,
+                    count = 1,
                     trailingContent = {
                         if (providerState.isChecking) {
                             CircularProgressIndicator(
@@ -239,18 +224,7 @@ internal fun LyricsMenuProviders(
                         }
                     }
                 )
-
-                if (index < visibleProviders.size - 1) {
-                    Spacer(modifier = Modifier.height(SettingsDimensions.SegmentedItemGap))
-                }
             }
         }
     }
-}
-
-private fun LyricsSyncKind.priority(): Int = when (this) {
-    LyricsSyncKind.WORD -> 0
-    LyricsSyncKind.LINE -> 1
-    LyricsSyncKind.PLAIN -> 2
-    LyricsSyncKind.NONE -> 3
 }

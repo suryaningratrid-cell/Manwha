@@ -51,6 +51,8 @@ import moe.rukamori.archivetune.constants.LyricsAnimationMode
 import moe.rukamori.archivetune.constants.LyricsAnimationModeKey
 import moe.rukamori.archivetune.ui.component.MarqueeText
 import moe.rukamori.archivetune.ui.player.player_0.CapsuleDefaults
+import moe.rukamori.archivetune.ui.player.canvas.ui.CanvasArtworkPlayer
+import moe.rukamori.archivetune.ui.player.player_0.rememberPlayerCanvasState
 import moe.rukamori.archivetune.ui.player.player_0.OverlayCapsuleShell
 import moe.rukamori.archivetune.ui.state.PlayerUiState
 import moe.rukamori.archivetune.ui.theme.SoftTextShadow
@@ -77,6 +79,11 @@ fun LyricsHeader(
     // Изолированная анимация вращения пластинки
     val rotation = remember { Animatable(0f) }
     val isAudible = state.isPlaying && state.isReady
+    val canvasState = rememberPlayerCanvasState(
+        mediaId = state.trackUrl,
+        songTitle = state.title,
+        artistName = state.artist,
+    )
     LaunchedEffect(isAudible, isVisible) {
         if (isAudible && isVisible) {
             while (true) {
@@ -118,25 +125,49 @@ fun LyricsHeader(
                     .padding(horizontal = 12.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                val albumArtModifier = Modifier
-                    .size(40.dp)
-                    .graphicsLayer { rotationZ = rotation.value }
-                    .clip(CircleShape)
+                Box(
+                    modifier = Modifier
+                        .size(40.dp)
+                        .graphicsLayer { rotationZ = rotation.value }
+                        .clip(CircleShape),
+                ) {
+                    if (state.coverUrl.isNotEmpty()) {
+                        AsyncImage(
+                            model = state.coverUrl,
+                            contentDescription = null,
+                            modifier = Modifier.fillMaxSize(),
+                            contentScale = ContentScale.Crop,
+                        )
+                    } else {
+                        Image(
+                            painter = painterResource(id = state.placeholderResId),
+                            contentDescription = null,
+                            modifier = Modifier.fillMaxSize(),
+                            contentScale = ContentScale.Crop,
+                        )
+                    }
 
-                if (state.coverUrl.isNotEmpty()) {
-                    AsyncImage(
-                        model = state.coverUrl,
-                        contentDescription = null,
-                        modifier = albumArtModifier,
-                        contentScale = ContentScale.Crop
-                    )
-                } else {
-                    Image(
-                        painter = painterResource(id = state.placeholderResId),
-                        contentDescription = null,
-                        modifier = albumArtModifier,
-                        contentScale = ContentScale.Crop
-                    )
+                    val canvasArtwork = canvasState.artwork.takeIf { canvasState.isCanvasEnabled }
+                    val animationUrl = canvasArtwork?.preferredAnimationUrl
+                    if (!animationUrl.isNullOrBlank()) {
+                        CanvasArtworkPlayer(
+                            primaryUrl = animationUrl,
+                            fallbackUrl = canvasState.fallbackUrl,
+                            isPlaying = isAudible && isVisible,
+                            modifier = Modifier.fillMaxSize(),
+                            resizeMode = androidx.media3.ui.AspectRatioFrameLayout.RESIZE_MODE_ZOOM,
+                        )
+                    } else {
+                        val staticArtworkUrl = canvasArtwork?.static
+                        if (!staticArtworkUrl.isNullOrBlank()) {
+                            AsyncImage(
+                                model = staticArtworkUrl,
+                                contentDescription = null,
+                                modifier = Modifier.fillMaxSize(),
+                                contentScale = ContentScale.Crop,
+                            )
+                        }
+                    }
                 }
 
                 Column(
