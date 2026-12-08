@@ -2724,6 +2724,8 @@ internal fun MochyReceiptWrappedContent(
 
     val indexChips by viewModel.indexChips.collectAsStateWithLifecycle()
     val selectedOption by viewModel.selectedOption.collectAsStateWithLifecycle()
+    val firstEvent by viewModel.firstEvent.collectAsStateWithLifecycle()
+    val currentDate = remember { java.time.LocalDateTime.now() }
     val mostPlayedSongs by viewModel.mostPlayedSongs.collectAsStateWithLifecycle()
     val mostPlayedSongsStats by viewModel.mostPlayedSongsStats.collectAsStateWithLifecycle()
     val mostPlayedArtists by viewModel.mostPlayedArtists.collectAsStateWithLifecycle()
@@ -2778,10 +2780,10 @@ internal fun MochyReceiptWrappedContent(
                 StatsPeriodSelector(
                     selectedOption = selectedOption,
                     indexChips = indexChips,
-                    onOptionSelected = { opt, idx ->
-                        viewModel.selectedOption.value = opt
-                        viewModel.indexChips.value = idx
-                    },
+                    firstEvent = firstEvent,
+                    onSelectionChange = viewModel::onOptionSelected,
+                    onValueUpdate = viewModel::onChipIndexChanged,
+                    currentDate = currentDate,
                 )
             }
 
