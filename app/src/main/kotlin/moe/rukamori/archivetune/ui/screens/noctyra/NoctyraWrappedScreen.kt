@@ -309,10 +309,14 @@ fun NoctyraWrappedScreen(
                 viewModel = viewModel,
                 storyOpen = simpStoryOpen,
                 onStoryOpenChange = { simpStoryOpen = it },
+                activeEngine = wrappedMode,
+                onSwitchEngine = { wrappedMode = it },
             )
             1 -> NamidaAuthenticWrappedContent(
                 navController = navController,
                 viewModel = viewModel,
+                activeEngine = wrappedMode,
+                onSwitchEngine = { wrappedMode = it },
             )
             2 -> PrismWrappedContent(
                 navController = navController,
@@ -326,10 +330,12 @@ fun NoctyraWrappedScreen(
             else -> MochyReceiptWrappedContent(
                 navController = navController,
                 viewModel = viewModel,
+                activeEngine = wrappedMode,
+                onSwitchEngine = { wrappedMode = it },
             )
         }
 
-        if (!recapImmersive && !prismStoryOpen && !simpStoryOpen) {
+        if (!recapImmersive && !prismStoryOpen && !simpStoryOpen && (wrappedMode == 2 || wrappedMode == 3)) {
             val bottomInset = LocalPlayerAwareWindowInsets.current.asPaddingValues().calculateBottomPadding()
             Surface(
                 shape = CircleShape,

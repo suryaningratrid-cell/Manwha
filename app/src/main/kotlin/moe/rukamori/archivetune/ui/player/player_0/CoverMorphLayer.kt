@@ -251,6 +251,20 @@ internal fun CoverMorphLayer(
     morphState: CoverMorphState,
     modifier: Modifier = Modifier,
 ) {
+    val themePreset = moe.rukamori.archivetune.ui.theme.LocalAppThemePreset.current
+    val (deckPref) = moe.rukamori.archivetune.utils.rememberEnumPreference(
+        moe.rukamori.archivetune.constants.FullPlayerDeckStyleKey,
+        defaultValue = moe.rukamori.archivetune.constants.FullPlayerDeckStyle.AUTO_THEME,
+    )
+    val (videoModeEnabled) = moe.rukamori.archivetune.utils.rememberPreference(
+        moe.rukamori.archivetune.constants.MusicVideoModeEnabledKey,
+        defaultValue = false,
+    )
+    val effectiveDeck = moe.rukamori.archivetune.ui.player.player_0.decks.resolveEffectiveFullPlayerDeck(deckPref, themePreset)
+    if (effectiveDeck != moe.rukamori.archivetune.constants.FullPlayerDeckStyle.NOCTYRA_DEFAULT && !videoModeEnabled) {
+        return
+    }
+
     val context = LocalContext.current
     val density = LocalDensity.current
     val cardCornerRadiusPx = remember(density) { with(density) { 24.dp.toPx() } }

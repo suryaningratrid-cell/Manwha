@@ -688,12 +688,7 @@ internal fun NetherFlowParametricStage(
         }
     }
 
-    val fontWidthAdj = when (fontSpec.name) {
-        "Arcade" -> 0.72f
-        "Disco" -> 0.84f
-        "Vinyl", "Cyber" -> 0.90f
-        else -> 1.0f
-    }
+    val fontWidthAdj = fontSpec.widthScale.coerceIn(0.58f, 1.12f)
 
     val glyphFontSp = when (style) {
         NetherFlowSubEffect.CYLINDER,

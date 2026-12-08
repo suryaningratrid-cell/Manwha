@@ -87,20 +87,26 @@ fun PlayerToolbar(
     val activeVideoRes by MusicVideoEngine.activeResolution.collectAsState()
     val (visualizerType, onVisualizerTypeChange) = rememberEnumPreference(
         PlayerVisualizerTypeKey,
-        defaultValue = NoctyraVisualizerType.M3E_AND_FANCY,
+        defaultValue = NoctyraVisualizerType.DISABLED,
+    )
+    var showDeckPicker by remember { mutableStateOf(false) }
+    moe.rukamori.archivetune.ui.player.player_0.decks.FullPlayerDeckPickerSheet(
+        visible = showDeckPicker,
+        onDismiss = { showDeckPicker = false },
     )
     val subtitle = state.queueTitle?.takeIf { it.isNotBlank() } ?: state.album?.takeIf { it.isNotBlank() }
 
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .height(56.dp)
+            .heightIn(min = 58.dp)
+            .padding(vertical = 2.dp)
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .align(Alignment.Center)
-                .padding(horizontal = if (state.isImmersiveEnabled) 52.dp else 88.dp),
+                .padding(horizontal = if (state.isImmersiveEnabled) 52.dp else 108.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
         ) {
@@ -249,10 +255,39 @@ fun PlayerToolbar(
                 Spacer(modifier = Modifier.width(4.dp))
             }
 
+            // Quick Now Playing Deck Style Switcher (1:1 FlaCore / Levyra / Mochy / iPod / Noctyra)
+            Box(
+                modifier = Modifier
+                    .size(34.dp)
+                    .clip(CircleShape)
+                    .background(if (state.isImmersiveEnabled) Color.Black.copy(alpha = 0.36f) else buttonBackground)
+                    .border(1.dp, if (state.isImmersiveEnabled) Color.White.copy(alpha = 0.16f) else buttonBorderColor, CircleShape)
+                    .then(
+                        if (enabled) {
+                            Modifier.clickable {
+                                haptics.click()
+                                showDeckPicker = true
+                            }
+                        } else {
+                            Modifier
+                        }
+                    ),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    painter = painterResource(id = R.drawable.album),
+                    contentDescription = "Now Playing Deck Style",
+                    tint = Color.White.copy(alpha = 0.78f),
+                    modifier = Modifier.size(17.dp),
+                )
+            }
+
+            Spacer(modifier = Modifier.width(4.dp))
+
             // Quick Visualizer Cycle Button (N-Zik Visualizer styles)
             Box(
                 modifier = Modifier
-                    .size(36.dp)
+                    .size(34.dp)
                     .clip(CircleShape)
                     .background(
                         if (visualizerType != NoctyraVisualizerType.DISABLED) {

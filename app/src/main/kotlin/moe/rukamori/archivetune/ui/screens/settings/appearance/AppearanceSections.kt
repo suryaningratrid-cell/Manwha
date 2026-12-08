@@ -63,9 +63,23 @@ private fun NoctyraVisualsSection() {
         title = stringResource(R.string.noctyra_visualizer_title),
     ) {
         item {
+            val (deckStyle, onDeckStyleChange) = rememberEnumPreference(
+                moe.rukamori.archivetune.constants.FullPlayerDeckStyleKey,
+                defaultValue = moe.rukamori.archivetune.constants.FullPlayerDeckStyle.AUTO_THEME,
+            )
+            EnumListPreference(
+                title = { Text("Now Playing Full Deck Style") },
+                icon = { Icon(painterResource(R.drawable.album), null, modifier = Modifier.size(24.dp)) },
+                selectedValue = deckStyle,
+                onValueSelected = onDeckStyleChange,
+                valueText = { it.label },
+            )
+        }
+
+        item {
             val (visType, onVisTypeChange) = rememberEnumPreference(
                 PlayerVisualizerTypeKey,
-                defaultValue = NoctyraVisualizerType.M3E_AND_FANCY,
+                defaultValue = NoctyraVisualizerType.DISABLED,
             )
             EnumListPreference(
                 title = { Text(stringResource(R.string.noctyra_visualizer_title)) },

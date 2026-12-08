@@ -723,8 +723,19 @@ enum class NoctyraVisualizerType {
     ANALOG_WAVE,
 }
 
-val PlayerVisualizerTypeKey = stringPreferencesKey("noctyra_player_visualizer_type")
+val PlayerVisualizerTypeKey = stringPreferencesKey("noctyra_player_visualizer_type_v2")
 val SeekBarVisualizerEnabledKey = booleanPreferencesKey("noctyra_seekbar_visualizer_enabled")
+
+enum class FullPlayerDeckStyle(val label: String, val subtitle: String) {
+    AUTO_THEME("Auto (Follow Theme)", "Matches FlaCore, Levyra, Mochy, or Noctyra"),
+    NOCTYRA_DEFAULT("Noctyra Default", "Classic glass cover + inline lyrics"),
+    FLACORE_TURNTABLE("FlaCore · Vinyl Turntable", "Rotating grooved LP, tonearm & neumorphic dock"),
+    LEVYRA_EXPRESSIVE("Levyra · M3 Expressive", "Breathing cover halo, connected pills & wavy scrub"),
+    MOCHY_FLAGSHIP("Mochy · Flagship", "Floating artwork card, wavy scrubber & optical transport"),
+    MOCHY_IPOD("Mochy · iPod Classic", "Aluminum chassis, glossy LCD & rotary Click-Wheel"),
+}
+
+val FullPlayerDeckStyleKey = stringPreferencesKey("noctyra_full_player_deck_style")
 
 enum class MiniPlayerDesignStyle {
     AUTO_THEME,
@@ -897,9 +908,9 @@ enum class NetherFlowSubEffect(val label: String, val is3DShape: Boolean = false
 }
 
 val LyricsAnimationModeKey = stringPreferencesKey("noctyra_lyrics_animation_mode")
-val NetherFlowSubEffectKey = stringPreferencesKey("noctyra_netherflow_sub_effect")
+val NetherFlowSubEffectKey = stringPreferencesKey("noctyra_netherflow_sub_effect_v2")
 val NetherFlowMoodKey = stringPreferencesKey("noctyra_netherflow_mood")
-val NetherFlowFontPairKey = stringPreferencesKey("noctyra_netherflow_font_pair")
+val NetherFlowFontPairKey = stringPreferencesKey("noctyra_netherflow_font_pair_v2")
 val NetherFlowEdgeStyleKey = stringPreferencesKey("noctyra_netherflow_edge_style")
 val NetherFlowBackdropKey = stringPreferencesKey("noctyra_netherflow_backdrop")
 val NetherFlowVocalGlowKey = floatPreferencesKey("noctyra_netherflow_vocal_glow")

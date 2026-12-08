@@ -66,7 +66,11 @@ fun CustomizationMenuContent(
     val (seekBarVis, onSeekBarVisChange) = rememberPreference(SeekBarVisualizerEnabledKey, defaultValue = false)
     val (visualizerType, onVisualizerTypeChange) = rememberEnumPreference(
         PlayerVisualizerTypeKey,
-        defaultValue = NoctyraVisualizerType.M3E_AND_FANCY,
+        defaultValue = NoctyraVisualizerType.DISABLED,
+    )
+    val (deckStyle, onDeckStyleChange) = rememberEnumPreference(
+        moe.rukamori.archivetune.constants.FullPlayerDeckStyleKey,
+        defaultValue = moe.rukamori.archivetune.constants.FullPlayerDeckStyle.AUTO_THEME,
     )
     val (lyricsMode, onLyricsModeChange) = rememberEnumPreference(
         LyricsAnimationModeKey,
@@ -158,6 +162,7 @@ fun CustomizationMenuContent(
                 onDynamicThemePrefChange(next == AppThemePreset.DYNAMIC)
                 onFollowThemeChange(true)
                 onMiniStyleChange(MiniPlayerDesignStyle.AUTO_THEME)
+                onDeckStyleChange(moe.rukamori.archivetune.constants.FullPlayerDeckStyle.AUTO_THEME)
                 when {
                     next == AppThemePreset.ZYX_AURORA -> onHomeBackgroundStyleChange(HomeBackgroundStyle.AURORA)
                     next == AppThemePreset.ZYX_METEOR -> onHomeBackgroundStyleChange(HomeBackgroundStyle.STARRY_METEOR)
@@ -172,6 +177,21 @@ fun CustomizationMenuContent(
                     else -> onHomeBackgroundStyleChange(HomeBackgroundStyle.OFF)
                 }
             },
+        )
+
+        NoctyraQuickChipGroup(
+            title = "Full Now Playing Deck Style (1:1 Upstream)",
+            accent = vibrant,
+            items = listOf(
+                moe.rukamori.archivetune.constants.FullPlayerDeckStyle.AUTO_THEME to "Auto (Follow Theme)",
+                moe.rukamori.archivetune.constants.FullPlayerDeckStyle.FLACORE_TURNTABLE to "FlaCore Turntable",
+                moe.rukamori.archivetune.constants.FullPlayerDeckStyle.LEVYRA_EXPRESSIVE to "Levyra M3 Expressive",
+                moe.rukamori.archivetune.constants.FullPlayerDeckStyle.MOCHY_FLAGSHIP to "Mochy Flagship",
+                moe.rukamori.archivetune.constants.FullPlayerDeckStyle.MOCHY_IPOD to "Mochy iPod Classic",
+                moe.rukamori.archivetune.constants.FullPlayerDeckStyle.NOCTYRA_DEFAULT to "Noctyra Default",
+            ),
+            selected = deckStyle,
+            onSelect = onDeckStyleChange,
         )
 
         Spacer(modifier = Modifier.height(12.dp))

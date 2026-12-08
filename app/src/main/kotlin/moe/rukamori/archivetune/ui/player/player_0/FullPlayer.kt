@@ -29,15 +29,23 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.flow.StateFlow
+import moe.rukamori.archivetune.constants.FullPlayerDeckStyle
+import moe.rukamori.archivetune.constants.FullPlayerDeckStyleKey
+import moe.rukamori.archivetune.constants.MusicVideoModeEnabledKey
 import moe.rukamori.archivetune.constants.ShowInlineLyricsKey
 import moe.rukamori.archivetune.ui.component.LikeBurstState
 import moe.rukamori.archivetune.ui.player.player_0.buttons.PlayerAction
+import moe.rukamori.archivetune.ui.player.player_0.decks.FullPlayerDeckPickerSheet
+import moe.rukamori.archivetune.ui.player.player_0.decks.UpstreamFullPlayerDeckHost
+import moe.rukamori.archivetune.ui.player.player_0.decks.resolveEffectiveFullPlayerDeck
 import moe.rukamori.archivetune.ui.player.player_0.full.FullPlayerCoverSlot
 import moe.rukamori.archivetune.ui.player.player_0.full.FullPlayerToolbarSlot
 import moe.rukamori.archivetune.ui.player.player_0.sett.PlayerMenuScreen
 import moe.rukamori.archivetune.ui.settings.SettingsDimensions
 import moe.rukamori.archivetune.ui.state.PlayerUiState
 import moe.rukamori.archivetune.ui.state.UpdateState
+import moe.rukamori.archivetune.ui.theme.LocalAppThemePreset
+import moe.rukamori.archivetune.utils.rememberEnumPreference
 import moe.rukamori.archivetune.utils.rememberPreference
 
 @Composable
@@ -61,6 +69,47 @@ fun FullPlayer(
     likeBurst: LikeBurstState? = null,
     onBadgeClick: () -> Unit = {},
 ) {
+    val themePreset = LocalAppThemePreset.current
+    val (deckPref) = rememberEnumPreference(
+        FullPlayerDeckStyleKey,
+        defaultValue = FullPlayerDeckStyle.AUTO_THEME,
+    )
+    val (videoModeEnabled) = rememberPreference(MusicVideoModeEnabledKey, defaultValue = false)
+    val effectiveDeck = resolveEffectiveFullPlayerDeck(deckPref, themePreset)
+    var showDeckPicker by remember { mutableStateOf(false) }
+
+    FullPlayerDeckPickerSheet(
+        visible = showDeckPicker,
+        onDismiss = { showDeckPicker = false },
+    )
+
+    if (effectiveDeck != FullPlayerDeckStyle.NOCTYRA_DEFAULT && !videoModeEnabled) {
+        Box(
+            modifier = modifier
+                .fillMaxSize()
+                .graphicsLayer {
+                    val lf = lyricsFractionProvider().coerceIn(0f, 1f)
+                    val qf = queueFractionProvider().coerceIn(0f, 1f)
+                    alpha = ((1f - lf) * (1f - qf * 0.92f)).coerceIn(0f, 1f)
+                },
+        ) {
+            UpstreamFullPlayerDeckHost(
+                deckStyle = effectiveDeck,
+                state = state,
+                playbackProgress = playbackProgress,
+                onCollapseClick = onCollapseClick,
+                onAction = onAction,
+                onSeek = onSeek,
+                onSeekStarted = onSeekStarted,
+                onOpenSettingsMenu = onOpenSettingsMenu,
+                onOpenQueue = onOpenQueue,
+                onOpenDeckPicker = { showDeckPicker = true },
+                modifier = Modifier.fillMaxSize(),
+            )
+        }
+        return
+    }
+
     val motionState = rememberFullPlayerMotionState(
         state = state,
         slideOffset = slideOffset,

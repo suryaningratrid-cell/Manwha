@@ -194,9 +194,9 @@ internal fun PlayerInlineLyricsStrip(
 
     val (lyricsMode) = rememberEnumPreference(LyricsAnimationModeKey, defaultValue = LyricsAnimationMode.AETHER)
     val (aetherSubMode) = rememberEnumPreference(AetherSubModeKey, defaultValue = AetherSubMode.CONSTELLATIONS)
-    val (netherSubEffect) = rememberEnumPreference(NetherFlowSubEffectKey, defaultValue = NetherFlowSubEffect.CLASSIC)
+    val (netherSubEffect) = rememberEnumPreference(NetherFlowSubEffectKey, defaultValue = NetherFlowSubEffect.WALL)
     val (netherMoodName) = rememberPreference(NetherFlowMoodKey, "Auto")
-    val (netherFontName) = rememberPreference(NetherFlowFontPairKey, "Clean")
+    val (netherFontName) = rememberPreference(NetherFlowFontPairKey, "Poster")
     val autoAccent = MaterialTheme.colorScheme.primary
 
     Box(
@@ -297,80 +297,67 @@ private fun InlineNetherFlowStrip(
     if (line.isInstrumental || line.text.isBlank()) {
         Text(
             text = "✦ · · ·",
-            style = TextStyle(fontFamily = fontSpec.family, fontWeight = fontSpec.weight, fontSize = 14.sp, color = palette.a),
+            style = TextStyle(fontFamily = fontSpec.family, fontWeight = fontSpec.weight, fontSize = 15.sp, color = palette.a),
         )
         return
     }
     val words = remember(line) { buildEffectiveWords(line) }
     val skewPath = remember { Path() }
-    val widthAdj = if (fontSpec.name == "Arcade") 0.76f else if (fontSpec.name == "Disco") 0.88f else 1.0f
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
+    val widthAdj = fontSpec.widthScale.coerceIn(0.68f, 1.06f)
+    FlowRow(
+        horizontalArrangement = Arrangement.spacedBy(5.dp),
+        verticalArrangement = Arrangement.spacedBy(2.dp),
+        maxLines = 2,
     ) {
-        Box(
-            modifier = Modifier
-                .clip(CircleShape)
-                .background(palette.a.copy(alpha = 0.20f))
-                .border(0.7.dp, palette.a.copy(alpha = 0.55f), CircleShape)
-                .padding(horizontal = 5.dp, vertical = 1.5.dp),
-        ) {
-            Text(
-                text = subEffect.label.uppercase(Locale.ROOT),
-                style = TextStyle(fontSize = 8.5.sp, fontWeight = FontWeight.Black, color = palette.a),
-            )
-        }
-        FlowRow(
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
-            verticalArrangement = Arrangement.spacedBy(2.dp),
-            maxLines = 2,
-        ) {
-            words.forEachIndexed { idx, w ->
-                val active = posMs in w.startMs..(w.endMs + 120L)
-                val lit = posMs > w.endMs + 120L
-                val isEm = remember(w.text, idx, words.size) {
-                    isNetherFlowEmphasizedWord(w.text, idx, words.size)
-                }
-                val dur = (w.endMs - w.startMs).coerceAtLeast(80L)
-                val sweep = ((posMs - w.startMs).toFloat() / dur.toFloat()).coerceIn(0.28f, 1f)
-                val wordFontSize = (14f * widthAdj * (if (isEm) fontSpec.accentScale else 1f)).sp
-                Box(
-                    modifier = Modifier
-                        .drawBehind {
-                            if (active) {
-                                val padH = 3.dp.toPx()
-                                val skew = 3.dp.toPx()
-                                val r = -padH + (size.width + padH * 2f) * sweep
-                                skewPath.reset()
-                                skewPath.moveTo(-padH + skew, 0f)
-                                skewPath.lineTo(r + skew, 0f)
-                                skewPath.lineTo(r - skew * 0.5f, size.height)
-                                skewPath.lineTo(-padH - skew * 0.5f, size.height)
-                                skewPath.close()
-                                drawPath(skewPath, Brush.horizontalGradient(listOf(palette.a, lerp(palette.a, palette.b, 0.35f))))
-                            }
+        words.forEachIndexed { idx, w ->
+            val active = posMs in w.startMs..(w.endMs + 120L)
+            val lit = posMs > w.endMs + 120L
+            val isEm = remember(w.text, idx, words.size) {
+                isNetherFlowEmphasizedWord(w.text, idx, words.size)
+            }
+            val dur = (w.endMs - w.startMs).coerceAtLeast(80L)
+            val sweep = ((posMs - w.startMs).toFloat() / dur.toFloat()).coerceIn(0.32f, 1f)
+            val wordFontSize = (15.5f * widthAdj * (if (isEm) fontSpec.accentScale else 1f)).sp
+            Box(
+                modifier = Modifier
+                    .drawBehind {
+                        if (active) {
+                            val padH = 4.dp.toPx()
+                            val padV = 1.dp.toPx()
+                            val skew = 3.5.dp.toPx()
+                            val r = -padH + (size.width + padH * 2f) * sweep
+                            skewPath.reset()
+                            skewPath.moveTo(-padH + skew, -padV)
+                            skewPath.lineTo(r + skew, -padV)
+                            skewPath.lineTo(r - skew * 0.5f, size.height + padV)
+                            skewPath.lineTo(-padH - skew * 0.5f, size.height + padV)
+                            skewPath.close()
+                            drawPath(
+                                skewPath,
+                                Brush.horizontalGradient(listOf(palette.a, lerp(palette.a, palette.b, 0.38f))),
+                            )
                         }
-                        .padding(horizontal = 2.dp),
-                ) {
-                    Text(
-                        text = if (isEm && fontSpec.accentItalic) w.text else formatNetherText(w.text, fontSpec),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        style = TextStyle(
-                            fontFamily = if (isEm) fontSpec.accentFamily else fontSpec.family,
-                            fontWeight = if (isEm) fontSpec.accentWeight else fontSpec.weight,
-                            fontStyle = if (isEm && fontSpec.accentItalic) FontStyle.Italic else FontStyle.Normal,
-                            fontSize = wordFontSize,
-                            letterSpacing = if (isEm) 0.sp else fontSpec.letterSpacingSp.sp,
-                            color = when {
-                                active -> darkInk
-                                lit && isEm -> lerp(palette.ink, palette.a, 0.25f)
-                                lit -> palette.ink
-                                else -> palette.ink.copy(alpha = 0.44f)
-                            },
-                        ),
-                    )
-                }
+                    }
+                    .padding(horizontal = 2.dp),
+            ) {
+                Text(
+                    text = if (isEm && fontSpec.accentItalic) w.text else formatNetherText(w.text, fontSpec),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    style = TextStyle(
+                        fontFamily = if (isEm) fontSpec.accentFamily else fontSpec.family,
+                        fontWeight = if (isEm) fontSpec.accentWeight else fontSpec.weight,
+                        fontStyle = if (isEm && fontSpec.accentItalic) FontStyle.Italic else FontStyle.Normal,
+                        fontSize = wordFontSize,
+                        letterSpacing = if (isEm) 0.sp else fontSpec.letterSpacingSp.sp,
+                        color = when {
+                            active -> darkInk
+                            lit && isEm -> lerp(Color.White, palette.a, 0.28f)
+                            lit -> Color.White.copy(alpha = 0.96f)
+                            else -> Color.White.copy(alpha = 0.56f)
+                        },
+                    ),
+                )
             }
         }
     }

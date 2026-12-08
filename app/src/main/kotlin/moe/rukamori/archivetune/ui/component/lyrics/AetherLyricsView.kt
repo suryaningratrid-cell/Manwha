@@ -41,6 +41,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
@@ -48,6 +50,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.remember
@@ -331,69 +335,94 @@ internal fun AetherLyricsView(
     onLineLongPress: ((YumaLyricsLine) -> Unit)?,
     modifier: Modifier = Modifier,
 ) {
-    val (subMode, onSubModeChange) = rememberEnumPreference(
+    val (storedSubMode, onSubModeChange) = rememberEnumPreference(
         AetherSubModeKey,
         defaultValue = AetherSubMode.CONSTELLATIONS,
     )
+    val aetherModes = remember {
+        listOf(
+            AetherSubMode.CONSTELLATIONS,
+            AetherSubMode.VERSE,
+            AetherSubMode.CONTINUOUS_LINE,
+        )
+    }
+    val initialPage = aetherModes.indexOf(storedSubMode).coerceAtLeast(0)
+    val pagerState = rememberPagerState(
+        initialPage = initialPage,
+        pageCount = { aetherModes.size },
+    )
+    val scope = rememberCoroutineScope()
     val playerConnection = moe.rukamori.archivetune.ui.main.LocalPlayerConnection.current
     val isPlaying = playerConnection?.isPlaying?.collectAsState()?.value ?: true
 
+    LaunchedEffect(pagerState.settledPage) {
+        val settled = aetherModes.getOrElse(pagerState.settledPage) { AetherSubMode.CONSTELLATIONS }
+        if (settled != storedSubMode) {
+            onSubModeChange(settled)
+        }
+    }
+    LaunchedEffect(storedSubMode) {
+        val targetIdx = aetherModes.indexOf(storedSubMode)
+        if (targetIdx >= 0 && targetIdx != pagerState.currentPage && !pagerState.isScrollInProgress) {
+            pagerState.animateScrollToPage(targetIdx)
+        }
+    }
+
+    val activeSubMode = aetherModes.getOrElse(pagerState.currentPage) { AetherSubMode.CONSTELLATIONS }
+
     Box(modifier = modifier.fillMaxSize()) {
-        when (subMode) {
-            AetherSubMode.CONSTELLATIONS -> AetherConstellationsStage(
-                document = document,
-                positionMsProvider = positionMsProvider,
-                accentColor = accentColor,
-                textColor = textColor,
-                bottomOverlayPadding = bottomOverlayPadding,
-                onSeek = onSeek,
-                modifier = Modifier.fillMaxSize(),
-            )
-            AetherSubMode.VERSE -> AetherVersePage(
-                document = document,
-                positionMsProvider = positionMsProvider,
-                listState = listState,
-                autoScrollEnabled = autoScrollEnabled,
-                accentColor = accentColor,
-                textColor = textColor,
-                bottomOverlayPadding = bottomOverlayPadding,
-                onSeek = onSeek,
-                onLineLongPress = onLineLongPress,
-                modifier = Modifier.fillMaxSize(),
-            )
-            AetherSubMode.CONTINUOUS_LINE -> {
-                val lineScript = remember(document) {
-                    moe.rukamori.archivetune.ui.component.lyrics.aetherline.LineScript.fromYuma(document)
-                }
-                val trackKey = remember(document) {
-                    val first = document.lines.firstOrNull()?.text.orEmpty()
-                    "${document.lines.size}:$first"
-                }
-                moe.rukamori.archivetune.ui.component.lyrics.aetherline.AetherContinuousLine(
-                    positionNow = positionMsProvider,
-                    script = lineScript,
-                    trackKey = trackKey,
-                    advancing = isPlaying,
-                    description = "Aether Continuous Line Lyrics",
+        HorizontalPager(
+            state = pagerState,
+            beyondViewportPageCount = 1,
+            modifier = Modifier.fillMaxSize(),
+        ) { pageIdx ->
+            when (aetherModes[pageIdx]) {
+                AetherSubMode.CONSTELLATIONS -> AetherConstellationsStage(
+                    document = document,
+                    positionMsProvider = positionMsProvider,
+                    accentColor = accentColor,
+                    textColor = textColor,
+                    bottomOverlayPadding = bottomOverlayPadding,
                     onSeek = onSeek,
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(bottom = bottomOverlayPadding),
+                    modifier = Modifier.fillMaxSize(),
                 )
+                AetherSubMode.VERSE -> AetherVersePage(
+                    document = document,
+                    positionMsProvider = positionMsProvider,
+                    listState = listState,
+                    autoScrollEnabled = autoScrollEnabled,
+                    accentColor = accentColor,
+                    textColor = textColor,
+                    bottomOverlayPadding = bottomOverlayPadding,
+                    onSeek = onSeek,
+                    onLineLongPress = onLineLongPress,
+                    modifier = Modifier.fillMaxSize(),
+                )
+                AetherSubMode.CONTINUOUS_LINE,
+                AetherSubMode.VINYL -> {
+                    val lineScript = remember(document) {
+                        moe.rukamori.archivetune.ui.component.lyrics.aetherline.LineScript.fromYuma(document)
+                    }
+                    val trackKey = remember(document) {
+                        val first = document.lines.firstOrNull()?.text.orEmpty()
+                        "${document.lines.size}:$first"
+                    }
+                    moe.rukamori.archivetune.ui.component.lyrics.aetherline.AetherContinuousLine(
+                        positionNow = positionMsProvider,
+                        script = lineScript,
+                        trackKey = trackKey,
+                        advancing = isPlaying,
+                        description = "Aether Continuous Line Lyrics",
+                        onSeek = onSeek,
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(bottom = bottomOverlayPadding),
+                    )
+                }
             }
-            AetherSubMode.VINYL -> AetherVinylTurntableStage(
-                document = document,
-                positionMsProvider = positionMsProvider,
-                isPlaying = isPlaying,
-                accentColor = accentColor,
-                textColor = textColor,
-                bottomOverlayPadding = bottomOverlayPadding,
-                onSeek = onSeek,
-                modifier = Modifier.fillMaxSize(),
-            )
         }
 
-        // Subtle Aether Sub-Mode Switcher (`✦ Sky` / `¶ Verse` / `✒ Line` / `◎ Vinyl`) at top-start
+        // Swipeable Aether Sub-Mode Switcher (`✦ Sky` / `¶ Verse` / `✒ Line`) at top-start
         Row(
             horizontalArrangement = Arrangement.spacedBy(2.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -405,20 +434,23 @@ internal fun AetherLyricsView(
                 .border(0.8.dp, Color.White.copy(alpha = 0.14f), CircleShape)
                 .padding(horizontal = 4.dp, vertical = 3.dp),
         ) {
-            AetherSubMode.entries.forEach { entry ->
-                val selected = entry == subMode
+            aetherModes.forEachIndexed { idx, entry ->
+                val selected = entry == activeSubMode
                 val label = when (entry) {
                     AetherSubMode.CONSTELLATIONS -> "✦ Sky"
                     AetherSubMode.VERSE -> "¶ Verse"
                     AetherSubMode.CONTINUOUS_LINE -> "✒ Line"
-                    AetherSubMode.VINYL -> "◎ Vinyl"
+                    AetherSubMode.VINYL -> "✦ Sky"
                 }
                 Box(
                     modifier = Modifier
                         .clip(CircleShape)
                         .background(if (selected) accentColor.copy(alpha = 0.32f) else Color.Transparent)
-                        .clickable { onSubModeChange(entry) }
-                        .padding(horizontal = 7.dp, vertical = 4.dp),
+                        .clickable {
+                            onSubModeChange(entry)
+                            scope.launch { pagerState.animateScrollToPage(idx) }
+                        }
+                        .padding(horizontal = 8.dp, vertical = 4.dp),
                 ) {
                     Text(
                         text = label,
