@@ -445,7 +445,7 @@ internal fun LiquidGlassMusicFullDeck(
                     progressMs = progressMs,
                     durationMs = state.durationMs,
                     isPlaying = state.isPlaying,
-                    style = MeloScrubberVisualStyle.COVER_GLOW,
+                    style = MeloScrubberVisualStyle.GLOW,
                     glowColor = coverAccent,
                     onSeek = onSeek,
                     onSeekStarted = onSeekStarted,
