@@ -158,7 +158,9 @@ fun ScaffoldTopAppBar(
                 (if (useRail) WindowInsetsSides.Right else WindowInsetsSides.Horizontal) + WindowInsetsSides.Top,
             ),
             title = {
-                val isMelo = moe.rukamori.archivetune.ui.theme.LocalAppThemePreset.current.isMeloLook
+                val activePreset = moe.rukamori.archivetune.ui.theme.LocalAppThemePreset.current
+                val isMelo = activePreset.isMeloLook
+                val isLiquidGlass = activePreset.isLiquidGlassLook
                 val meloConfig = moe.rukamori.archivetune.ui.theme.LocalMeloRuntimeConfig.current
                 if (isMelo) {
                     val routeTitle = when (currentRoute) {
@@ -182,6 +184,33 @@ fun ScaffoldTopAppBar(
                             } else {
                                 MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Bold)
                             },
+                            color = MaterialTheme.colorScheme.onSurface,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                } else if (isLiquidGlass) {
+                    val routeTitle = when (currentRoute) {
+                        Screens.Search.route -> stringResource(R.string.search)
+                        Screens.Library.route -> stringResource(R.string.filter_library)
+                        else -> "Liquid Glass"
+                    }
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Text(
+                            text = "✦ ",
+                            style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
+                            color = MaterialTheme.colorScheme.primary,
+                        )
+                        Text(
+                            text = routeTitle,
+                            style = MaterialTheme.typography.headlineSmall.copy(
+                                fontFamily = moe.rukamori.archivetune.ui.theme.MeloSansFontFamily,
+                                fontWeight = FontWeight.Bold,
+                                letterSpacing = (-0.4).sp,
+                            ),
                             color = MaterialTheme.colorScheme.onSurface,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,

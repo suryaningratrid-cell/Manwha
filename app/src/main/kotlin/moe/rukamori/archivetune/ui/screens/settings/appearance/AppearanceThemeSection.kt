@@ -63,9 +63,13 @@ import moe.rukamori.archivetune.constants.AppFontPreference
 import moe.rukamori.archivetune.constants.AppThemePreset
 import moe.rukamori.archivetune.constants.AppThemePresetKey
 import moe.rukamori.archivetune.constants.DynamicThemeKey
+import moe.rukamori.archivetune.constants.FullPlayerDeckStyle
+import moe.rukamori.archivetune.constants.FullPlayerDeckStyleKey
 import moe.rukamori.archivetune.constants.HomeBackgroundBrightnessKey
 import moe.rukamori.archivetune.constants.HomeBackgroundStyle
 import moe.rukamori.archivetune.constants.HomeBackgroundStyleKey
+import moe.rukamori.archivetune.constants.LyricsAnimationMode
+import moe.rukamori.archivetune.constants.LyricsAnimationModeKey
 import moe.rukamori.archivetune.constants.MiniPlayerDesignStyle
 import moe.rukamori.archivetune.constants.MiniPlayerDesignStyleKey
 import moe.rukamori.archivetune.constants.MiniPlayerFollowThemeKey
@@ -87,12 +91,13 @@ import moe.rukamori.archivetune.utils.rememberPreference
 import kotlin.math.roundToInt
 
 private enum class ThemeStudioFilter(val label: String) {
-    ALL("All 33"),
+    ALL("All 35"),
+    LIQUID_GLASS("✦ Liquid Glass"),
+    MELO("● Melo Full"),
     MOCHY("Mochy 13"),
     ZYX("ZYX 10"),
     LEVYRA("Levyra 5"),
     FLACORE("FlaCore"),
-    MELO("Melo"),
     CORE("Noctyra"),
 }
 
@@ -327,11 +332,18 @@ fun AppearanceThemeSection(
                 prefs[AppThemePresetKey] = nextPreset.name
                 prefs[ActiveSkinModuleIdKey] = ""
                 prefs[DynamicThemeKey] = (nextPreset == AppThemePreset.DYNAMIC)
+                prefs[FullPlayerDeckStyleKey] = FullPlayerDeckStyle.AUTO_THEME.name
                 prefs[MiniPlayerFollowThemeKey] = true
                 prefs[MiniPlayerDesignStyleKey] = MiniPlayerDesignStyle.AUTO_THEME.name
                 prefs[RandomHomeBackgroundOnStartupKey] = false
+                if (nextPreset.isMeloLook) {
+                    prefs[LyricsAnimationModeKey] = LyricsAnimationMode.MELO.name
+                } else if (nextPreset.isLiquidGlassLook) {
+                    prefs[LyricsAnimationModeKey] = LyricsAnimationMode.LIQUID_GLASS.name
+                }
                 val targetScene =
                     when {
+                        nextPreset.isLiquidGlassLook -> HomeBackgroundStyle.AURORA
                         defaultZyxMovingSceneFor(nextPreset) != null -> defaultZyxMovingSceneFor(nextPreset)!!
                         nextPreset == AppThemePreset.NOCTYRA -> HomeBackgroundStyle.TONAL
                         else -> HomeBackgroundStyle.OFF
@@ -342,6 +354,14 @@ fun AppearanceThemeSection(
     }
 
     Column(modifier = modifier) {
+        FeaturedSignatureThemesBanner(
+            selectedPreset = themePreset,
+            onSelectPreset = handleSelectPreset,
+            onOpenMeloStudio = { moe.rukamori.archivetune.ui.screens.home.MeloStudioSheetController.open() },
+        )
+
+        Spacer(Modifier.height(10.dp))
+
         PreferenceGroup(
             title = stringResource(R.string.theme),
         ) {
@@ -700,6 +720,7 @@ fun MochyThemeStudioGallery(
         AllThemePresetDescriptors.filter { desc ->
             when (activeFilter) {
                 ThemeStudioFilter.ALL -> true
+                ThemeStudioFilter.LIQUID_GLASS -> desc.preset.isLiquidGlassLook
                 ThemeStudioFilter.ZYX -> desc.preset.isZyxFamily
                 ThemeStudioFilter.LEVYRA -> desc.preset.isLevyraFamily
                 ThemeStudioFilter.FLACORE -> desc.preset.isFlaCoreLook
@@ -918,3 +939,184 @@ fun MochyThemeStudioGallery(
         }
     }
 }
+
+@Composable
+private fun FeaturedSignatureThemesBanner(
+    selectedPreset: AppThemePreset,
+    onSelectPreset: (AppThemePreset) -> Unit,
+    onOpenMeloStudio: () -> Unit,
+) {
+    Column(
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 4.dp),
+    ) {
+        // 1. Liquid Glass Music Full-App Card
+        val isLiquidActive = selectedPreset.isLiquidGlassLook
+        val liquidShape = RoundedCornerShape(24.dp)
+        Column(
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(liquidShape)
+                .background(
+                    Brush.linearGradient(
+                        listOf(
+                            Color(0xFF0A162C),
+                            Color(0xFF142A4F),
+                            Color(0xFF071122),
+                        ),
+                    ),
+                )
+                .border(
+                    width = if (isLiquidActive) 1.8.dp else 1.dp,
+                    brush = Brush.horizontalGradient(
+                        listOf(
+                            Color.White.copy(alpha = if (isLiquidActive) 0.85f else 0.35f),
+                            Color(0xFF7CE8FF).copy(alpha = if (isLiquidActive) 0.85f else 0.35f),
+                        ),
+                    ),
+                    shape = liquidShape,
+                )
+                .padding(16.dp),
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = "✦ Liquid Glass Music",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = Color.White,
+                    )
+                    Text(
+                        text = "Full App · Refractive Glass Nav, Cards, Player, Mini-Player & Lyrics",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = Color.White.copy(alpha = 0.74f),
+                    )
+                }
+                if (isLiquidActive) {
+                    Box(
+                        modifier = Modifier
+                            .clip(CircleShape)
+                            .background(Color(0xFF7CE8FF).copy(alpha = 0.24f))
+                            .border(0.8.dp, Color(0xFF7CE8FF), CircleShape)
+                            .padding(horizontal = 10.dp, vertical = 4.dp),
+                    ) {
+                        Text("ACTIVE", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                    }
+                }
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                listOf(
+                    AppThemePreset.LIQUID_GLASS to "✦ Crystal Dark",
+                    AppThemePreset.LIQUID_GLASS_PEARL to "✦ Daylight Pearl",
+                ).forEach { (preset, label) ->
+                    val sel = selectedPreset == preset
+                    Box(
+                        contentAlignment = Alignment.Center,
+                        modifier = Modifier
+                            .weight(1f)
+                            .clip(CircleShape)
+                            .background(
+                                if (sel) Color(0xFF7CE8FF) else Color.White.copy(alpha = 0.12f),
+                            )
+                            .border(
+                                0.8.dp,
+                                if (sel) Color.White else Color.White.copy(alpha = 0.28f),
+                                CircleShape,
+                            )
+                            .clickable { onSelectPreset(preset) }
+                            .padding(vertical = 9.dp),
+                    ) {
+                        Text(
+                            text = label,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = if (sel) Color(0xFF04101E) else Color.White,
+                        )
+                    }
+                }
+            }
+        }
+
+        // 2. Full Tema Melo (aarush-io/melo) Card — Whole App, Not Just Mini-Player!
+        val isMeloActive = selectedPreset.isMeloLook
+        val meloShape = RoundedCornerShape(22.dp)
+        Column(
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(meloShape)
+                .background(Color(0xFF0D0D0F))
+                .border(
+                    width = if (isMeloActive) 1.8.dp else 0.8.dp,
+                    color = if (isMeloActive) Color.White else Color.White.copy(alpha = 0.22f),
+                    shape = meloShape,
+                )
+                .padding(16.dp),
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = "melo · Full Theme",
+                        fontFamily = MeloDotMatrixFontFamily,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 19.sp,
+                        color = Color.White,
+                    )
+                    Text(
+                        text = "Seluruh Aplikasi · Home, Search, Library, Full Player, Mini & Lyrics",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = Color.White.copy(alpha = 0.68f),
+                    )
+                }
+                Box(
+                    modifier = Modifier
+                        .clip(CircleShape)
+                        .background(Color.White.copy(alpha = 0.14f))
+                        .border(0.7.dp, Color.White.copy(alpha = 0.30f), CircleShape)
+                        .clickable { onOpenMeloStudio() }
+                        .padding(horizontal = 11.dp, vertical = 6.dp),
+                ) {
+                    Text("Studio ⚙", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                }
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                listOf(
+                    AppThemePreset.MELO to "Monochrome",
+                    AppThemePreset.MELO_DAYLIGHT to "Daylight",
+                    AppThemePreset.MELO_FROST to "Frost 24dp",
+                ).forEach { (preset, label) ->
+                    val sel = selectedPreset == preset
+                    Box(
+                        contentAlignment = Alignment.Center,
+                        modifier = Modifier
+                            .weight(1f)
+                            .clip(CircleShape)
+                            .background(if (sel) Color.White else Color(0xFF1C1C1E))
+                            .border(0.6.dp, Color.White.copy(alpha = 0.18f), CircleShape)
+                            .clickable { onSelectPreset(preset) }
+                            .padding(vertical = 9.dp),
+                    ) {
+                        Text(
+                            text = label,
+                            fontSize = 11.5.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = if (sel) Color.Black else Color.White,
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+

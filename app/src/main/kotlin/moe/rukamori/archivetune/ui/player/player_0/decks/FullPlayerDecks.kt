@@ -125,6 +125,7 @@ fun resolveEffectiveFullPlayerDeck(
 ): FullPlayerDeckStyle {
     if (selected != FullPlayerDeckStyle.AUTO_THEME) return selected
     return when {
+        themePreset.isLiquidGlassLook -> FullPlayerDeckStyle.LIQUID_GLASS_MUSIC
         themePreset.isMeloLook -> FullPlayerDeckStyle.MELO_STUDIO
         themePreset == AppThemePreset.BITCHORD -> FullPlayerDeckStyle.BITCHORD_STUDIO
         themePreset.isFlaCoreLook -> FullPlayerDeckStyle.FLACORE_TURNTABLE
@@ -382,6 +383,23 @@ internal fun UpstreamFullPlayerDeckHost(
         )
 
         FullPlayerDeckStyle.MOCHY_IPOD -> MochyIpodClassicFullDeck(
+            state = state,
+            progressMs = progressMs,
+            playbackProgress = playbackProgress,
+            showInlineLyrics = showInlineLyrics,
+            videoModeEnabled = videoModeEnabled,
+            onVideoModeChange = onVideoModeChange,
+            onCollapseClick = onCollapseClick,
+            onAction = onAction,
+            onSeek = onSeek,
+            onSeekStarted = onSeekStarted,
+            onOpenMore = { onOpenSettingsMenu(PlayerMenuScreen.SETTINGS) },
+            onOpenQueue = onOpenQueue,
+            onOpenDeckPicker = onOpenDeckPicker,
+            modifier = modifier,
+        )
+
+        FullPlayerDeckStyle.LIQUID_GLASS_MUSIC -> LiquidGlassMusicFullDeck(
             state = state,
             progressMs = progressMs,
             playbackProgress = playbackProgress,

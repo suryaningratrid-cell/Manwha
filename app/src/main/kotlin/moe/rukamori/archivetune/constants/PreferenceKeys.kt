@@ -727,9 +727,10 @@ val PlayerVisualizerTypeKey = stringPreferencesKey("noctyra_player_visualizer_ty
 val SeekBarVisualizerEnabledKey = booleanPreferencesKey("noctyra_seekbar_visualizer_enabled")
 
 enum class FullPlayerDeckStyle(val label: String, val subtitle: String, val family: String = "Core") {
-    AUTO_THEME("Auto (Ikuti Tema)", "Otomatis menyesuaikan Melo, FlaCore, Levyra, Mochy, ZYX, atau Noctyra", "Core"),
+    AUTO_THEME("Auto (Ikuti Tema)", "Otomatis menyesuaikan Liquid Glass, Melo, FlaCore, Levyra, Mochy, atau ZYX", "Core"),
+    LIQUID_GLASS_MUSIC("Liquid Glass Music", "iOS 26 Apple Music lens kaca bias, sampul mengambang & kapsul kristal", "Liquid Glass"),
+    MELO_STUDIO("Melo · Full Studio", "1:1 Melo mesh 4-blob kabur, SF Pro, scrubber swell iOS & kapsul monokrom", "Melo"),
     NOCTYRA_DEFAULT("Noctyra · Glass Classic", "Kartu sampul kaca klasik + lirik baris langsung", "Core"),
-    MELO_STUDIO("Melo · Authentic Studio", "Mesh 4-blob kabur, SF Pro, scrubber swell iOS & kapsul 3-segmen", "Melo"),
     FLACORE_TURNTABLE("FlaCore · Vinyl Turntable", "Piringan hitam LP berputar, jarum tonearm & dok neumorfik", "Audiophile"),
     BITCHORD_STUDIO("BitChord · Hi-Res VU Meter", "Jarum analog dB ganda, jalur sinyal 24-bit & waveform presisi", "Audiophile"),
     LEVYRA_EXPRESSIVE("Levyra · M3 Expressive", "Halo sampul bernapas, pil tersambung & scrubber gelombang", "Levyra"),
@@ -854,11 +855,30 @@ val MusicVideoMaxHeightKey = intPreferencesKey("noctyra_music_video_max_height")
 val MusicVideoUseOwnAudioKey = booleanPreferencesKey("noctyra_music_video_use_own_audio")
 
 enum class LyricsAnimationMode {
-    STANDARD,
-    NETHER_FLOW,
+    LIQUID_GLASS,
+    MELO,
     AETHER,
     VALEN,
+    NETHER_FLOW,
+    STANDARD,
 }
+
+enum class LiquidGlassLyricsStyle(val label: String) {
+    CRYSTAL_LENS("Crystal Lens"),
+    AURORA_PRISM("Aurora Prism"),
+    DEEP_FROST("Deep Frost"),
+    MINIMAL_GLOW("Minimal Glow"),
+}
+
+val LiquidGlassLyricsStyleKey = stringPreferencesKey("noctyra_liquid_glass_lyrics_style")
+
+enum class MeloLyricsPreset(val label: String) {
+    MESH_GLOW("Mesh Glow"),
+    PURE_OLED("Pure OLED"),
+    DOTO_ACCENT("Doto Accent"),
+}
+
+val MeloLyricsPresetKey = stringPreferencesKey("noctyra_melo_lyrics_preset")
 
 enum class ValenScribbleIntensity {
     OFF,
@@ -895,32 +915,33 @@ val AetherSubModeKey = stringPreferencesKey("noctyra_aether_sub_mode")
 val AetherShowRomanisedKey = booleanPreferencesKey("noctyra_aether_show_romanised")
 
 enum class NetherFlowSubEffect(val label: String, val is3DShape: Boolean = false) {
-    WALL("Wall"),
-    TOWER("Tower"),
+    FLOW("Flow"),
+    CLASSIC("Editorial"),
+    POP("Kinetic"),
     LENS("Lens"),
-    POP("Pop"),
+    WALL("Poster"),
+    TOWER("Tower"),
     DRIFT("Drift"),
-    CLASSIC("Classic"),
+    WAVE("Wave"),
     FISHEYE("Fisheye"),
     FISHEYE_EMOJI("Fisheye Emoji"),
     EMOJI_STACK("Emoji Stack"),
-    WAVE("Wave"),
     SHATTER("Shatter"),
     TUNNEL("Tunnel"),
     CUBE("Cube"),
+    RIBBON("Ribbon", is3DShape = true),
+    ORBIT("Orbit", is3DShape = true),
     SPIRAL("Spiral", is3DShape = true),
+    HELIX("Helix", is3DShape = true),
+    CYLINDER("Cylinder", is3DShape = true),
+    GLOBE("Globe", is3DShape = true),
     FIREWORKS("Fireworks", is3DShape = true),
     SWARM("Swarm", is3DShape = true),
     BLACK_HOLE("Black Hole", is3DShape = true),
-    CYLINDER("Cylinder", is3DShape = true),
-    GLOBE("Globe", is3DShape = true),
-    HELIX("Helix", is3DShape = true),
     DNA("DNA", is3DShape = true),
     TORNADO("Tornado", is3DShape = true),
     KNOT("Knot", is3DShape = true),
     MOBIUS("Möbius", is3DShape = true),
-    RIBBON("Ribbon", is3DShape = true),
-    ORBIT("Orbit", is3DShape = true),
     ATOM("Atom", is3DShape = true),
     NEON_SWEEP("Neon Sweep"),
     WAVE_BOB("Wave Bob"),
@@ -928,9 +949,9 @@ enum class NetherFlowSubEffect(val label: String, val is3DShape: Boolean = false
 }
 
 val LyricsAnimationModeKey = stringPreferencesKey("noctyra_lyrics_animation_mode")
-val NetherFlowSubEffectKey = stringPreferencesKey("noctyra_netherflow_sub_effect_v2")
+val NetherFlowSubEffectKey = stringPreferencesKey("noctyra_netherflow_sub_effect_v3")
 val NetherFlowMoodKey = stringPreferencesKey("noctyra_netherflow_mood")
-val NetherFlowFontPairKey = stringPreferencesKey("noctyra_netherflow_font_pair_v2")
+val NetherFlowFontPairKey = stringPreferencesKey("noctyra_netherflow_font_pair_v3")
 val NetherFlowEdgeStyleKey = stringPreferencesKey("noctyra_netherflow_edge_style")
 val NetherFlowBackdropKey = stringPreferencesKey("noctyra_netherflow_backdrop")
 val NetherFlowVocalGlowKey = floatPreferencesKey("noctyra_netherflow_vocal_glow")

@@ -1065,7 +1065,7 @@ private fun MeloBottomTogglePill(
 }
 
 @Composable
-private fun MeloAuthenticScrubber(
+internal fun MeloAuthenticScrubber(
     progressMs: Long,
     durationMs: Long,
     isPlaying: Boolean,

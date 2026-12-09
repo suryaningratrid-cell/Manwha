@@ -634,32 +634,47 @@ internal fun resolveNetherFlowFont(name: String): NetherFlowFontSpec = when (nam
         widthScale = 0.88f,
         glow = true,
     )
-    "clean" -> NetherFlowFontSpec(
-        name = "Clean",
-        family = NfJakartaCleanFamily,
-        weight = FontWeight.ExtraBold,
-        accentFamily = NfJakartaCleanFamily,
-        accentWeight = FontWeight.ExtraBold,
-        accentItalic = false,
-        accentScale = 1.0f,
-        uppercase = false,
-        letterSpacingSp = -0.3f,
-        lineHeightRatio = 1.08f,
-        widthScale = 0.96f,
-    )
-    else -> NetherFlowFontSpec(
-        // NetherFlow's default "Poster" (`Anton` + `Instrument Serif Italic`)
+    "poster" -> NetherFlowFontSpec(
         name = "Poster",
         family = NfAntonFamily,
         weight = FontWeight.Normal,
         accentFamily = NfInstrumentSerifItalicFamily,
         accentWeight = FontWeight.Normal,
         accentItalic = true,
-        accentScale = 1.08f,
+        accentScale = 1.06f,
         uppercase = true,
         letterSpacingSp = 0.2f,
-        lineHeightRatio = 1.02f,
-        widthScale = 1.05f,
+        lineHeightRatio = 1.12f,
+        widthScale = 0.96f,
+    )
+    "clean", "modern sans", "liquid sans", "apple clean" -> NetherFlowFontSpec(
+        name = "Clean",
+        family = NfJakartaCleanFamily,
+        weight = FontWeight.ExtraBold,
+        accentFamily = NfInstrumentSerifItalicFamily,
+        accentWeight = FontWeight.Normal,
+        accentItalic = true,
+        accentScale = 1.05f,
+        uppercase = false,
+        letterSpacingSp = -0.25f,
+        lineHeightRatio = 1.22f,
+        widthScale = 0.96f,
+        glow = true,
+    )
+    else -> NetherFlowFontSpec(
+        // Clean editorial mixed-case default (no screaming all-caps condensed blocks!)
+        name = "Clean",
+        family = NfJakartaCleanFamily,
+        weight = FontWeight.ExtraBold,
+        accentFamily = NfInstrumentSerifItalicFamily,
+        accentWeight = FontWeight.Normal,
+        accentItalic = true,
+        accentScale = 1.05f,
+        uppercase = false,
+        letterSpacingSp = -0.25f,
+        lineHeightRatio = 1.22f,
+        widthScale = 0.96f,
+        glow = true,
     )
 }
 

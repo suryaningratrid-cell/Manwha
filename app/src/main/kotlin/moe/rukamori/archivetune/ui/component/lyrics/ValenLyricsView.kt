@@ -242,6 +242,7 @@ internal fun ValenLyricsView(
     autoScrollEnabled: Boolean,
     accentColor: Color,
     textColor: Color,
+    topOverlayPadding: Dp = 156.dp,
     bottomOverlayPadding: Dp,
     onSeek: (Long) -> Unit,
     onLineLongPress: ((YumaLyricsLine) -> Unit)?,
@@ -378,7 +379,7 @@ internal fun ValenLyricsView(
         LazyColumn(
             state = listState,
             contentPadding = PaddingValues(
-                top = statusBarTop + 118.dp,
+                top = topOverlayPadding + 24.dp,
                 bottom = bottomOverlayPadding + 180.dp,
                 start = 24.dp,
                 end = 24.dp,
@@ -488,69 +489,7 @@ internal fun ValenLyricsView(
             }
         }
 
-        // 3. Top-Start Valen Marker-Ink & Depth Controls Pill (fades cleanly with HUD)
-        if (hudAlpha > 0.02f) {
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(5.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier
-                    .align(Alignment.TopStart)
-                    .padding(start = 14.dp, top = statusBarTop + 68.dp)
-                    .graphicsLayer { alpha = hudAlpha }
-                    .clip(CircleShape)
-                    .background(Color.Black.copy(alpha = 0.48f))
-                    .border(0.8.dp, Color.White.copy(alpha = 0.14f), CircleShape)
-                    .padding(horizontal = 8.dp, vertical = 4.dp),
-            ) {
-                val inkLabel = when (scribbleIntensity) {
-                    ValenScribbleIntensity.EXPRESSIVE -> "✒ Ink: Expressive"
-                    ValenScribbleIntensity.WILD -> "✒ Ink: Wild"
-                    ValenScribbleIntensity.SUBTLE -> "✒ Ink: Subtle"
-                    ValenScribbleIntensity.OFF -> "✒ Ink: Off"
-                }
-                Box(
-                    modifier = Modifier
-                        .clip(CircleShape)
-                        .background(accentColor.copy(alpha = 0.28f))
-                        .clickable {
-                            hudController?.showHudAndBump()
-                            val entries = ValenScribbleIntensity.entries
-                            val next = entries[(entries.indexOf(scribbleIntensity) + 1) % entries.size]
-                            onScribbleIntensityChange(next)
-                        }
-                        .padding(horizontal = 9.dp, vertical = 4.dp),
-                ) {
-                    Text(
-                        text = inkLabel,
-                        color = Color.White,
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.Bold,
-                    )
-                }
-
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                    Box(
-                        modifier = Modifier
-                            .clip(CircleShape)
-                            .background(if (depthBlurEnabled) Color.White.copy(alpha = 0.16f) else Color.Transparent)
-                            .clickable {
-                                hudController?.showHudAndBump()
-                                onDepthBlurChange(!depthBlurEnabled)
-                            }
-                            .padding(horizontal = 8.dp, vertical = 4.dp),
-                    ) {
-                        Text(
-                            text = if (depthBlurEnabled) "DOF Blur" else "Sharp",
-                            color = Color.White.copy(alpha = if (depthBlurEnabled) 0.95f else 0.6f),
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.SemiBold,
-                        )
-                    }
-                }
-            }
-        }
-
-        // 4. Resume Auto-Follow Pill when manually scrolled
+        // 3. Resume Auto-Follow Pill when manually scrolled
         AnimatedVisibility(
             visible = manualScrollActive,
             enter = fadeIn(tween(180)),

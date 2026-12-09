@@ -43,12 +43,18 @@ fun Material3SettingsGroup(
     title: String? = null,
     items: List<Material3SettingsItem>,
 ) {
-    val isMelo = LocalAppThemePreset.current.isMeloLook
-    val groupShape = if (isMelo) MeloLayout.GroupShape else RoundedCornerShape(24.dp)
-    val groupContainer = if (isMelo) {
-        MaterialTheme.colorScheme.meloGroupedSurface
-    } else {
-        MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f)
+    val preset = LocalAppThemePreset.current
+    val isMelo = preset.isMeloLook
+    val isLiquidGlass = preset.isLiquidGlassLook
+    val groupShape = when {
+        isMelo -> MeloLayout.GroupShape
+        isLiquidGlass -> RoundedCornerShape(24.dp)
+        else -> RoundedCornerShape(24.dp)
+    }
+    val groupContainer = when {
+        isMelo -> MaterialTheme.colorScheme.meloGroupedSurface
+        isLiquidGlass -> MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.56f)
+        else -> MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f)
     }
 
     Column(
@@ -75,14 +81,18 @@ fun Material3SettingsGroup(
                 Modifier
                     .fillMaxWidth()
                     .then(
-                        if (isMelo) {
-                            Modifier.border(
+                        when {
+                            isMelo -> Modifier.border(
                                 width = MeloLayout.Hairline,
                                 color = MaterialTheme.colorScheme.meloSeparator,
                                 shape = groupShape,
                             )
-                        } else {
-                            Modifier
+                            isLiquidGlass -> Modifier.border(
+                                width = 0.85.dp,
+                                color = MaterialTheme.colorScheme.outline.copy(alpha = 0.38f),
+                                shape = groupShape,
+                            )
+                            else -> Modifier
                         },
                     )
                     .animateContentSize(),

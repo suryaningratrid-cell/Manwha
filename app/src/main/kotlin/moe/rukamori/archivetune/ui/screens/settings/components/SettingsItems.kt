@@ -59,7 +59,14 @@ fun SettingsRow(
     showDivider: Boolean,
     modifier: Modifier = Modifier,
 ) {
-    val effectiveAccent = if (item.accentColor.isSpecified) item.accentColor else MaterialTheme.colorScheme.primary
+    val activePreset = moe.rukamori.archivetune.ui.theme.LocalAppThemePreset.current
+    val isMelo = activePreset.isMeloLook
+    val isLiquidGlass = activePreset.isLiquidGlassLook
+    val effectiveAccent = when {
+        isMelo -> MaterialTheme.colorScheme.onSurface
+        item.accentColor.isSpecified -> item.accentColor
+        else -> MaterialTheme.colorScheme.primary
+    }
     val interactionSource = remember { MutableInteractionSource() }
     val isPressed by interactionSource.collectIsPressedAsState()
     val scale by animateFloatAsState(
@@ -78,12 +85,17 @@ fun SettingsRow(
                 .padding(horizontal = SettingsDimensions.RowHorizontalPadding, vertical = SettingsDimensions.RowVerticalPadding),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            val iconShape = rememberPreferenceIconShape(item.title)
+            val iconShape = when {
+                isMelo -> RoundedCornerShape(androidx.compose.ui.unit.Dp(8f))
+                isLiquidGlass -> RoundedCornerShape(androidx.compose.ui.unit.Dp(12f))
+                else -> rememberPreferenceIconShape(item.title)
+            }
+            val iconBgAlpha = if (isMelo) 0.08f else SettingsDimensions.RowIconBgAlpha
             Box(
                 modifier = Modifier
                     .size(SettingsDimensions.RowIconSize)
                     .clip(iconShape)
-                    .background(color = effectiveAccent.copy(alpha = SettingsDimensions.RowIconBgAlpha), shape = iconShape),
+                    .background(color = effectiveAccent.copy(alpha = iconBgAlpha), shape = iconShape),
                 contentAlignment = Alignment.Center,
             ) {
                 val iconModifier = Modifier.size(SettingsDimensions.RowIconInnerSize)

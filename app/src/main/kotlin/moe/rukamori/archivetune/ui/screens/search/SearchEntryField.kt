@@ -42,6 +42,7 @@ import moe.rukamori.archivetune.ui.screens.moodandgenres.MoodAndGenresButton
 import moe.rukamori.archivetune.ui.screens.moodandgenres.MoodAndGenresButtonHeight
 import moe.rukamori.archivetune.ui.navigation.buildYouTubeBrowseRoute
 import moe.rukamori.archivetune.ui.screens.search.SearchDiscoveryTab
+import moe.rukamori.archivetune.ui.theme.yumaGlassCard
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -49,6 +50,56 @@ internal fun SearchEntryField(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val activePreset = moe.rukamori.archivetune.ui.theme.LocalAppThemePreset.current
+    if (activePreset.isMeloLook || activePreset.isLiquidGlassLook) {
+        val isMelo = activePreset.isMeloLook
+        val barShape = if (isMelo) RoundedCornerShape(14.dp) else androidx.compose.foundation.shape.CircleShape
+        androidx.compose.foundation.layout.Row(
+            verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            modifier = modifier
+                .fillMaxWidth()
+                .height(48.dp)
+                .let { base ->
+                    if (isMelo) {
+                        base
+                            .androidx.compose.ui.draw.clip(barShape)
+                            .androidx.compose.foundation.background(
+                                androidx.compose.material3.MaterialTheme.colorScheme.surfaceContainerLow,
+                            )
+                            .androidx.compose.foundation.border(
+                                0.6.dp,
+                                androidx.compose.material3.MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f),
+                                barShape,
+                            )
+                    } else {
+                        base.yumaGlassCard(shape = barShape)
+                    }
+                }
+                .androidx.compose.foundation.clickable { onClick() }
+                .padding(horizontal = 16.dp),
+        ) {
+            Icon(
+                painter = painterResource(R.drawable.ic_search),
+                contentDescription = null,
+                tint = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Text(
+                text = stringResource(R.string.search_yt_music),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant,
+                style = androidx.compose.material3.MaterialTheme.typography.bodyLarge,
+                modifier = Modifier.weight(1f),
+            )
+            Icon(
+                painter = painterResource(R.drawable.language),
+                contentDescription = null,
+                tint = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f),
+            )
+        }
+        return
+    }
     SearchBar(
         inputField = {
             SearchBarDefaults.InputField(

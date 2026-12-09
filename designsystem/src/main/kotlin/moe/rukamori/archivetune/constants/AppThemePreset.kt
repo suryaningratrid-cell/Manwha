@@ -13,6 +13,9 @@ package moe.rukamori.archivetune.constants
 
 enum class AppThemePreset {
     NOCTYRA,
+    // Liquid Glass Music (iOS 26 Apple Music Refractive Liquid Glass System)
+    LIQUID_GLASS,
+    LIQUID_GLASS_PEARL,
     // realidkroo/Mochy-Music (13 Skins)
     MOCHY,
     MOCHY_APPLE_DARK,
@@ -126,6 +129,9 @@ enum class AppThemePreset {
     val isMeloLook: Boolean
         get() = this == MELO || this == MELO_DAYLIGHT || this == MELO_FROST
 
+    val isLiquidGlassLook: Boolean
+        get() = this == LIQUID_GLASS || this == LIQUID_GLASS_PEARL
+
     val isTerminalLook: Boolean
         get() = this == MOCHY_TERMINAL || this == MOCHY_AMBER
 
@@ -138,6 +144,7 @@ enum class AppThemePreset {
     val intrinsicDarkMode: Boolean?
         get() =
             when (this) {
+                LIQUID_GLASS,
                 MOCHY,
                 MOCHY_APPLE_DARK,
                 MOCHY_IPOD_BLACK,
@@ -162,6 +169,7 @@ enum class AppThemePreset {
                 ZYX_FOREST,
                 -> true
                 MOCHY_IPOD,
+                LIQUID_GLASS_PEARL,
                 MOCHY_PAPER,
                 FLACORE_PORCELAIN,
                 MELO_DAYLIGHT,

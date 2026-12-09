@@ -12,13 +12,18 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
@@ -116,11 +121,16 @@ fun CustomizationMenuContent(
             modifier = Modifier.padding(start = 4.dp, bottom = 14.dp),
         )
 
-        // 0. ZYX · Mochy · Levyra · FlaCore · Noctyra Theme Studio (All 33 Looks)
+        // 0. Signature Full-App Theme Studio (35 Looks · Liquid Glass Music + Melo + Mochy + ZYX + Levyra)
         NoctyraQuickChipGroup(
-            title = "Mochy · ZYX · Levyra · FlaCore Theme Studio (33)",
+            title = "Full-App Theme Studio (35 · Geser ke samping)",
             accent = vibrant,
             items = listOf(
+                AppThemePreset.LIQUID_GLASS to "✦ Liquid Glass Music",
+                AppThemePreset.LIQUID_GLASS_PEARL to "✦ Liquid Glass Pearl",
+                AppThemePreset.MELO to "● Melo Full (OLED)",
+                AppThemePreset.MELO_DAYLIGHT to "● Melo Daylight",
+                AppThemePreset.MELO_FROST to "● Melo Frost 24dp",
                 AppThemePreset.MOCHY to "Mochy Flagship",
                 AppThemePreset.MOCHY_APPLE_DARK to "Mochy Apple Dark",
                 AppThemePreset.MOCHY_IPOD to "iPod Silver",
@@ -140,9 +150,6 @@ fun CustomizationMenuContent(
                 AppThemePreset.LEVYRA_NOCTURNE to "Levyra Nocturne 78",
                 AppThemePreset.LEVYRA_PRISM to "Levyra Prism",
                 AppThemePreset.LEVYRA_NEON_CYAN to "Levyra Neon Cyan",
-                AppThemePreset.MELO to "Melo Monochrome",
-                AppThemePreset.MELO_DAYLIGHT to "Melo Daylight",
-                AppThemePreset.MELO_FROST to "Melo Frost 24dp",
                 AppThemePreset.ZYX_AURORA to "ZYX Aurora",
                 AppThemePreset.ZYX_METEOR to "ZYX Meteor",
                 AppThemePreset.ZYX_STARRY to "ZYX Starry",
@@ -165,7 +172,13 @@ fun CustomizationMenuContent(
                 onFollowThemeChange(true)
                 onMiniStyleChange(MiniPlayerDesignStyle.AUTO_THEME)
                 onDeckStyleChange(moe.rukamori.archivetune.constants.FullPlayerDeckStyle.AUTO_THEME)
+                if (next.isMeloLook) {
+                    onLyricsModeChange(LyricsAnimationMode.MELO)
+                } else if (next.isLiquidGlassLook) {
+                    onLyricsModeChange(LyricsAnimationMode.LIQUID_GLASS)
+                }
                 when {
+                    next.isLiquidGlassLook -> onHomeBackgroundStyleChange(HomeBackgroundStyle.AURORA)
                     next == AppThemePreset.ZYX_AURORA -> onHomeBackgroundStyleChange(HomeBackgroundStyle.AURORA)
                     next == AppThemePreset.ZYX_METEOR -> onHomeBackgroundStyleChange(HomeBackgroundStyle.STARRY_METEOR)
                     next == AppThemePreset.ZYX_STARRY -> onHomeBackgroundStyleChange(HomeBackgroundStyle.ZYX_STARRY)
@@ -235,14 +248,16 @@ fun CustomizationMenuContent(
 
         Spacer(modifier = Modifier.height(12.dp))
 
-        // 2. Lyrics Animation Engine Quick Picker (Aether / Valen / NetherFlow / Classic)
+        // 2. Lyrics Animation Engine Quick Picker (Liquid Glass / Melo / Aether / Valen / NetherFlow / Classic)
         NoctyraQuickChipGroup(
-            title = "Lyrics Animation Engine",
+            title = "Lyrics Animation Engine (6 Modes · Geser ke samping)",
             accent = vibrant,
             items = listOf(
+                LyricsAnimationMode.LIQUID_GLASS to "✦ Liquid Glass Lyrics",
+                LyricsAnimationMode.MELO to "● Melo Apple Lyrics",
                 LyricsAnimationMode.AETHER to "✦ Aether (Sky/Verse/Line/Vinyl)",
-                LyricsAnimationMode.VALEN to "✒ Valen (Stage + 17 Scribbles)",
-                LyricsAnimationMode.NETHER_FLOW to "▣ NetherFlow Fullscreen (27)",
+                LyricsAnimationMode.VALEN to "✒ Valen (Stage + Scribbles)",
+                LyricsAnimationMode.NETHER_FLOW to "▣ NetherFlow (Flow + 27 Stages)",
                 LyricsAnimationMode.STANDARD to "Classic Karaoke",
             ),
             selected = lyricsMode,
@@ -572,7 +587,6 @@ fun CustomizationMenuContent(
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun <T> NoctyraQuickChipGroup(
     title: String,
@@ -581,39 +595,49 @@ private fun <T> NoctyraQuickChipGroup(
     selected: T,
     onSelect: (T) -> Unit,
 ) {
-    Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp)) {
+    val listState = rememberLazyListState()
+    LaunchedEffect(selected, items.size) {
+        val idx = items.indexOfFirst { it.first == selected }
+        if (idx >= 0) {
+            listState.animateScrollToItem((idx - 1).coerceAtLeast(0))
+        }
+    }
+    Column(modifier = Modifier.fillMaxWidth()) {
         Text(
             text = title,
             color = Color.White.copy(alpha = 0.78f),
             fontSize = 12.5.sp,
             fontWeight = FontWeight.SemiBold,
-            modifier = Modifier.padding(bottom = 6.dp),
+            modifier = Modifier.padding(start = 4.dp, bottom = 6.dp),
         )
-        FlowRow(
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp),
+        LazyRow(
+            state = listState,
+            contentPadding = PaddingValues(horizontal = 4.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = Modifier.fillMaxWidth(),
         ) {
-            items.forEach { (value, label) ->
+            itemsIndexed(items) { _, (value, label) ->
                 val isSelected = value == selected
                 Box(
                     modifier = Modifier
                         .clip(CircleShape)
                         .background(
-                            if (isSelected) lerp(accent, Color.White, 0.16f).copy(alpha = 0.34f)
+                            if (isSelected) lerp(accent, Color.White, 0.16f).copy(alpha = 0.36f)
                             else Color.White.copy(alpha = 0.08f),
                         )
                         .border(
-                            width = 0.8.dp,
-                            color = if (isSelected) lerp(accent, Color.White, 0.35f) else Color.White.copy(alpha = 0.12f),
+                            width = 0.85.dp,
+                            color = if (isSelected) lerp(accent, Color.White, 0.42f) else Color.White.copy(alpha = 0.14f),
                             shape = CircleShape,
                         )
                         .clickable { onSelect(value) }
-                        .padding(horizontal = 12.dp, vertical = 6.dp),
+                        .padding(horizontal = 14.dp, vertical = 7.dp),
                 ) {
                     Text(
                         text = label,
-                        color = if (isSelected) Color.White else Color.White.copy(alpha = 0.72f),
+                        color = if (isSelected) Color.White else Color.White.copy(alpha = 0.76f),
                         fontSize = 12.sp,
+                        maxLines = 1,
                         fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
                     )
                 }

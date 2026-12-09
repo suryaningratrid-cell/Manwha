@@ -53,13 +53,16 @@ internal fun resolveEffectiveMiniPlayerStyle(
     themePreset: AppThemePreset,
     followTheme: Boolean = false,
 ): MiniPlayerDesignStyle {
-    if (designStyle != MiniPlayerDesignStyle.AUTO_THEME) {
+    if (!followTheme && designStyle != MiniPlayerDesignStyle.AUTO_THEME) {
         return when (designStyle) {
             MiniPlayerDesignStyle.COMPACT_GLASS -> MiniPlayerDesignStyle.LIQUID_GLASS
             else -> designStyle
         }
     }
     return when (themePreset) {
+        AppThemePreset.LIQUID_GLASS,
+        AppThemePreset.LIQUID_GLASS_PEARL,
+        -> MiniPlayerDesignStyle.LIQUID_GLASS
         AppThemePreset.MELO,
         AppThemePreset.MELO_DAYLIGHT,
         AppThemePreset.MELO_FROST,

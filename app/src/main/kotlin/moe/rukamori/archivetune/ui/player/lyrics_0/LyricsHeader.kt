@@ -173,46 +173,13 @@ fun LyricsHeader(
                 }
             }
 
-            // Live 1-tap Lyrics Animation Engine Switcher (Aether | Valen | NetherFlow | Standard)
+            // 1-Tap System Floating Lyrics Pop-Out Toggle (clean header — full scrollable style bar sits right below!)
             val context = androidx.compose.ui.platform.LocalContext.current
             val (floatingEnabled) = moe.rukamori.archivetune.utils.rememberPreference(
                 moe.rukamori.archivetune.constants.FloatingLyricsEnabledKey,
                 defaultValue = false,
             )
-            val (lyricsMode, onLyricsModeChange) = rememberEnumPreference(
-                LyricsAnimationModeKey,
-                defaultValue = LyricsAnimationMode.AETHER,
-            )
-            val modeLabel = when (lyricsMode) {
-                LyricsAnimationMode.STANDARD -> "Karaoke"
-                LyricsAnimationMode.NETHER_FLOW -> "NetherFlow"
-                LyricsAnimationMode.AETHER -> "Aether"
-                LyricsAnimationMode.VALEN -> "Valen"
-            }
-            Box(
-                modifier = Modifier
-                    .clip(RoundedCornerShape(50))
-                    .background(Color(state.vibrantColor).copy(alpha = 0.24f))
-                    .border(0.8.dp, Color.White.copy(alpha = 0.18f), RoundedCornerShape(50))
-                    .clickable {
-                        val entries = LyricsAnimationMode.entries
-                        val nextIdx = (entries.indexOf(lyricsMode) + 1) % entries.size
-                        onLyricsModeChange(entries[nextIdx])
-                    }
-                    .padding(horizontal = 9.dp, vertical = 5.dp),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(
-                    text = modeLabel,
-                    color = Color.White,
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.Bold,
-                )
-            }
 
-            Spacer(modifier = Modifier.width(5.dp))
-
-            // 1-Tap System Floating Lyrics Pop-Out Toggle
             Box(
                 modifier = Modifier
                     .clip(RoundedCornerShape(50))
@@ -228,13 +195,13 @@ fun LyricsHeader(
                     .clickable {
                         moe.rukamori.archivetune.floating.FloatingLyricsController.toggleFloatingLyrics(context)
                     }
-                    .padding(horizontal = 8.dp, vertical = 5.dp),
+                    .padding(horizontal = 9.dp, vertical = 5.dp),
                 contentAlignment = Alignment.Center,
             ) {
                 Text(
                     text = if (floatingEnabled) "● Float" else "Float",
                     color = Color.White,
-                    fontSize = 10.5.sp,
+                    fontSize = 11.sp,
                     fontWeight = FontWeight.Bold,
                 )
             }

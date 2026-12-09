@@ -68,7 +68,7 @@ private fun NoctyraVisualsSection() {
                 defaultValue = moe.rukamori.archivetune.constants.FullPlayerDeckStyle.AUTO_THEME,
             )
             EnumListPreference(
-                title = { Text("Now Playing Full Deck Style (22 Decks)") },
+                title = { Text("Now Playing Full Deck Style (23 Decks)") },
                 icon = { Icon(painterResource(R.drawable.album), null, modifier = Modifier.size(24.dp)) },
                 selectedValue = deckStyle,
                 onValueSelected = onDeckStyleChange,
@@ -78,8 +78,8 @@ private fun NoctyraVisualsSection() {
 
         item {
             moe.rukamori.archivetune.ui.component.PreferenceEntry(
-                title = { Text("Melo Glass Studio") },
-                description = "Liquid Glass / Frost / Solid, 8 Glass Tints, Doto headers & Scrubber style",
+                title = { Text("Full Tema Melo & Glass Studio") },
+                description = "Full-App Melo (Monochrome/Daylight/Frost), 8 Glass Tints, Doto headers & Scrubber",
                 icon = { Icon(painterResource(R.drawable.ic_palette), null, modifier = Modifier.size(24.dp)) },
                 onClick = { moe.rukamori.archivetune.ui.screens.home.MeloStudioSheetController.open() },
             )

@@ -166,6 +166,7 @@ fun themeTypographyFor(
     when {
         !isDefaultFontPref -> typographyFor(resolvedFontFamily)
         preset.isMeloLook -> MeloTypography
+        preset.isLiquidGlassLook -> MeloTypography
         preset.isZyxFamily -> ZyxTypography
         preset.isTerminalLook -> MochyTerminalTypography
         resolvedFontFamily == AppFontFamily -> AppTypography

@@ -59,6 +59,9 @@ internal object NavBarColors {
         if (preset.isMeloLook) {
             return resolveMeloGlassFill()
         }
+        if (preset.isLiquidGlassLook) {
+            return MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.48f)
+        }
         return if (pureBlack) Color.Black else MaterialTheme.colorScheme.surfaceContainer
     }
 
@@ -66,6 +69,7 @@ internal object NavBarColors {
     fun iconActive(pureBlack: Boolean): Color {
         val preset = LocalAppThemePreset.current
         if (preset.isMeloLook) return MaterialTheme.colorScheme.onSurface
+        if (preset.isLiquidGlassLook) return MaterialTheme.colorScheme.onSurface
         return if (pureBlack) Color.White else MaterialTheme.colorScheme.primary
     }
 
@@ -73,6 +77,7 @@ internal object NavBarColors {
     fun iconInactive(pureBlack: Boolean): Color {
         val preset = LocalAppThemePreset.current
         if (preset.isMeloLook) return MaterialTheme.colorScheme.onSurfaceVariant
+        if (preset.isLiquidGlassLook) return MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.78f)
         return if (pureBlack) Color.White.copy(alpha = 0.6f) else MaterialTheme.colorScheme.onSurfaceVariant
     }
 }
@@ -99,12 +104,18 @@ fun FloatingNavigationToolbar(
     onItemClick: (Screens, Boolean) -> Unit,
     onSearchItemDoubleClick: (() -> Unit)? = null,
 ) {
-    val isMelo = LocalAppThemePreset.current.isMeloLook
+    val activePreset = LocalAppThemePreset.current
+    val isMelo = activePreset.isMeloLook
+    val isLiquidGlass = activePreset.isLiquidGlassLook
     val meloConfig = LocalMeloRuntimeConfig.current
-    val effectiveCapsuleShape = if (isMelo) RoundedCornerShape(MeloLayout.FloatingNavCorner) else capsuleShape
+    val effectiveCapsuleShape = when {
+        isMelo -> RoundedCornerShape(MeloLayout.FloatingNavCorner)
+        isLiquidGlass -> RoundedCornerShape(32.dp)
+        else -> capsuleShape
+    }
     val hasOverflow = false
     val containerColor = NavBarColors.container(pureBlack)
-    val fallbackContainerColor = if (isMelo) {
+    val fallbackContainerColor = if (isMelo || isLiquidGlass) {
         containerColor
     } else if (pureBlack) {
         Color.Black
@@ -116,6 +127,8 @@ fun FloatingNavigationToolbar(
         24f
     } else if (isMelo && meloConfig.surfaceStyleKey.equals("SOLID", ignoreCase = true)) {
         0f
+    } else if (isLiquidGlass) {
+        28f
     } else {
         blurRadius
     }
@@ -127,12 +140,14 @@ fun FloatingNavigationToolbar(
 
     val fixedTintAlpha = if (isMelo) {
         if (meloConfig.surfaceStyleKey.equals("FROST", ignoreCase = true)) 0.80f else 0.68f
+    } else if (isLiquidGlass) {
+        0.44f
     } else if (pureBlack) {
         SettingsDimensions.HazePureBlackTintAlpha
     } else {
         SettingsDimensions.HazeDefaultTintAlpha
     }
-    val hazeStyle = remember(containerColor, effectiveBlurRadius, pureBlack, effectiveBlurEnabled, isMelo, fixedTintAlpha) {
+    val hazeStyle = remember(containerColor, effectiveBlurRadius, pureBlack, effectiveBlurEnabled, isMelo, isLiquidGlass, fixedTintAlpha) {
         val tintEffect = HazeColorEffect.tint(containerColor.copy(alpha = fixedTintAlpha))
         HazeBlurStyle {
             blurEnabled(effectiveBlurEnabled)
@@ -140,7 +155,7 @@ fun FloatingNavigationToolbar(
             colorEffects(listOf(tintEffect))
             fallbackColorEffect(tintEffect)
             blurRadius(effectiveBlurRadius.dp)
-            noiseFactor(if (isMelo) 0.015f else SettingsDimensions.HazeNoiseFactor)
+            noiseFactor(if (isMelo || isLiquidGlass) 0.015f else SettingsDimensions.HazeNoiseFactor)
         }
     }
 
@@ -213,11 +228,27 @@ fun FloatingNavigationToolbar(
                 if (showBorder) {
                     Modifier.glassStroke(
                         shape = effectiveCapsuleShape,
-                        strokeWidth = if (isMelo) MeloLayout.Hairline else SettingsDimensions.GlassBorderThickness,
-                        topAlpha = if (isMelo) 0.36f else SettingsDimensions.GlassBorderTopAlpha,
-                        bottomAlpha = if (isMelo) 0.14f else SettingsDimensions.GlassBorderBottomAlpha,
+                        strokeWidth = when {
+                            isMelo -> MeloLayout.Hairline
+                            isLiquidGlass -> 1.0.dp
+                            else -> SettingsDimensions.GlassBorderThickness
+                        },
+                        topAlpha = when {
+                            isMelo -> 0.36f
+                            isLiquidGlass -> 0.56f
+                            else -> SettingsDimensions.GlassBorderTopAlpha
+                        },
+                        bottomAlpha = when {
+                            isMelo -> 0.14f
+                            isLiquidGlass -> 0.22f
+                            else -> SettingsDimensions.GlassBorderBottomAlpha
+                        },
                         topColor = Color.White,
-                        bottomColor = if (isMelo) Color.White else Color.Black,
+                        bottomColor = when {
+                            isMelo -> Color.White
+                            isLiquidGlass -> Color(0xFF7CE8FF)
+                            else -> Color.Black
+                        },
                     )
                 } else {
                     Modifier

@@ -32,15 +32,21 @@ internal fun NavigationDragSelectorOverlay(
     selectorState: NavigationTabSelectorState,
     modifier: Modifier = Modifier,
 ) {
-    val isMelo = LocalAppThemePreset.current.isMeloLook
+    val activePreset = LocalAppThemePreset.current
+    val isMelo = activePreset.isMeloLook
+    val isLiquidGlass = activePreset.isLiquidGlassLook
     val meloConfig = LocalMeloRuntimeConfig.current
     val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
-    val selectorColor = if (isMelo) {
-        val baseSelected = MaterialTheme.colorScheme.meloSelectedFill
-        val tint = meloConfig.glassTint.resolveColor(meloConfig.nowPlayingAccent)
-        if (tint != null) tint.copy(alpha = if (isDark) 0.24f else 0.16f).compositeOver(baseSelected) else baseSelected
-    } else {
-        MaterialTheme.colorScheme.primary.copy(alpha = NavigationTabSelectorAlpha)
+    val selectorColor = when {
+        isMelo -> {
+            val baseSelected = MaterialTheme.colorScheme.meloSelectedFill
+            val tint = meloConfig.glassTint.resolveColor(meloConfig.nowPlayingAccent)
+            if (tint != null) tint.copy(alpha = if (isDark) 0.24f else 0.16f).compositeOver(baseSelected) else baseSelected
+        }
+        isLiquidGlass -> {
+            if (isDark) Color.White.copy(alpha = 0.20f) else Color.White.copy(alpha = 0.78f)
+        }
+        else -> MaterialTheme.colorScheme.primary.copy(alpha = NavigationTabSelectorAlpha)
     }
     val density = LocalDensity.current
     val verticalPaddingPx = with(density) { NavigationTabSlotPaddingVertical.toPx() }
@@ -55,7 +61,7 @@ internal fun NavigationDragSelectorOverlay(
                     val baseWidth = selectorState.selectorWidthAnimatable.value
                     val currentX = selectorState.selectorXAnimatable.value
                     val velocity = abs(selectorState.selectorXAnimatable.velocity)
-                    val motionFactor = if (isMelo) (velocity / 1400f).coerceIn(0f, 1f) else 0f
+                    val motionFactor = if (isMelo || isLiquidGlass) (velocity / 1400f).coerceIn(0f, 1f) else 0f
 
                     // `GlassPillMotion` (`in.melo.ui.glass.GlassSelectionPill`):
                     // Lifts taller and stretches slightly along travel axis while moving across tabs
@@ -73,8 +79,8 @@ internal fun NavigationDragSelectorOverlay(
                         size = Size(currentWidth, height),
                         cornerRadius = cornerRadius,
                     )
-                    if (isMelo) {
-                        val rimTopAlpha = (if (isDark) 0.36f else 0.22f) + 0.22f * motionFactor
+                    if (isMelo || isLiquidGlass) {
+                        val rimTopAlpha = (if (isDark) 0.42f else 0.28f) + 0.22f * motionFactor
                         drawRoundRect(
                             brush = Brush.verticalGradient(
                                 0.0f to (if (isDark) Color.White else Color.Black).copy(alpha = rimTopAlpha),

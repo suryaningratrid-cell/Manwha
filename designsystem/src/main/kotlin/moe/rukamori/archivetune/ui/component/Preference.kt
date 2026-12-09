@@ -260,21 +260,47 @@ fun PreferenceEntry(
                 )
         ) {
             if (icon != null) {
-                val iconShape = rememberPreferenceIconShape()
-                val effectiveAccent = MaterialTheme.colorScheme.primary
-                val iconContentCandidate = contentColorFor(effectiveAccent)
-                val iconContentColor =
-                    if (iconContentCandidate.isSpecified) {
-                        iconContentCandidate
-                    } else {
-                        MaterialTheme.colorScheme.surface
-                    }
+                val activePreset = moe.rukamori.archivetune.ui.theme.LocalAppThemePreset.current
+                val isMelo = activePreset.isMeloLook
+                val isLiquidGlass = activePreset.isLiquidGlassLook
+                val iconShape = when {
+                    isMelo -> RoundedCornerShape(8.dp)
+                    isLiquidGlass -> RoundedCornerShape(12.dp)
+                    else -> rememberPreferenceIconShape()
+                }
+                val effectiveAccent = when {
+                    isMelo -> MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f)
+                    isLiquidGlass -> MaterialTheme.colorScheme.primary.copy(alpha = 0.16f)
+                    else -> MaterialTheme.colorScheme.primary
+                }
+                val iconContentCandidate = contentColorFor(MaterialTheme.colorScheme.primary)
+                val iconContentColor = when {
+                    isMelo -> MaterialTheme.colorScheme.onSurface
+                    isLiquidGlass -> MaterialTheme.colorScheme.primary
+                    iconContentCandidate.isSpecified -> iconContentCandidate
+                    else -> MaterialTheme.colorScheme.surface
+                }
 
                 Box(
                     modifier = Modifier
                         .size(SettingsDimensions.SegmentedIconBoxSize)
                         .clip(iconShape)
-                        .background(effectiveAccent),
+                        .background(effectiveAccent)
+                        .then(
+                            when {
+                                isMelo -> Modifier.border(
+                                    0.6.dp,
+                                    MaterialTheme.colorScheme.onSurface.copy(alpha = 0.14f),
+                                    iconShape,
+                                )
+                                isLiquidGlass -> Modifier.border(
+                                    0.8.dp,
+                                    MaterialTheme.colorScheme.outline.copy(alpha = 0.36f),
+                                    iconShape,
+                                )
+                                else -> Modifier
+                            },
+                        ),
                     contentAlignment = Alignment.Center,
                 ) {
                     CompositionLocalProvider(LocalContentColor provides iconContentColor) {

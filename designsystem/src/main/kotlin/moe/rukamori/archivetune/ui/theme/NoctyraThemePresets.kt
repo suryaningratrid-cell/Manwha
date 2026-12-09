@@ -1789,9 +1789,147 @@ object LevyraPalettes {
     )
 }
 
+/**
+ * iOS 26 Apple Music-inspired "Liquid Glass Music" Optical System (`Convx` / `MeloX` / `BeatWave`):
+ * Deep refractive obsidian-sapphire glass (`#060A14` / `#10192B` @ 64% translucent fill),
+ * luminous crystal ice-cyan (`#7CE8FF`) + Apple Music coral-rose (`#FF375F`), and specular prism borders.
+ */
+object LiquidGlassMusicPalette {
+    val DarkColorScheme: ColorScheme = darkColorScheme(
+        primary = Color(0xFF7CE8FF),
+        onPrimary = Color(0xFF031822),
+        primaryContainer = Color(0xFF132D42),
+        onPrimaryContainer = Color(0xFFE5FAFF),
+        secondary = Color(0xFFFF375F),
+        onSecondary = Color.White,
+        secondaryContainer = Color(0xFF331524),
+        onSecondaryContainer = Color(0xFFFFD9E1),
+        tertiary = Color(0xFFC4B5FD),
+        onTertiary = Color(0xFF1E1338),
+        background = Color(0xFF060A14),
+        onBackground = Color(0xFFF7FAFF),
+        surface = Color(0xFF0D1526),
+        onSurface = Color(0xFFF7FAFF),
+        surfaceVariant = Color(0xFF162238),
+        onSurfaceVariant = Color(0xFFB4C6E0),
+        surfaceContainerLowest = Color(0xFF04070E),
+        surfaceContainerLow = Color(0xFF0A1120),
+        surfaceContainer = Color(0xFF101B30),
+        surfaceContainerHigh = Color(0xFF172540),
+        surfaceContainerHighest = Color(0xFF203252),
+        outline = Color(0x66FFFFFF),
+        outlineVariant = Color(0x29FFFFFF),
+    )
+
+    val PearlLightScheme: ColorScheme = lightColorScheme(
+        primary = Color(0xFF007AFF),
+        onPrimary = Color.White,
+        primaryContainer = Color(0xFFD9ECFF),
+        onPrimaryContainer = Color(0xFF002752),
+        secondary = Color(0xFFFA2D48),
+        onSecondary = Color.White,
+        secondaryContainer = Color(0xFFFFE0E5),
+        onSecondaryContainer = Color(0xFF47000E),
+        tertiary = Color(0xFF5856D6),
+        onTertiary = Color.White,
+        background = Color(0xFFEEF4FB),
+        onBackground = Color(0xFF0D1421),
+        surface = Color(0xFFF7FAFF),
+        onSurface = Color(0xFF0D1421),
+        surfaceVariant = Color(0xFFE1ECF8),
+        onSurfaceVariant = Color(0xFF4A5B75),
+        surfaceContainerLowest = Color(0xFFFFFFFF),
+        surfaceContainerLow = Color(0xFFF4F8FE),
+        surfaceContainer = Color(0xFFEAF2FC),
+        surfaceContainerHigh = Color(0xFFDFEBFA),
+        surfaceContainerHighest = Color(0xFFD3E2F5),
+        outline = Color(0x80FFFFFF),
+        outlineVariant = Color(0x220D1421),
+    )
+
+    fun darkYumaColors(): YumaColorScheme = YumaColorScheme(
+        glassBackground = Color(0xFF14223B).copy(alpha = 0.56f),
+        glassBorder = Color(0x70FFFFFF),
+        cardBackgroundOpaque = Color(0xFF101B30),
+        textPrimary = Color(0xFFF8FBFF),
+        textSecondary = Color(0xFFB8C9E2),
+        rippleColor = Color(0xFF7CE8FF).copy(alpha = 0.24f),
+        chipSelectedBackground = Color.White.copy(alpha = 0.22f),
+        chipSelectedContent = Color.White,
+        chipUnselectedBackground = Color.White.copy(alpha = 0.08f),
+        chipUnselectedBorder = Color.White.copy(alpha = 0.22f),
+        chipUnselectedContent = Color(0xFFEAF3FF),
+    )
+
+    fun pearlYumaColors(): YumaColorScheme = YumaColorScheme(
+        glassBackground = Color.White.copy(alpha = 0.68f),
+        glassBorder = Color.White.copy(alpha = 0.92f),
+        cardBackgroundOpaque = Color(0xFFF7FAFF),
+        textPrimary = Color(0xFF0D1421),
+        textSecondary = Color(0xFF4A5B75),
+        rippleColor = Color(0xFF007AFF).copy(alpha = 0.16f),
+        chipSelectedBackground = Color(0xFF007AFF),
+        chipSelectedContent = Color.White,
+        chipUnselectedBackground = Color.White.copy(alpha = 0.65f),
+        chipUnselectedBorder = Color(0x240D1421),
+        chipUnselectedContent = Color(0xFF0D1421),
+    )
+}
+
 val LocalAppThemePreset = staticCompositionLocalOf { AppThemePreset.NOCTYRA }
 
 val AllThemePresetDescriptors: List<ThemePresetDescriptor> = listOf(
+    // --- FEATURED FULL THEMES: LIQUID GLASS MUSIC & FULL MELO ---
+    ThemePresetDescriptor(
+        preset = AppThemePreset.LIQUID_GLASS,
+        title = "Liquid Glass Music",
+        familyBadge = "LIQUID GLASS",
+        subtitle = "Full iOS 26 Apple Music refractive glass: lens bar, glass player, cards & lyrics",
+        backgroundSwatch = Color(0xFF060A14),
+        surfaceSwatch = Color(0xFF14223B),
+        accentSwatch = Color(0xFF7CE8FF),
+        secondarySwatch = Color(0xFFFF375F),
+    ),
+    ThemePresetDescriptor(
+        preset = AppThemePreset.LIQUID_GLASS_PEARL,
+        title = "Liquid Glass Pearl",
+        familyBadge = "LIQUID GLASS",
+        subtitle = "Crystal daylight Liquid Glass Music (#EEF4FB), prism rims & Apple Music coral",
+        backgroundSwatch = Color(0xFFEEF4FB),
+        surfaceSwatch = Color(0xFFFFFFFF),
+        accentSwatch = Color(0xFF007AFF),
+        secondarySwatch = Color(0xFFFA2D48),
+    ),
+    ThemePresetDescriptor(
+        preset = AppThemePreset.MELO,
+        title = "Melo Full Theme",
+        familyBadge = "MELO FULL",
+        subtitle = "Full 1:1 Melo app theme: Home, Search, Library, Settings, Player & Lyrics",
+        backgroundSwatch = Color(0xFF000000),
+        surfaceSwatch = Color(0xFF1C1C1E),
+        accentSwatch = Color(0xFFFAFAFA),
+        secondarySwatch = Color(0xFF34C77B),
+    ),
+    ThemePresetDescriptor(
+        preset = AppThemePreset.MELO_FROST,
+        title = "Melo Frosted Full",
+        familyBadge = "MELO FULL",
+        subtitle = "Full 1:1 Melo 24dp Frosted Glass (#06070A / #191C24) across entire app",
+        backgroundSwatch = Color(0xFF06070A),
+        surfaceSwatch = Color(0xFF191C24),
+        accentSwatch = Color(0xFFFAFAFA),
+        secondarySwatch = Color(0xFF9B5CFF),
+    ),
+    ThemePresetDescriptor(
+        preset = AppThemePreset.MELO_DAYLIGHT,
+        title = "Melo Daylight Full",
+        familyBadge = "MELO FULL",
+        subtitle = "Full 1:1 Melo Light (#FFFFFF / #F2F2F7), 0.5dp hairlines & monochrome UI",
+        backgroundSwatch = Color(0xFFFFFFFF),
+        surfaceSwatch = Color(0xFFF2F2F7),
+        accentSwatch = Color(0xFF111111),
+        secondarySwatch = Color(0xFF3D7BFF),
+    ),
     // --- ZYX COMPLETE THEMES (Live Moving Background + Liquid Glass / Neo-Pop) ---
     ThemePresetDescriptor(
         preset = AppThemePreset.ZYX_AURORA,
@@ -1954,37 +2092,6 @@ val AllThemePresetDescriptors: List<ThemePresetDescriptor> = listOf(
         surfaceSwatch = Color(0xFF071A24),
         accentSwatch = Color(0xFF00F0FF),
         secondarySwatch = Color(0xFF35FFC3),
-    ),
-    // --- MELO COMPLETE VISUAL SYSTEM (`aarush-io/melo` 1:1 Port) ---
-    ThemePresetDescriptor(
-        preset = AppThemePreset.MELO,
-        title = "Melo Monochrome",
-        familyBadge = "MELO",
-        subtitle = "1:1 Melo SF Pro + Doto ROND=100, Liquid Glass & #000000/#FAFAFA monochrome",
-        backgroundSwatch = Color(0xFF000000),
-        surfaceSwatch = Color(0xFF1C1C1E),
-        accentSwatch = Color(0xFFFAFAFA),
-        secondarySwatch = Color(0xFF34C77B),
-    ),
-    ThemePresetDescriptor(
-        preset = AppThemePreset.MELO_DAYLIGHT,
-        title = "Melo Daylight",
-        familyBadge = "MELO",
-        subtitle = "1:1 Melo iOS Light (#FFFFFF / #F2F2F7), 0.5dp hairlines & crystal glass",
-        backgroundSwatch = Color(0xFFFFFFFF),
-        surfaceSwatch = Color(0xFFF2F2F7),
-        accentSwatch = Color(0xFF111111),
-        secondarySwatch = Color(0xFF3D7BFF),
-    ),
-    ThemePresetDescriptor(
-        preset = AppThemePreset.MELO_FROST,
-        title = "Melo Frosted Glass",
-        familyBadge = "MELO",
-        subtitle = "1:1 Melo 24dp Frosted Glass (#06070A / #191C24) with song-cover wash",
-        backgroundSwatch = Color(0xFF06070A),
-        surfaceSwatch = Color(0xFF191C24),
-        accentSwatch = Color(0xFFFAFAFA),
-        secondarySwatch = Color(0xFF9B5CFF),
     ),
     // --- MOCHY COMPLETE SKINS (`realidkroo/Mochy-Music` 1:1 Port) ---
     ThemePresetDescriptor(
@@ -2160,6 +2267,8 @@ fun resolvePresetColorScheme(
     val effectiveDark = preset.resolveEffectiveDarkTheme(darkTheme)
     return when (preset) {
         AppThemePreset.NOCTYRA -> if (effectiveDark) NoctyraPalette.DarkColorScheme else NoctyraPalette.LightColorScheme
+        AppThemePreset.LIQUID_GLASS -> LiquidGlassMusicPalette.DarkColorScheme
+        AppThemePreset.LIQUID_GLASS_PEARL -> LiquidGlassMusicPalette.PearlLightScheme
         AppThemePreset.MOCHY -> MochyPalette.DarkColorScheme
         AppThemePreset.MOCHY_APPLE_DARK -> MochyAppleDarkPalette.DarkColorScheme
         AppThemePreset.MOCHY_IPOD -> MochyIpodPalette.SilverLightScheme
@@ -2205,6 +2314,8 @@ fun resolvePresetYumaColors(
     val effectiveDark = preset.resolveEffectiveDarkTheme(darkTheme)
     return when (preset) {
         AppThemePreset.NOCTYRA -> NoctyraPalette.yumaColors(effectiveDark, colorScheme)
+        AppThemePreset.LIQUID_GLASS -> LiquidGlassMusicPalette.darkYumaColors()
+        AppThemePreset.LIQUID_GLASS_PEARL -> LiquidGlassMusicPalette.pearlYumaColors()
         AppThemePreset.MOCHY -> MochyPalette.yumaColors()
         AppThemePreset.MOCHY_APPLE_DARK -> MochyAppleDarkPalette.yumaColors()
         AppThemePreset.MOCHY_IPOD -> MochyIpodPalette.silverYumaColors()

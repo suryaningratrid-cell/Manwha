@@ -91,7 +91,9 @@ fun LyricsContentCard(
     val hudController = moe.rukamori.archivetune.ui.component.lyrics.LocalLyricsHudController.current
     val isFullBleedStage =
         lyricsMode == moe.rukamori.archivetune.constants.LyricsAnimationMode.NETHER_FLOW ||
-            lyricsMode == moe.rukamori.archivetune.constants.LyricsAnimationMode.VALEN
+            lyricsMode == moe.rukamori.archivetune.constants.LyricsAnimationMode.VALEN ||
+            lyricsMode == moe.rukamori.archivetune.constants.LyricsAnimationMode.LIQUID_GLASS ||
+            lyricsMode == moe.rukamori.archivetune.constants.LyricsAnimationMode.MELO
     val hudAlpha by androidx.compose.animation.core.animateFloatAsState(
         targetValue = if (!isFullBleedStage || hudController?.hudVisible != false) 1f else 0f,
         animationSpec = tween(260),
@@ -100,7 +102,6 @@ fun LyricsContentCard(
 
     var controlsOverlayHeightPx by remember { mutableIntStateOf(0) }
     val bottomOverlayPadding = when {
-        lyricsMode == moe.rukamori.archivetune.constants.LyricsAnimationMode.NETHER_FLOW -> 0.dp
         showPlayerControls -> with(LocalDensity.current) { controlsOverlayHeightPx.toDp() }
         else -> 0.dp
     }

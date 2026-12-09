@@ -131,6 +131,7 @@ fun ArchiveTuneTheme(
                 skinModule?.useDotMatrix == true -> MeloSansFontFamily
                 themePreset.isTerminalLook -> MochyTerminalFontFamily
                 themePreset.isMeloLook -> MeloSansFontFamily
+                themePreset.isLiquidGlassLook -> MeloSansFontFamily
                 themePreset.isZyxFamily -> MeloSansFontFamily
                 else -> AppFontFamily
             }
@@ -194,6 +195,7 @@ fun ArchiveTuneTheme(
                 effectiveDarkTheme &&
                 pureBlack &&
                 !themePreset.isMeloLook &&
+                !themePreset.isLiquidGlassLook &&
                 !themePreset.isZyxFamily &&
                 !themePreset.isMochyFamily &&
                 !themePreset.isLevyraFamily &&
@@ -282,6 +284,16 @@ fun ArchiveTuneTheme(
                     medium = androidx.compose.foundation.shape.RoundedCornerShape(12.dp),
                     large = androidx.compose.foundation.shape.RoundedCornerShape(18.dp),
                     extraLarge = androidx.compose.foundation.shape.RoundedCornerShape(24.dp),
+                )
+                AppThemePreset.LIQUID_GLASS,
+                AppThemePreset.LIQUID_GLASS_PEARL,
+                -> Shapes(
+                    // iOS 26 Apple Music Liquid Glass fluid capsule hierarchy
+                    extraSmall = androidx.compose.foundation.shape.RoundedCornerShape(12.dp),
+                    small = androidx.compose.foundation.shape.RoundedCornerShape(16.dp),
+                    medium = androidx.compose.foundation.shape.RoundedCornerShape(22.dp),
+                    large = androidx.compose.foundation.shape.RoundedCornerShape(28.dp),
+                    extraLarge = androidx.compose.foundation.shape.RoundedCornerShape(32.dp),
                 )
                 AppThemePreset.MELO,
                 AppThemePreset.MELO_DAYLIGHT,

@@ -61,7 +61,9 @@ internal fun PlayerLyricsLayer(
     )
     val isFullBleedStage =
         lyricsMode == LyricsAnimationMode.NETHER_FLOW ||
-            lyricsMode == LyricsAnimationMode.VALEN
+            lyricsMode == LyricsAnimationMode.VALEN ||
+            lyricsMode == LyricsAnimationMode.LIQUID_GLASS ||
+            lyricsMode == LyricsAnimationMode.MELO
 
     val hudController = remember { LyricsHudController(initialVisible = true) }
 
@@ -116,6 +118,8 @@ internal fun PlayerLyricsLayer(
     val stageBackgroundColor = when (lyricsMode) {
         LyricsAnimationMode.NETHER_FLOW -> Color(0xFF050507)
         LyricsAnimationMode.VALEN -> Color(0xFF090A0E)
+        LyricsAnimationMode.LIQUID_GLASS -> Color(0xFF060A14)
+        LyricsAnimationMode.MELO -> Color.Black
         else -> Color.Transparent
     }
 

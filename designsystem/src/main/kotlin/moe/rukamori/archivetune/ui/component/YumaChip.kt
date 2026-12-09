@@ -41,9 +41,12 @@ fun YumaChip(
     modifier: Modifier = Modifier,
     leadingIcon: (@Composable () -> Unit)? = null,
 ) {
+    val activePreset = moe.rukamori.archivetune.ui.theme.LocalAppThemePreset.current
     val animationsDisabled = LocalAnimationsDisabled.current
     val cornerRadius by animateDpAsState(
-        targetValue = if (selected) {
+        targetValue = if (activePreset.isMeloLook || activePreset.isLiquidGlassLook) {
+            androidx.compose.ui.unit.Dp(50f)
+        } else if (selected) {
             SettingsDimensions.YumaChipSelectedCornerRadius
         } else {
             SettingsDimensions.YumaChipUnselectedCornerRadius
@@ -61,26 +64,39 @@ fun YumaChip(
     val shape = RoundedCornerShape(cornerRadius)
 
     val yumaColors = LocalYumaColors.current
-    val contentColor = if (selected) {
-        yumaColors.chipSelectedContent
-    } else {
-        yumaColors.chipUnselectedContent
+    val contentColor = when {
+        activePreset.isMeloLook && selected -> MaterialTheme.colorScheme.onPrimary
+        activePreset.isMeloLook -> MaterialTheme.colorScheme.onSurface
+        activePreset.isLiquidGlassLook && selected -> MaterialTheme.colorScheme.onSurface
+        selected -> yumaColors.chipSelectedContent
+        else -> yumaColors.chipUnselectedContent
     }
 
     val containerModifier = modifier
         .height(SettingsDimensions.YumaChipHeight)
         .yumaClickable(onClick = onClick)
         .let { clickableModifier ->
-            if (selected) {
-                clickableModifier
-                    .clip(shape)
-                    .background(yumaColors.chipSelectedBackground, shape)
-            } else {
-                clickableModifier.yumaGlassCard(
-                    shape = shape,
-                    backgroundColor = yumaColors.chipUnselectedBackground,
-                    borderColor = yumaColors.chipUnselectedBorder,
-                )
+            when {
+                activePreset.isMeloLook && selected ->
+                    clickableModifier
+                        .clip(shape)
+                        .background(MaterialTheme.colorScheme.primary, shape)
+                activePreset.isLiquidGlassLook && selected ->
+                    clickableModifier.yumaGlassCard(
+                        shape = shape,
+                        backgroundColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.24f),
+                        borderColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.65f),
+                    )
+                selected ->
+                    clickableModifier
+                        .clip(shape)
+                        .background(yumaColors.chipSelectedBackground, shape)
+                else ->
+                    clickableModifier.yumaGlassCard(
+                        shape = shape,
+                        backgroundColor = yumaColors.chipUnselectedBackground,
+                        borderColor = yumaColors.chipUnselectedBorder,
+                    )
             }
         }
 

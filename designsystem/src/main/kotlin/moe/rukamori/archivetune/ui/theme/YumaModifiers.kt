@@ -202,6 +202,31 @@ fun Modifier.pseudoGlass(
             )
     }
 
+    if (preset.isLiquidGlassLook) {
+        // iOS 26 Apple Music "Liquid Glass Music" card:
+        // Translucent frosted lens fill + specular prism highlight & 0.9dp top/bottom crystal rim
+        val liquidShape = RoundedCornerShape(24.dp)
+        val liquidSheen = remember {
+            Brush.verticalGradient(
+                0.0f to Color.White.copy(alpha = 0.20f),
+                0.30f to Color.White.copy(alpha = 0.04f),
+                1.0f to Color(0xFF7CE8FF).copy(alpha = 0.06f),
+            )
+        }
+        return this
+            .clip(liquidShape)
+            .background(pseudoBlur.backgroundColor, liquidShape)
+            .background(liquidSheen, liquidShape)
+            .glassStroke(
+                shape = liquidShape,
+                strokeWidth = 0.9.dp,
+                topAlpha = 0.48f,
+                bottomAlpha = 0.16f,
+                topColor = Color.White,
+                bottomColor = Color(0xFF7CE8FF),
+            )
+    }
+
     if (preset.isZyxLiquidGlass) {
         // Authentic `zyx/src/theme/themes.ts` Liquid Glass:
         // Translucent frosted tint + bright specular top-rim highlight over live ZYX moving backdrop

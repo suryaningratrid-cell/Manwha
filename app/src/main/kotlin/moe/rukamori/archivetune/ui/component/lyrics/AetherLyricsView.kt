@@ -330,6 +330,7 @@ internal fun AetherLyricsView(
     autoScrollEnabled: Boolean,
     accentColor: Color,
     textColor: Color,
+    topOverlayPadding: Dp = 76.dp,
     bottomOverlayPadding: Dp,
     onSeek: (Long) -> Unit,
     onLineLongPress: ((YumaLyricsLine) -> Unit)?,
@@ -344,6 +345,7 @@ internal fun AetherLyricsView(
             AetherSubMode.CONSTELLATIONS,
             AetherSubMode.VERSE,
             AetherSubMode.CONTINUOUS_LINE,
+            AetherSubMode.VINYL,
         )
     }
     val initialPage = aetherModes.indexOf(storedSubMode).coerceAtLeast(0)
@@ -370,7 +372,7 @@ internal fun AetherLyricsView(
 
     val activeSubMode = aetherModes.getOrElse(pagerState.currentPage) { AetherSubMode.CONSTELLATIONS }
 
-    Box(modifier = modifier.fillMaxSize()) {
+    Box(modifier = modifier.fillMaxSize().padding(top = topOverlayPadding)) {
         HorizontalPager(
             state = pagerState,
             beyondViewportPageCount = 1,
@@ -398,8 +400,7 @@ internal fun AetherLyricsView(
                     onLineLongPress = onLineLongPress,
                     modifier = Modifier.fillMaxSize(),
                 )
-                AetherSubMode.CONTINUOUS_LINE,
-                AetherSubMode.VINYL -> {
+                AetherSubMode.CONTINUOUS_LINE -> {
                     val lineScript = remember(document) {
                         moe.rukamori.archivetune.ui.component.lyrics.aetherline.LineScript.fromYuma(document)
                     }
@@ -419,49 +420,16 @@ internal fun AetherLyricsView(
                             .padding(bottom = bottomOverlayPadding),
                     )
                 }
-            }
-        }
-
-        // Swipeable Aether Sub-Mode Switcher (`✦ Sky` / `¶ Verse` / `✒ Line`) at top-start
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(2.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier
-                .align(Alignment.TopStart)
-                .padding(start = 12.dp, top = 10.dp)
-                .clip(CircleShape)
-                .background(Color.Black.copy(alpha = 0.46f))
-                .border(0.8.dp, Color.White.copy(alpha = 0.14f), CircleShape)
-                .padding(horizontal = 4.dp, vertical = 3.dp),
-        ) {
-            aetherModes.forEachIndexed { idx, entry ->
-                val selected = entry == activeSubMode
-                val label = when (entry) {
-                    AetherSubMode.CONSTELLATIONS -> "✦ Sky"
-                    AetherSubMode.VERSE -> "¶ Verse"
-                    AetherSubMode.CONTINUOUS_LINE -> "✒ Line"
-                    AetherSubMode.VINYL -> "✦ Sky"
-                }
-                Box(
-                    modifier = Modifier
-                        .clip(CircleShape)
-                        .background(if (selected) accentColor.copy(alpha = 0.32f) else Color.Transparent)
-                        .clickable {
-                            onSubModeChange(entry)
-                            scope.launch { pagerState.animateScrollToPage(idx) }
-                        }
-                        .padding(horizontal = 8.dp, vertical = 4.dp),
-                ) {
-                    Text(
-                        text = label,
-                        style = TextStyle(
-                            fontFamily = FontFamily.Serif,
-                            fontSize = 11.sp,
-                            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-                            color = if (selected) Color.White else Color.White.copy(alpha = 0.65f),
-                        ),
-                    )
-                }
+                AetherSubMode.VINYL -> AetherVinylTurntableStage(
+                    document = document,
+                    positionMsProvider = positionMsProvider,
+                    isPlaying = isPlaying,
+                    accentColor = accentColor,
+                    textColor = textColor,
+                    bottomOverlayPadding = bottomOverlayPadding,
+                    onSeek = onSeek,
+                    modifier = Modifier.fillMaxSize(),
+                )
             }
         }
     }

@@ -56,7 +56,26 @@ internal fun LyricsMenuMain(
             fontSize = 19.sp,
             fontWeight = FontWeight.Bold,
             fontFamily = font,
-            modifier = Modifier.padding(start = 4.dp, bottom = 16.dp)
+            modifier = Modifier.padding(start = 4.dp, bottom = 10.dp)
+        )
+
+        val (lyricsMode, onLyricsModeChange) = moe.rukamori.archivetune.utils.rememberEnumPreference(
+            moe.rukamori.archivetune.constants.LyricsAnimationModeKey,
+            defaultValue = moe.rukamori.archivetune.constants.LyricsAnimationMode.AETHER,
+        )
+        Text(
+            text = "Pilih Style Lirik (Geser ke samping)",
+            color = Color.White.copy(alpha = 0.72f),
+            fontSize = 12.5.sp,
+            fontWeight = FontWeight.SemiBold,
+            fontFamily = font,
+            modifier = Modifier.padding(start = 4.dp, bottom = 4.dp),
+        )
+        moe.rukamori.archivetune.ui.component.lyrics.LyricsUnifiedControlStrip(
+            lyricsMode = lyricsMode,
+            onLyricsModeChange = onLyricsModeChange,
+            accentColor = Color(state.vibrantColor),
+            modifier = Modifier.padding(bottom = 12.dp),
         )
 
         SettingsSwitchRow(

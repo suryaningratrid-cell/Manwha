@@ -809,10 +809,31 @@ fun MeloThemeStudioBottomSheet() {
 
     val colors = MaterialTheme.colorScheme
     val (themePreset, onThemePresetChange) = rememberEnumPreference(AppThemePresetKey, AppThemePreset.MELO)
+    val (_, onDeckStyleChange) = rememberEnumPreference(
+        moe.rukamori.archivetune.constants.FullPlayerDeckStyleKey,
+        moe.rukamori.archivetune.constants.FullPlayerDeckStyle.AUTO_THEME,
+    )
+    val (_, onMiniStyleChange) = rememberEnumPreference(
+        moe.rukamori.archivetune.constants.MiniPlayerDesignStyleKey,
+        moe.rukamori.archivetune.constants.MiniPlayerDesignStyle.AUTO_THEME,
+    )
+    val (_, onFollowThemeChange) = rememberPreference(moe.rukamori.archivetune.constants.MiniPlayerFollowThemeKey, true)
+    val (_, onLyricsModeChange) = rememberEnumPreference(
+        moe.rukamori.archivetune.constants.LyricsAnimationModeKey,
+        moe.rukamori.archivetune.constants.LyricsAnimationMode.MELO,
+    )
     val (surfaceMode, onSurfaceModeChange) = rememberPreference(MeloSurfaceModeKey, "GLASS")
     val (glassTintRaw, onGlassTintChange) = rememberPreference(MeloGlassTintKey, "song")
     val (scrubberRaw, onScrubberChange) = rememberPreference(MeloScrubberStyleKey, "glow")
     val (dotMatrixHeader, onDotMatrixHeaderChange) = rememberPreference(MeloDotMatrixHeaderKey, true)
+
+    val applyFullMeloPreset: (AppThemePreset) -> Unit = { preset ->
+        onThemePresetChange(preset)
+        onDeckStyleChange(moe.rukamori.archivetune.constants.FullPlayerDeckStyle.AUTO_THEME)
+        onFollowThemeChange(true)
+        onMiniStyleChange(moe.rukamori.archivetune.constants.MiniPlayerDesignStyle.AUTO_THEME)
+        onLyricsModeChange(moe.rukamori.archivetune.constants.LyricsAnimationMode.MELO)
+    }
 
     ModalBottomSheet(
         onDismissRequest = { MeloStudioSheetController.close() },
@@ -832,7 +853,7 @@ fun MeloThemeStudioBottomSheet() {
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Column {
+                Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = "melo studio",
                         fontFamily = MeloDotMatrixFontFamily,
@@ -841,15 +862,31 @@ fun MeloThemeStudioBottomSheet() {
                         color = colors.meloLabel,
                     )
                     Text(
-                        text = "1:1 aarush-io/melo Surface, Glass Tint & Scrubber Engine",
+                        text = "Full Tema Melo (Home · Search · Library · Player · Lyrics)",
                         style = MaterialTheme.typography.bodySmall,
                         color = colors.meloSecondaryLabel,
                     )
                 }
+                if (!themePreset.isMeloLook) {
+                    Box(
+                        modifier = Modifier
+                            .clip(MeloLayout.PillShape)
+                            .background(colors.primary)
+                            .clickable { applyFullMeloPreset(AppThemePreset.MELO) }
+                            .padding(horizontal = 12.dp, vertical = 7.dp),
+                    ) {
+                        Text(
+                            text = "Aktifkan Full Melo",
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = colors.onPrimary,
+                        )
+                    }
+                }
             }
 
             // 1. Melo Mode (`Monochrome OLED` | `Daylight iOS` | `Frosted 24dp`)
-            Text("MODE TEMA MELO", style = MaterialTheme.typography.labelSmall, color = colors.meloSecondaryLabel)
+            Text("MODE FULL TEMA MELO", style = MaterialTheme.typography.labelSmall, color = colors.meloSecondaryLabel)
             Row(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 modifier = Modifier.fillMaxWidth(),
@@ -866,7 +903,7 @@ fun MeloThemeStudioBottomSheet() {
                             .weight(1f)
                             .clip(MeloLayout.PillShape)
                             .background(if (sel) colors.primary else colors.meloControlFill)
-                            .clickable { onThemePresetChange(preset) }
+                            .clickable { applyFullMeloPreset(preset) }
                             .padding(vertical = 9.dp),
                     ) {
                         Text(

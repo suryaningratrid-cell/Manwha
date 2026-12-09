@@ -217,10 +217,12 @@ internal fun LyricsDisplaySection(
                 onValueSelected = onLyricsModeChange,
                 valueText = { mode ->
                     when (mode) {
-                        LyricsAnimationMode.STANDARD -> stringResource(R.string.lyrics_mode_standard)
+                        LyricsAnimationMode.LIQUID_GLASS -> "✦ Liquid Glass Music"
+                        LyricsAnimationMode.MELO -> "● Melo Full Lyrics"
+                        LyricsAnimationMode.AETHER -> stringResource(R.string.lyrics_mode_aether)
                         LyricsAnimationMode.VALEN -> stringResource(R.string.lyrics_mode_valen)
                         LyricsAnimationMode.NETHER_FLOW -> stringResource(R.string.lyrics_mode_netherflow)
-                        LyricsAnimationMode.AETHER -> stringResource(R.string.lyrics_mode_aether)
+                        LyricsAnimationMode.STANDARD -> stringResource(R.string.lyrics_mode_standard)
                     }
                 },
             )
@@ -356,7 +358,7 @@ internal fun LyricsDisplaySection(
         item {
             val (subEffect, onSubEffectChange) = rememberEnumPreference(
                 NetherFlowSubEffectKey,
-                defaultValue = NetherFlowSubEffect.WALL,
+                defaultValue = NetherFlowSubEffect.FLOW,
             )
             EnumListPreference(
                 title = { Text(stringResource(R.string.netherflow_sub_effect_title)) },

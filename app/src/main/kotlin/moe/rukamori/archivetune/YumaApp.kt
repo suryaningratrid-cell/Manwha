@@ -154,6 +154,9 @@ fun YumaApp(
                 themePreset == AppThemePreset.BITCHORD ->
                 HomeBackgroundStyle.OFF
             (homeBackgroundStyle == HomeBackgroundStyle.TONAL || homeBackgroundStyle == HomeBackgroundStyle.OFF) &&
+                themePreset.isLiquidGlassLook ->
+                HomeBackgroundStyle.AURORA
+            (homeBackgroundStyle == HomeBackgroundStyle.TONAL || homeBackgroundStyle == HomeBackgroundStyle.OFF) &&
                 themePreset == AppThemePreset.ZYX_AURORA ->
                 HomeBackgroundStyle.AURORA
             (homeBackgroundStyle == HomeBackgroundStyle.TONAL || homeBackgroundStyle == HomeBackgroundStyle.OFF) &&
@@ -207,6 +210,7 @@ fun YumaApp(
         pureBlackEnabled &&
             useDarkTheme &&
             !themePreset.isMeloLook &&
+            !themePreset.isLiquidGlassLook &&
             !themePreset.isZyxFamily &&
             !themePreset.isMochyFamily &&
             !themePreset.isLevyraFamily &&

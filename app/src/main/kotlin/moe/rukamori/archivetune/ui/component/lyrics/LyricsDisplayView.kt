@@ -1,34 +1,37 @@
 /*
  * YumaPlayer (2026) | Modified work by MuwMix
  * ArchiveTune (2026) | Original work by © Rukamori
+ * Noctyra (2026) | Unified Scrollable, Zero-Overlap Lyrics Stage Host
  * GPL-3.0 License | Contributors: see git history
  */
 
 package moe.rukamori.archivetune.ui.component.lyrics
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.lazy.LazyListState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -67,9 +70,29 @@ internal fun LyricsDisplayView(
         defaultValue = LyricsAnimationMode.AETHER,
     )
     val isFullBleedStage =
-        isSynced &&
-            yumaDocument.lines.isNotEmpty() &&
-            (lyricsMode == LyricsAnimationMode.NETHER_FLOW || lyricsMode == LyricsAnimationMode.VALEN)
+        lyricsMode == LyricsAnimationMode.NETHER_FLOW ||
+            lyricsMode == LyricsAnimationMode.VALEN ||
+            lyricsMode == LyricsAnimationMode.LIQUID_GLASS ||
+            lyricsMode == LyricsAnimationMode.MELO
+
+    val density = LocalDensity.current
+    val statusBarTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+    val headerBaseTop = if (isFullBleedStage) {
+        (if (statusBarTop > 0.dp) statusBarTop + 8.dp else 44.dp) + 64.dp + 8.dp
+    } else {
+        6.dp
+    }
+    var stripHeightPx by remember { mutableIntStateOf(0) }
+    val stripHeightDp = with(density) { stripHeightPx.toDp() }.coerceAtLeast(68.dp)
+    val topSafePaddingDp = headerBaseTop + stripHeightDp + 6.dp
+
+    val hudController = LocalLyricsHudController.current
+    val switcherAlpha by animateFloatAsState(
+        targetValue = if (isFullBleedStage && hudController?.hudVisible == false) 0f else 1f,
+        animationSpec = tween(220),
+        label = "LyricsSwitcherStripAlpha",
+    )
+    val accentColor = MaterialTheme.colorScheme.primary
 
     Box(
         contentAlignment = Alignment.TopCenter,
@@ -90,7 +113,9 @@ internal fun LyricsDisplayView(
             }
 
             lyrics == null || isParsing -> {
-                ShimmerHost { repeat(6) { TextPlaceholder() } }
+                Box(modifier = Modifier.fillMaxSize().padding(top = topSafePaddingDp)) {
+                    ShimmerHost { repeat(6) { TextPlaceholder() } }
+                }
             }
 
             isSynced && yumaDocument.lines.isEmpty() -> {
@@ -116,9 +141,6 @@ internal fun LyricsDisplayView(
             }
 
             !isSynced && lyricsMode == LyricsAnimationMode.STANDARD -> {
-                val hudController = LocalLyricsHudController.current
-                val statusBarTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
-                val switcherAlpha = if (isFullBleedStage && hudController?.hudVisible == false) 0f else 1f
                 Box(modifier = Modifier.fillMaxSize()) {
                     PlainLyricsView(
                         lines = plainLyrics,
@@ -128,49 +150,15 @@ internal fun LyricsDisplayView(
                         textStyle = normalTextStyle,
                         onLineClicked = onPlainLineClicked,
                         onLinePressed = onPlainLinePressed,
-                        modifier = Modifier.fillMaxSize().padding(horizontal = 4.dp),
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(top = topSafePaddingDp, start = 4.dp, end = 4.dp),
                     )
-                    if (switcherAlpha > 0.02f) {
-                        Row(
-                            horizontalArrangement = Arrangement.spacedBy(2.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier
-                                .align(Alignment.TopEnd)
-                                .padding(end = 12.dp, top = if (isFullBleedStage) statusBarTop + 68.dp else 10.dp)
-                                .clip(CircleShape)
-                                .background(Color.Black.copy(alpha = 0.48f))
-                                .border(0.8.dp, Color.White.copy(alpha = 0.14f), CircleShape)
-                                .padding(horizontal = 4.dp, vertical = 3.dp),
-                        ) {
-                            listOf(
-                                LyricsAnimationMode.AETHER to "Aether",
-                                LyricsAnimationMode.VALEN to "Valen",
-                                LyricsAnimationMode.NETHER_FLOW to "Nether",
-                                LyricsAnimationMode.STANDARD to "Classic",
-                            ).forEach { (mode, label) ->
-                                val selected = mode == lyricsMode
-                                Box(
-                                    modifier = Modifier
-                                        .clip(CircleShape)
-                                        .background(if (selected) MaterialTheme.colorScheme.primary.copy(alpha = 0.34f) else Color.Transparent)
-                                        .clickable { onLyricsModeChange(mode) }
-                                        .padding(horizontal = 8.dp, vertical = 4.dp),
-                                ) {
-                                    Text(
-                                        text = label,
-                                        color = if (selected) Color.White else Color.White.copy(alpha = 0.68f),
-                                        style = MaterialTheme.typography.labelSmall,
-                                        fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-                                    )
-                                }
-                            }
-                        }
-                    }
                 }
             }
 
             else -> {
-                val effectiveDocument = androidx.compose.runtime.remember(isSynced, yumaDocument, plainLyrics) {
+                val effectiveDocument = remember(isSynced, yumaDocument, plainLyrics) {
                     if (isSynced && yumaDocument.lines.isNotEmpty()) {
                         yumaDocument
                     } else {
@@ -189,13 +177,41 @@ internal fun LyricsDisplayView(
                         YumaLyricsDocument(lines = synthLines, isWordSynced = false)
                     }
                 }
-                val accentColor = MaterialTheme.colorScheme.primary
-                val hudController = LocalLyricsHudController.current
-                val statusBarTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
-                val switcherAlpha = if (isFullBleedStage && hudController?.hudVisible == false) 0f else 1f
 
                 Box(modifier = Modifier.fillMaxSize()) {
                     when (lyricsMode) {
+                        LyricsAnimationMode.LIQUID_GLASS -> {
+                            LiquidGlassLyricsView(
+                                document = effectiveDocument,
+                                positionMsProvider = yumaPositionMsProvider,
+                                listState = listState,
+                                autoScrollEnabled = autoScrollEnabled,
+                                accentColor = accentColor,
+                                textColor = textColor,
+                                topOverlayPadding = topSafePaddingDp,
+                                bottomOverlayPadding = bottomOverlayPadding,
+                                onSeek = onYumaSeek,
+                                onLineLongPress = onYumaLineLongPress,
+                                modifier = Modifier.fillMaxSize(),
+                            )
+                        }
+
+                        LyricsAnimationMode.MELO -> {
+                            MeloLyricsView(
+                                document = effectiveDocument,
+                                positionMsProvider = yumaPositionMsProvider,
+                                listState = listState,
+                                autoScrollEnabled = autoScrollEnabled,
+                                accentColor = accentColor,
+                                textColor = textColor,
+                                topOverlayPadding = topSafePaddingDp,
+                                bottomOverlayPadding = bottomOverlayPadding,
+                                onSeek = onYumaSeek,
+                                onLineLongPress = onYumaLineLongPress,
+                                modifier = Modifier.fillMaxSize(),
+                            )
+                        }
+
                         LyricsAnimationMode.STANDARD -> {
                             YumaKaraokeView(
                                 document = effectiveDocument,
@@ -209,7 +225,9 @@ internal fun LyricsDisplayView(
                                 listState = listState,
                                 onSeek = onYumaSeek,
                                 onLineLongPress = onYumaLineLongPress,
-                                modifier = Modifier.fillMaxSize().padding(horizontal = 4.dp),
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .padding(top = topSafePaddingDp, start = 4.dp, end = 4.dp),
                             )
                         }
 
@@ -219,6 +237,7 @@ internal fun LyricsDisplayView(
                                 positionMsProvider = yumaPositionMsProvider,
                                 accentColor = accentColor,
                                 textColor = textColor,
+                                topOverlayPadding = topSafePaddingDp,
                                 bottomOverlayPadding = bottomOverlayPadding,
                                 onSeek = onYumaSeek,
                                 onLineLongPress = onYumaLineLongPress,
@@ -234,6 +253,7 @@ internal fun LyricsDisplayView(
                                 autoScrollEnabled = autoScrollEnabled,
                                 accentColor = accentColor,
                                 textColor = textColor,
+                                topOverlayPadding = topSafePaddingDp,
                                 bottomOverlayPadding = bottomOverlayPadding,
                                 onSeek = onYumaSeek,
                                 onLineLongPress = onYumaLineLongPress,
@@ -249,6 +269,7 @@ internal fun LyricsDisplayView(
                                 autoScrollEnabled = autoScrollEnabled,
                                 accentColor = accentColor,
                                 textColor = textColor,
+                                topOverlayPadding = topSafePaddingDp,
                                 bottomOverlayPadding = bottomOverlayPadding,
                                 onSeek = onYumaSeek,
                                 onLineLongPress = onYumaLineLongPress,
@@ -256,56 +277,23 @@ internal fun LyricsDisplayView(
                             )
                         }
                     }
-
-                    // Inline Lyrics Engine Switcher Pill (`Aether` · `Valen` · `Nether` · `Classic`)
-                    if (switcherAlpha > 0.02f) {
-                        Row(
-                            horizontalArrangement = Arrangement.spacedBy(2.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier
-                                .align(Alignment.TopEnd)
-                                .padding(
-                                    end = 12.dp,
-                                    top = if (isFullBleedStage) statusBarTop + 68.dp else 10.dp,
-                                )
-                                .clip(CircleShape)
-                                .background(Color.Black.copy(alpha = 0.48f))
-                                .border(0.8.dp, Color.White.copy(alpha = 0.14f), CircleShape)
-                                .padding(horizontal = 4.dp, vertical = 3.dp),
-                        ) {
-                            listOf(
-                                LyricsAnimationMode.AETHER to "Aether",
-                                LyricsAnimationMode.VALEN to "Valen",
-                                LyricsAnimationMode.NETHER_FLOW to "Nether",
-                                LyricsAnimationMode.STANDARD to "Classic",
-                            ).forEach { (mode, label) ->
-                                val selected = mode == lyricsMode
-                                Box(
-                                    modifier = Modifier
-                                        .clip(CircleShape)
-                                        .background(
-                                            if (selected) accentColor.copy(alpha = 0.36f)
-                                            else Color.Transparent,
-                                        )
-                                        .clickable {
-                                            hudController?.showHudAndBump()
-                                            onLyricsModeChange(mode)
-                                        }
-                                        .padding(horizontal = 7.dp, vertical = 4.dp),
-                                ) {
-                                    Text(
-                                        text = label,
-                                        style = MaterialTheme.typography.labelSmall.copy(
-                                            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-                                            color = if (selected) Color.White else Color.White.copy(alpha = 0.65f),
-                                        ),
-                                    )
-                                }
-                            }
-                        }
-                    }
                 }
             }
+        }
+
+        // Single Unified Horizontally Scrollable Style & Settings Strip (Zero Overlap!)
+        if (switcherAlpha > 0.02f) {
+            LyricsUnifiedControlStrip(
+                lyricsMode = lyricsMode,
+                onLyricsModeChange = onLyricsModeChange,
+                accentColor = accentColor,
+                modifier = Modifier
+                    .align(Alignment.TopCenter)
+                    .fillMaxWidth()
+                    .padding(top = headerBaseTop)
+                    .onSizeChanged { stripHeightPx = it.height }
+                    .graphicsLayer { alpha = switcherAlpha },
+            )
         }
     }
 }
