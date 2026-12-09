@@ -723,7 +723,7 @@ enum class NoctyraVisualizerType {
     ANALOG_WAVE,
 }
 
-val PlayerVisualizerTypeKey = stringPreferencesKey("noctyra_player_visualizer_type_v2")
+val PlayerVisualizerTypeKey = stringPreferencesKey("noctyra_player_visualizer_type_v3")
 val SeekBarVisualizerEnabledKey = booleanPreferencesKey("noctyra_seekbar_visualizer_enabled")
 
 enum class FullPlayerDeckStyle(val label: String, val subtitle: String, val family: String = "Core") {
@@ -1202,3 +1202,46 @@ val SponsorBlockCategoriesKey = stringSetPreferencesKey("sponsorBlockCategories"
 val SponsorBlockApiUrlKey = stringPreferencesKey("sponsorBlockApiUrl")
 
 val AddonRepositoriesKey = stringPreferencesKey("addonRepositories")
+
+/**
+ * Selectable Live Ambient Animations behind Lyrics View (works across ALL 6 Lyrics Engines).
+ */
+enum class LyricsBackgroundAnimation(val label: String) {
+    AUTO_ENGINE("Default Engine"),
+    NZIK_M3E_SPECTRUM("✦ N-Zik M3E + Spectrum"),
+    NZIK_HALO_WAVE("◉ N-Zik Wave + Halo"),
+    AURORA_RIBBONS("🌌 Aurora Borealis"),
+    STARRY_METEOR("☄ Meteor & Bintang"),
+    GALACTIC_NEBULA("🪐 Galactic Nebula"),
+    SAKURA_PETALS("🌸 Kelopak Sakura"),
+    RAIN_NEON("🌧 Hujan Neon"),
+    FIREFLIES("✨ Kunang-Kunang"),
+    OCEAN_RIPPLES("🌊 Riak Samudra"),
+    CRYSTAL_SNOW("❄ Salju Kristal"),
+    LIQUID_LAVA("🔥 Liquid Lava"),
+    VELVET_SMOKE("💨 Velvet Smoke"),
+    PRISM_CAUSTICS("💎 Prism Caustics"),
+}
+
+val LyricsBackgroundAnimationKey = stringPreferencesKey("noctyra_lyrics_bg_animation_v1")
+
+/**
+ * BitChord Dynamic Island preferences (ported from BitChord / Bitchord-HyperIsland / Lirika).
+ */
+enum class BitChordDynamicIslandMode(val label: String) {
+    IN_APP("Aktif di Aplikasi"),
+    SYSTEM_WIDE("Selalu Tampil (Luar Aplikasi)"),
+    OFF("Nonaktif"),
+}
+
+enum class BitChordDynamicIslandStyle(val label: String) {
+    LYRICS_AND_WAVE("Lirik + Gelombang"),
+    WAVE_COMPACT("Ringkas Cover + Wave"),
+    WIDE_KARAOKE("Karaoke Lebar"),
+}
+
+val BitChordDynamicIslandModeKey = stringPreferencesKey("bitchord_dynamic_island_mode_v1")
+val BitChordDynamicIslandStyleKey = stringPreferencesKey("bitchord_dynamic_island_style_v1")
+val BitChordDynamicIslandKaraokeKey = booleanPreferencesKey("bitchord_dynamic_island_karaoke_v1")
+val BitChordDynamicIslandVinylSpinKey = booleanPreferencesKey("bitchord_dynamic_island_vinyl_spin_v1")
+

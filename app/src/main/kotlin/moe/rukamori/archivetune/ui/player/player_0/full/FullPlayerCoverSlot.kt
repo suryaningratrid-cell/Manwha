@@ -161,7 +161,7 @@ internal fun FullPlayerCoverSlot(
                 val (auraIntensity) = rememberPreference(AuraCoverIntensityKey, defaultValue = 0.85f)
                 val (visualizerType) = rememberEnumPreference(
                     PlayerVisualizerTypeKey,
-                    defaultValue = NoctyraVisualizerType.DISABLED,
+                    defaultValue = NoctyraVisualizerType.M3E_AND_FANCY,
                 )
                 val isCircularVis =
                     visualizerType == NoctyraVisualizerType.CIRCULAR ||

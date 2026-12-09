@@ -74,6 +74,14 @@ internal fun PlayerOverlayEffects(
         }
     }
 
+    LaunchedEffect(Unit) {
+        moe.rukamori.archivetune.ui.island.BitChordIslandEvents.expandPlayerRequests.collect {
+            if (!sheetState.isExpandedOrExpanding) {
+                sheetState.expandSoft()
+            }
+        }
+    }
+
     LaunchedEffect(aodModeLaunchRequestCount, playerConnection) {
         val launchRequestCount = aodModeLaunchRequestCount
         if (launchRequestCount == 0) return@LaunchedEffect

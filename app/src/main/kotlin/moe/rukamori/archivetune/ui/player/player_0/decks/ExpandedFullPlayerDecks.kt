@@ -22,8 +22,10 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -267,16 +269,124 @@ internal fun DeckQuickUtilityTopBar(
             }
         }
 
-        // Compact utility pill strip: Audio/Video + Layar Penuh + Floating Lyrics + Sambungkan
+        // Compact Horizontally Scrollable Utility Pill Strip: Video + N-Zik Visualizer + Dynamic Island + Float Lirik + Sambungkan
+        val (visType, onVisTypeChange) = moe.rukamori.archivetune.utils.rememberEnumPreference(
+            moe.rukamori.archivetune.constants.PlayerVisualizerTypeKey,
+            defaultValue = moe.rukamori.archivetune.constants.NoctyraVisualizerType.M3E_AND_FANCY,
+        )
+        val (islandMode, onIslandModeChange) = moe.rukamori.archivetune.utils.rememberEnumPreference(
+            moe.rukamori.archivetune.constants.BitChordDynamicIslandModeKey,
+            defaultValue = moe.rukamori.archivetune.constants.BitChordDynamicIslandMode.IN_APP,
+        )
         Row(
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.Center,
-            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .horizontalScroll(rememberScrollState()),
         ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-            ) {
+                // 1-tap N-Zik Visualizer Cycle Pill
+                val visActive = visType != moe.rukamori.archivetune.constants.NoctyraVisualizerType.DISABLED
+                val visShortLabel = when (visType) {
+                    moe.rukamori.archivetune.constants.NoctyraVisualizerType.DISABLED -> "N-Zik OFF"
+                    moe.rukamori.archivetune.constants.NoctyraVisualizerType.M3E_AND_FANCY -> "N-Zik M3E+Spec"
+                    moe.rukamori.archivetune.constants.NoctyraVisualizerType.M3E_GEOMETRY -> "N-Zik M3E"
+                    moe.rukamori.archivetune.constants.NoctyraVisualizerType.FANCY -> "N-Zik Fancy"
+                    moe.rukamori.archivetune.constants.NoctyraVisualizerType.CIRCULAR -> "N-Zik Halo"
+                    moe.rukamori.archivetune.constants.NoctyraVisualizerType.DOUBLESIDE_CIRCULAR -> "N-Zik DualHalo"
+                    moe.rukamori.archivetune.constants.NoctyraVisualizerType.STACKED -> "N-Zik LED"
+                    moe.rukamori.archivetune.constants.NoctyraVisualizerType.FULL -> "N-Zik Full"
+                    moe.rukamori.archivetune.constants.NoctyraVisualizerType.ONESIDE -> "N-Zik Edge"
+                    moe.rukamori.archivetune.constants.NoctyraVisualizerType.DOUBLESIDE -> "N-Zik Mirror"
+                    moe.rukamori.archivetune.constants.NoctyraVisualizerType.ANALOG_WAVE -> "N-Zik Wave"
+                }
+                Box(
+                    modifier = Modifier
+                        .clip(CircleShape)
+                        .background(
+                            if (visActive) accentColor.copy(alpha = 0.22f)
+                            else contentColor.copy(alpha = 0.08f)
+                        )
+                        .border(
+                            0.75.dp,
+                            if (visActive) accentColor.copy(alpha = 0.48f)
+                            else contentColor.copy(alpha = 0.14f),
+                            CircleShape,
+                        )
+                        .clickable {
+                            haptics.click()
+                            val entries = moe.rukamori.archivetune.constants.NoctyraVisualizerType.entries
+                            val nextIdx = (entries.indexOf(visType) + 1) % entries.size
+                            onVisTypeChange(entries[nextIdx])
+                        }
+                        .padding(horizontal = 10.dp, vertical = 5.dp),
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(5.dp),
+                    ) {
+                        Icon(
+                            painter = painterResource(R.drawable.graphic_eq),
+                            contentDescription = "N-Zik Visualizer",
+                            tint = if (visActive) accentColor else contentColor.copy(alpha = 0.85f),
+                            modifier = Modifier.size(13.dp),
+                        )
+                        Text(
+                            text = visShortLabel,
+                            style = TextStyle(
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = if (visActive) accentColor else contentColor.copy(alpha = 0.85f),
+                                fontFamily = fontFamily,
+                            ),
+                        )
+                    }
+                }
+
+                // 1-tap BitChord Dynamic Island toggle pill
+                val islandActive = islandMode != moe.rukamori.archivetune.constants.BitChordDynamicIslandMode.OFF
+                Box(
+                    modifier = Modifier
+                        .clip(CircleShape)
+                        .background(
+                            if (islandActive) accentColor.copy(alpha = 0.22f)
+                            else contentColor.copy(alpha = 0.08f)
+                        )
+                        .border(
+                            0.75.dp,
+                            if (islandActive) accentColor.copy(alpha = 0.45f)
+                            else contentColor.copy(alpha = 0.14f),
+                            CircleShape,
+                        )
+                        .clickable {
+                            haptics.click()
+                            val next = when (islandMode) {
+                                moe.rukamori.archivetune.constants.BitChordDynamicIslandMode.OFF ->
+                                    moe.rukamori.archivetune.constants.BitChordDynamicIslandMode.IN_APP
+                                moe.rukamori.archivetune.constants.BitChordDynamicIslandMode.IN_APP ->
+                                    moe.rukamori.archivetune.constants.BitChordDynamicIslandMode.SYSTEM_WIDE
+                                moe.rukamori.archivetune.constants.BitChordDynamicIslandMode.SYSTEM_WIDE ->
+                                    moe.rukamori.archivetune.constants.BitChordDynamicIslandMode.OFF
+                            }
+                            onIslandModeChange(next)
+                        }
+                        .padding(horizontal = 9.dp, vertical = 5.dp),
+                ) {
+                    Text(
+                        text = when (islandMode) {
+                            moe.rukamori.archivetune.constants.BitChordDynamicIslandMode.IN_APP -> "🏝 Island ON"
+                            moe.rukamori.archivetune.constants.BitChordDynamicIslandMode.SYSTEM_WIDE -> "🏝 Island Global"
+                            moe.rukamori.archivetune.constants.BitChordDynamicIslandMode.OFF -> "🏝 Island OFF"
+                        },
+                        style = TextStyle(
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = if (islandActive) accentColor else contentColor.copy(alpha = 0.82f),
+                            fontFamily = fontFamily,
+                        ),
+                    )
+                }
+
                 // Song | Video toggle
                 Box(
                     modifier = Modifier
@@ -432,7 +542,6 @@ internal fun DeckQuickUtilityTopBar(
                         )
                     }
                 }
-            }
         }
     }
 }
@@ -454,6 +563,15 @@ internal fun DeckArtworkOrVideoStage(
 ) {
     val playerConnection = LocalPlayerConnection.current
     val (musicVideoMaxHeight) = rememberPreference(MusicVideoMaxHeightKey, defaultValue = 720)
+    val (visType) = moe.rukamori.archivetune.utils.rememberEnumPreference(
+        moe.rukamori.archivetune.constants.PlayerVisualizerTypeKey,
+        defaultValue = moe.rukamori.archivetune.constants.NoctyraVisualizerType.M3E_AND_FANCY,
+    )
+    val isCircularHalo = visType == moe.rukamori.archivetune.constants.NoctyraVisualizerType.CIRCULAR ||
+        visType == moe.rukamori.archivetune.constants.NoctyraVisualizerType.DOUBLESIDE_CIRCULAR
+    val haloVisState = moe.rukamori.archivetune.ui.player.visualizer.rememberAudioVisualizerState(
+        active = isCircularHalo && !videoModeEnabled,
+    )
     Box(
         contentAlignment = Alignment.Center,
         modifier = modifier,
@@ -478,6 +596,18 @@ internal fun DeckArtworkOrVideoStage(
                 )
             }
         } else {
+            if (isCircularHalo) {
+                moe.rukamori.archivetune.ui.player.visualizer.NoctyraVisualizerOverlay(
+                    type = visType,
+                    visualizerState = haloVisState,
+                    accentColor = Color(0xFF7CE8FF),
+                    secondaryColor = Color.White,
+                    alphaMultiplier = 0.85f,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .aspectRatio(1f),
+                )
+            }
             artworkContent()
         }
     }

@@ -87,7 +87,7 @@ fun PlayerToolbar(
     val activeVideoRes by MusicVideoEngine.activeResolution.collectAsState()
     val (visualizerType, onVisualizerTypeChange) = rememberEnumPreference(
         PlayerVisualizerTypeKey,
-        defaultValue = NoctyraVisualizerType.DISABLED,
+        defaultValue = NoctyraVisualizerType.M3E_AND_FANCY,
     )
     var showDeckPicker by remember { mutableStateOf(false) }
     val toolbarContext = androidx.compose.ui.platform.LocalContext.current

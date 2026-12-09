@@ -241,10 +241,20 @@ internal fun NetherFlowLyricsView(
     }
 
     // 100% Edge-to-Edge Full-Viewport Stage (`100vw × 100vh`, zero outer inset or box clip!)
+    val (customNetherBg) = rememberEnumPreference(
+        moe.rukamori.archivetune.constants.LyricsBackgroundAnimationKey,
+        defaultValue = moe.rukamori.archivetune.constants.LyricsBackgroundAnimation.NZIK_M3E_SPECTRUM,
+    )
     Box(
         modifier = modifier
             .fillMaxSize()
-            .background(Color(0xFF050507)),
+            .background(
+                if (customNetherBg != moe.rukamori.archivetune.constants.LyricsBackgroundAnimation.AUTO_ENGINE) {
+                    Color.Transparent
+                } else {
+                    Color(0xFF050507)
+                }
+            ),
     ) {
         // 1. Live NetherFlow Shader Backdrop (`Aurora`, `Lava`, `Plasma`, `Starfield`, `Tunnel`)
         NetherFlowBackdropCanvas(

@@ -97,7 +97,7 @@ private fun NoctyraVisualsSection() {
         item {
             val (visType, onVisTypeChange) = rememberEnumPreference(
                 PlayerVisualizerTypeKey,
-                defaultValue = NoctyraVisualizerType.DISABLED,
+                defaultValue = NoctyraVisualizerType.M3E_AND_FANCY,
             )
             EnumListPreference(
                 title = { Text(stringResource(R.string.noctyra_visualizer_title)) },
@@ -379,6 +379,51 @@ private fun NoctyraVisualsSection() {
                 values = listOf(480, 720, 1080),
                 valueText = { "${it}p" },
                 onValueSelected = onVideoMaxHChange,
+            )
+        }
+
+        item {
+            val (islandMode, onIslandModeChange) = rememberEnumPreference(
+                moe.rukamori.archivetune.constants.BitChordDynamicIslandModeKey,
+                defaultValue = moe.rukamori.archivetune.constants.BitChordDynamicIslandMode.IN_APP,
+            )
+            ListPreference(
+                title = { Text("🏝 BitChord Dynamic Island") },
+                icon = { Icon(painterResource(R.drawable.graphic_eq), null, modifier = Modifier.size(24.dp)) },
+                selectedValue = islandMode,
+                values = moe.rukamori.archivetune.constants.BitChordDynamicIslandMode.entries,
+                valueText = { it.label },
+                onValueSelected = onIslandModeChange,
+            )
+        }
+
+        item {
+            val (islandStyle, onIslandStyleChange) = rememberEnumPreference(
+                moe.rukamori.archivetune.constants.BitChordDynamicIslandStyleKey,
+                defaultValue = moe.rukamori.archivetune.constants.BitChordDynamicIslandStyle.LYRICS_AND_WAVE,
+            )
+            ListPreference(
+                title = { Text("Gaya Kapsul Dynamic Island") },
+                icon = { Icon(painterResource(R.drawable.lyrics), null, modifier = Modifier.size(24.dp)) },
+                selectedValue = islandStyle,
+                values = moe.rukamori.archivetune.constants.BitChordDynamicIslandStyle.entries,
+                valueText = { it.label },
+                onValueSelected = onIslandStyleChange,
+            )
+        }
+
+        item {
+            val (lyricsAnim, onLyricsAnimChange) = rememberEnumPreference(
+                moe.rukamori.archivetune.constants.LyricsBackgroundAnimationKey,
+                defaultValue = moe.rukamori.archivetune.constants.LyricsBackgroundAnimation.NZIK_M3E_SPECTRUM,
+            )
+            ListPreference(
+                title = { Text("✨ Animasi Latar Lirik Live") },
+                icon = { Icon(painterResource(R.drawable.ic_palette), null, modifier = Modifier.size(24.dp)) },
+                selectedValue = lyricsAnim,
+                values = moe.rukamori.archivetune.constants.LyricsBackgroundAnimation.entries,
+                valueText = { it.label },
+                onValueSelected = onLyricsAnimChange,
             )
         }
     }

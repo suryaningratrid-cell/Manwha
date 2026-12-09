@@ -74,6 +74,42 @@ internal fun LyricsShareChoiceDialog(
                             Modifier
                                 .fillMaxWidth()
                                 .clickable {
+                                    onDismissShareDialog()
+                                    PrismShareStudioController.openFromRawText(
+                                        songId = mediaMetadata?.id,
+                                        songTitle = songTitle,
+                                        artists = artists,
+                                        coverUrl = mediaMetadata?.thumbnailUrl,
+                                        rawLyricsText = lyricsText,
+                                    )
+                                }.padding(vertical = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Icon(
+                            painter = painterResource(id = R.drawable.ic_share),
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
+                        )
+                        Spacer(modifier = Modifier.width(12.dp))
+                        Column {
+                            Text(
+                                text = "🎬 Video Lirik MP4 / Kartu Prism",
+                                fontWeight = FontWeight.SemiBold,
+                                fontSize = 16.sp,
+                                color = MaterialTheme.colorScheme.onSurface,
+                            )
+                            Text(
+                                text = "Buat video lirik animasi (9:16 / 1:1) atau gambar HD",
+                                fontSize = 12.sp,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
+                    Row(
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .clickable {
                                     onShareText(LyricsSharePayload(lyricsText, songTitle, artists))
                                     onDismissShareDialog()
                                 }.padding(vertical = 12.dp),

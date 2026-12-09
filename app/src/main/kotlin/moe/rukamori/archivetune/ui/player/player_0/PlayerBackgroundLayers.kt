@@ -257,7 +257,7 @@ fun PlayerBackgroundLayers(
 
         val (visualizerType) = rememberEnumPreference(
             PlayerVisualizerTypeKey,
-            defaultValue = NoctyraVisualizerType.DISABLED,
+            defaultValue = NoctyraVisualizerType.M3E_AND_FANCY,
         )
         val hasM3eGeometry = visualizerType == NoctyraVisualizerType.M3E_GEOMETRY ||
             visualizerType == NoctyraVisualizerType.M3E_AND_FANCY

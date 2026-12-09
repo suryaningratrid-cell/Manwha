@@ -342,10 +342,20 @@ internal fun ValenLyricsView(
     // Pre-vocal 4.5s breath gap check (`BreathGapMs = 4500L` in Valen `Stage.kt`)
     val showIntroBreath = lines.isNotEmpty() && posMs < lines.first().timeMs && (lines.first().timeMs - posMs) <= 6_000L
 
+    val (customValenBg) = rememberEnumPreference(
+        moe.rukamori.archivetune.constants.LyricsBackgroundAnimationKey,
+        defaultValue = moe.rukamori.archivetune.constants.LyricsBackgroundAnimation.NZIK_M3E_SPECTRUM,
+    )
     Box(
         modifier = modifier
             .fillMaxSize()
-            .background(Color(0xFF090A0E))
+            .background(
+                if (customValenBg != moe.rukamori.archivetune.constants.LyricsBackgroundAnimation.AUTO_ENGINE) {
+                    Color.Transparent
+                } else {
+                    Color(0xFF090A0E)
+                }
+            )
             .pointerInput(Unit) {
                 detectTapGestures(
                     onTap = { hudController?.toggleHud() },

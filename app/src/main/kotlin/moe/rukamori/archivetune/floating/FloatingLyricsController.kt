@@ -573,7 +573,7 @@ object FloatingLyricsController {
 
                         var rawLyrics = lyricsEntity?.lyrics?.takeUnless { it == LyricsEntity.LYRICS_NOT_FOUND }
 
-                        if (rawLyrics.isNullOrBlank() && (userEnabled || _snapshot.value.userEnabled || _snapshot.value.enabled)) {
+                        if (rawLyrics.isNullOrBlank()) {
                             rawLyrics = withContext(Dispatchers.IO) {
                                 withTimeoutOrNull(18_000L) {
                                     runCatching { lyricsHelper.getLyrics(meta) }.getOrNull()

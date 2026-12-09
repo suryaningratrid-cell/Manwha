@@ -95,23 +95,23 @@ jobs:
             find app/build/outputs -maxdepth 5 | tee -a build.log
             exit 1
           fi
-          cp "$APK_PATH" Noctyra-Music-v1.12.0-arm64-release.apk
-          ls -lh Noctyra-Music-v1.12.0-arm64-release.apk | tee -a build.log
+          cp "$APK_PATH" Noctyra-Music-v1.13.0-arm64-release.apk
+          ls -lh Noctyra-Music-v1.13.0-arm64-release.apk | tee -a build.log
 
           APKSIGNER=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -n 1)
           if [ -n "$APKSIGNER" ]; then
-            "$APKSIGNER" verify --verbose --print-certs Noctyra-Music-v1.12.0-arm64-release.apk | tee -a build.log
+            "$APKSIGNER" verify --verbose --print-certs Noctyra-Music-v1.13.0-arm64-release.apk | tee -a build.log
           fi
 
       - name: Upload GitHub Actions Artifact
         if: success()
         uses: actions/upload-artifact@v4
         with:
-          name: Noctyra-Music-v1.12.0-arm64-release
-          path: Noctyra-Music-v1.12.0-arm64-release.apk
+          name: Noctyra-Music-v1.13.0-arm64-release
+          path: Noctyra-Music-v1.13.0-arm64-release.apk
           if-no-files-found: error
 
-      - name: Publish Private Draft GitHub Release v1.12.0
+      - name: Publish Private Draft GitHub Release v1.13.0
         if: success()
         shell: bash
         env:
@@ -120,34 +120,35 @@ jobs:
           SHA: ${{ github.sha }}
         run: |
           set -euo pipefail
-          APK_SHA=$(sha256sum Noctyra-Music-v1.12.0-arm64-release.apk | awk '{print $1}')
-          APK_BYTES=$(stat -c%s Noctyra-Music-v1.12.0-arm64-release.apk)
+          APK_SHA=$(sha256sum Noctyra-Music-v1.13.0-arm64-release.apk | awk '{print $1}')
+          APK_BYTES=$(stat -c%s Noctyra-Music-v1.13.0-arm64-release.apk)
           APK_MIB=$(python3 -c "print(f'{${APK_BYTES}/(1024*1024):.2f}')")
           cat <<EOF > release_notes.md
-          ### Noctyra Music v1.12.0 — 6 Lyrics Engines Overhaul (Zero-Overlap Scrollable HUD + Liquid Glass + Melo + NetherFlow Flow), Full-App Tema Melo & Liquid Glass Music (Signed arm64-v8a APK)
+          ### Noctyra Music v1.13.0 — Prism Lyrics Video (MP4) & Card (PNG) Studio, Restored N-Zik Visualizer Across All 23 Decks, 14 Live Lyrics Animations & BitChord Dynamic Island (Signed arm64-v8a APK)
           - **App Name**: **Noctyra Music**
-          - **Package ID**: \`app.noctyra.music\` (\`versionCode = 22\`, \`versionName = 1.12.0-Noctyra\`)
+          - **Package ID**: \`app.noctyra.music\` (\`versionCode = 23\`, \`versionName = 1.13.0-Noctyra\`)
           - **File Size**: ${APK_MIB} MiB (${APK_BYTES} bytes)
           - **SHA-256**: \`${APK_SHA}\`
           - **Visibility**: Private Draft Release (\`draft: true\`)
           - **Signing**: APK Signature Scheme v2/v3
 
-          #### What's New in Noctyra Music v1.12.0
-          1. **Zero-Overlap Horizontally Scrollable Lyrics Control Strip & All 6 Lyrics Engines Overhaul**:
-             - Replaced colliding multi-row chips and floating drawers with a single horizontally scrollable \`LyricsUnifiedControlStrip\` (\`LazyRow\`) + live \`onSizeChanged\` top/bottom safe-inset measurement so lyrics and controls NEVER overlap.
-             - Added **Liquid Glass Lyrics** (\`Crystal\` / \`Prism\` / \`Dew\`) & **Melo Apple-Lyrics** (\`Focus\` / \`Cinema\` / \`Minimal\`), overhauled **NetherFlow** with new default **Flow** musical stage + clean mixed-case Jakarta typography, wired **Aether Vinyl** turntable stage, and decluttered **Valen** & **Classic Karaoke**.
-          2. **Full-App Tema Melo (\`aarush-io/melo\`) — Whole App, Not Just Mini-Player**:
-             - 1-tap Full-App Melo activation in Appearance & Melo Studio syncing Home, Search, Library, Monochrome Settings, \`MELO_STUDIO\` Full Player, \`MELO_BAR\` Mini-Player, and \`MELO\` Synced Lyrics.
-          3. **Full-App "Liquid Glass Music" Theme & Full Player Deck**:
-             - Added \`LIQUID_GLASS\` (Crystal Dark) & \`LIQUID_GLASS_PEARL\` (Daylight Pearl) app-wide presets, \`LiquidGlassMusicFullDeck\` (\`LIQUID_GLASS_MUSIC\`), refractive \`yumaGlassCard\` prism borders, floating glass navigation pill, AGSL \`LIQUID_GLASS\` mini-player, and living Aurora refraction backdrop.
+          #### What's New in Noctyra Music v1.13.0
+          1. **Prism × BitChord Lyrics Video (MP4) & HD Card (PNG) Studio**:
+             - Create & share/save **both Synced Lyrics Video (H.264 MP4)** and **HD Lyrics Card (1080p PNG)** in **9:16 Story** or **1:1 Square** across 6 templates (\`Prism Glass\`, \`Story Gradient\`, \`Aurora Motion\`, \`Melo OLED\`, \`Sakura Glow\`, \`Vinyl Spin\`) directly from the 1-tap \`🎬 Video / Gambar\` button in Lyrics, long-press Share, or Expanded Dynamic Island.
+          2. **Restored Live N-Zik Visualizer Across All 23 Now Playing Decks**:
+             - Enabled \`M3E_AND_FANCY\` out of the box (\`_v3\`), rendered live N-Zik M3E morphing geometry, spectrum bars, oscilloscope & cover halos across **all 23 Full Player Decks**, added a 1-tap \`✦ N-Zik\` cycle pill in every deck's scrollable top bar, and exposed all 11 visualizer modes in Customizer.
+          3. **14 Selectable Live Ambient Animations Behind All 6 Lyrics Engines**:
+             - Choose between \`N-Zik M3E + Spectrum\`, \`N-Zik Wave + Halo\`, \`Aurora Borealis\`, \`Meteor & Bintang\`, \`Galactic Nebula\`, \`Kelopak Sakura\`, \`Hujan Neon\`, \`Kunang-Kunang\`, \`Riak Samudra\`, \`Salju Kristal\`, \`Liquid Lava\`, \`Velvet Smoke\`, \`Prism Caustics\`, or \`Default Engine\` right from the scrollable Lyrics bar.
+          4. **BitChord Dynamic Island (In-App & System-Wide Overlay)**:
+             - Ported from BitChord / Bitchord-HyperIsland / Lirika: top cutout Dual-Wing capsule with spinning vinyl cover, word/line karaoke sweep, 4-bar live audio equalizer & progress hairline that morphs on tap into an Expanded Island with 3-line rolling lyrics, scrubber, transport controls, and optional global overlay outside the app.
           EOF
 
-          gh release delete v1.12.0-noctyra --repo "$REPO" --yes --cleanup-tag || true
-          gh release create v1.12.0-noctyra Noctyra-Music-v1.12.0-arm64-release.apk \
+          gh release delete v1.13.0-noctyra --repo "$REPO" --yes --cleanup-tag || true
+          gh release create v1.13.0-noctyra Noctyra-Music-v1.13.0-arm64-release.apk \
             --repo "$REPO" \
             --target "$SHA" \
             --draft \
-            --title "Noctyra Music v1.12.0 — 6 Lyrics Engines Overhaul, Zero-Overlap Scrollable HUD, Full Tema Melo & Liquid Glass Music" \
+            --title "Noctyra Music v1.13.0 — Prism Lyrics Video (MP4) & Card Studio, N-Zik Visualizer Restored, 14 Live Lyrics Animations & BitChord Dynamic Island" \
             --notes-file release_notes.md
 
       - name: Publish Build Log & APK Manifest via GitHub API
@@ -191,7 +192,7 @@ jobs:
                   log_bytes = log_bytes[-4 * 1024 * 1024:]
               manifest["log_blob_sha"] = create_blob(log_bytes)
 
-          apk_file = "Noctyra-Music-v1.12.0-arm64-release.apk"
+          apk_file = "Noctyra-Music-v1.13.0-arm64-release.apk"
           if os.path.exists(apk_file):
               data = open(apk_file, "rb").read()
               manifest["apk_size"] = len(data)

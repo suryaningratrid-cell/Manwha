@@ -162,9 +162,15 @@ fun LyricsUnifiedControlStrip(
     accentColor: Color,
     modifier: Modifier = Modifier,
     showSubControls: Boolean = true,
+    onOpenPrismStudio: (() -> Unit)? = null,
 ) {
     val hudController = LocalLyricsHudController.current
     val engineRowState = rememberLazyListState()
+    val (bgAnim, onBgAnimChange) = rememberEnumPreference(
+        moe.rukamori.archivetune.constants.LyricsBackgroundAnimationKey,
+        defaultValue = moe.rukamori.archivetune.constants.LyricsBackgroundAnimation.NZIK_M3E_SPECTRUM,
+    )
+    var showBgAnimStrip by remember { mutableStateOf(false) }
 
     val engines = remember {
         listOf(
@@ -258,7 +264,7 @@ fun LyricsUnifiedControlStrip(
             }
         }
 
-        // Row 2: Active Engine Sub-Style / Settings Strip (Horizontally Swipeable, Zero Overlap)
+        // Row 2: Active Engine Sub-Style + 1-Tap Prism Video/Image Studio + Live Animation Picker
         if (showSubControls) {
             LazyRow(
                 contentPadding = PaddingValues(horizontal = 16.dp),
@@ -266,6 +272,35 @@ fun LyricsUnifiedControlStrip(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier.fillMaxWidth(),
             ) {
+                if (onOpenPrismStudio != null) {
+                    item(key = "prism_studio_btn") {
+                        ScrollableGlassChip(
+                            text = "🎬 Video / Gambar",
+                            selected = true,
+                            accentColor = Color(0xFF7CE8FF),
+                            onClick = {
+                                hudController?.showHudAndBump()
+                                onOpenPrismStudio()
+                            },
+                        )
+                    }
+                }
+                item(key = "bg_anim_toggle") {
+                    ScrollableGlassChip(
+                        text = if (bgAnim == moe.rukamori.archivetune.constants.LyricsBackgroundAnimation.AUTO_ENGINE) {
+                            "✨ Animasi Latar"
+                        } else {
+                            "✨ ${bgAnim.label}"
+                        },
+                        selected = showBgAnimStrip || bgAnim != moe.rukamori.archivetune.constants.LyricsBackgroundAnimation.AUTO_ENGINE,
+                        accentColor = accentColor,
+                        onClick = {
+                            hudController?.showHudAndBump()
+                            showBgAnimStrip = !showBgAnimStrip
+                        },
+                    )
+                }
+
                 when (lyricsMode) {
                     LyricsAnimationMode.LIQUID_GLASS -> {
                         itemsIndexed(
@@ -437,6 +472,31 @@ fun LyricsUnifiedControlStrip(
                     }
                 }
             }
+
+            // Expandable Row 3: 14 Selectable Live Ambient Animations behind Lyrics!
+            if (showBgAnimStrip) {
+                LazyRow(
+                    contentPadding = PaddingValues(horizontal = 16.dp),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    itemsIndexed(
+                        moe.rukamori.archivetune.constants.LyricsBackgroundAnimation.entries,
+                        key = { _, anim -> "lbg_${anim.name}" },
+                    ) { _, anim ->
+                        ScrollableGlassChip(
+                            text = anim.label,
+                            selected = anim == bgAnim,
+                            accentColor = Color(0xFF7CE8FF),
+                            onClick = {
+                                hudController?.showHudAndBump()
+                                onBgAnimChange(anim)
+                            },
+                        )
+                    }
+                }
+            }
         }
     }
 }
@@ -586,10 +646,20 @@ fun LiquidGlassLyricsView(
         LiquidGlassLyricsStyle.MINIMAL_GLOW -> accentColor
     }
 
+    val (customLyricsBg) = rememberEnumPreference(
+        moe.rukamori.archivetune.constants.LyricsBackgroundAnimationKey,
+        defaultValue = moe.rukamori.archivetune.constants.LyricsBackgroundAnimation.NZIK_M3E_SPECTRUM,
+    )
     Box(
         modifier = modifier
             .fillMaxSize()
-            .background(Color(0xFF060A14))
+            .background(
+                if (customLyricsBg != moe.rukamori.archivetune.constants.LyricsBackgroundAnimation.AUTO_ENGINE) {
+                    Color.Transparent
+                } else {
+                    Color(0xFF060A14)
+                }
+            )
             .pointerInput(Unit) {
                 detectTapGestures(onTap = { hudController?.toggleHud() })
             },
@@ -920,10 +990,20 @@ fun MeloLyricsView(
         label = "MeloMeshPhase",
     )
 
+    val (customMeloBg) = rememberEnumPreference(
+        moe.rukamori.archivetune.constants.LyricsBackgroundAnimationKey,
+        defaultValue = moe.rukamori.archivetune.constants.LyricsBackgroundAnimation.NZIK_M3E_SPECTRUM,
+    )
     Box(
         modifier = modifier
             .fillMaxSize()
-            .background(Color.Black)
+            .background(
+                if (customMeloBg != moe.rukamori.archivetune.constants.LyricsBackgroundAnimation.AUTO_ENGINE) {
+                    Color.Transparent
+                } else {
+                    Color.Black
+                }
+            )
             .pointerInput(Unit) {
                 detectTapGestures(onTap = { hudController?.toggleHud() })
             },

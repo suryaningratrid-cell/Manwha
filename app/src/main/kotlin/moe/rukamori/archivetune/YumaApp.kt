@@ -392,6 +392,17 @@ fun YumaApp(
 
             moe.rukamori.archivetune.floating.InAppMochyFloatingLyricsHost()
 
+            // BitChord Dynamic Island (Top Cutout Capsule + Synced Karaoke + Live Equalizer)
+            moe.rukamori.archivetune.ui.island.BitChordDynamicIslandHost(
+                isFullPlayerExpanded = playerExpansionFractionProvider() > 0.65f,
+                onExpandFullPlayer = {
+                    moe.rukamori.archivetune.ui.island.BitChordIslandEvents.requestExpandFullPlayer()
+                },
+            )
+
+            // Prism × BitChord Lyrics Video (MP4) & Card (PNG) Export Studio
+            moe.rukamori.archivetune.ui.component.lyrics.PrismLyricsMediaStudioHost()
+
             // Top-level unclipped Edge-to-Edge Fullscreen Music Video Cinema + Quality Sheet
             val rootPlayerState by playerViewModel.uiState.collectAsState()
             moe.rukamori.archivetune.ui.player.video.FullscreenMusicVideoOverlay(

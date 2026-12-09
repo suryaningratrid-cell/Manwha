@@ -71,7 +71,7 @@ fun CustomizationMenuContent(
     val (seekBarVis, onSeekBarVisChange) = rememberPreference(SeekBarVisualizerEnabledKey, defaultValue = false)
     val (visualizerType, onVisualizerTypeChange) = rememberEnumPreference(
         PlayerVisualizerTypeKey,
-        defaultValue = NoctyraVisualizerType.DISABLED,
+        defaultValue = NoctyraVisualizerType.M3E_AND_FANCY,
     )
     val (deckStyle, onDeckStyleChange) = rememberEnumPreference(
         moe.rukamori.archivetune.constants.FullPlayerDeckStyleKey,
@@ -230,20 +230,69 @@ fun CustomizationMenuContent(
 
         Spacer(modifier = Modifier.height(12.dp))
 
-        // 1. N-Zik Geometry & Visualizer Quick Picker
+        // 1. N-Zik Geometry & Visualizer Quick Picker (All 11 Modes)
         NoctyraQuickChipGroup(
-            title = "N-Zik Geometry & Visualizer",
+            title = "N-Zik Geometry & Visualizer (11 Modes · Geser ke samping)",
             accent = vibrant,
             items = listOf(
-                NoctyraVisualizerType.M3E_AND_FANCY to "M3E + Spectrum",
-                NoctyraVisualizerType.M3E_GEOMETRY to "M3E Geometry",
+                NoctyraVisualizerType.M3E_AND_FANCY to "✦ M3E + Spectrum",
+                NoctyraVisualizerType.M3E_GEOMETRY to "✦ M3E Geometry",
                 NoctyraVisualizerType.FANCY to "Fancy Bars",
                 NoctyraVisualizerType.CIRCULAR to "Cover Halo",
+                NoctyraVisualizerType.DOUBLESIDE_CIRCULAR to "Dual Cover Halo",
+                NoctyraVisualizerType.STACKED to "Stacked LED",
+                NoctyraVisualizerType.FULL to "Full Horizon",
+                NoctyraVisualizerType.ONESIDE to "Edge Bars",
+                NoctyraVisualizerType.DOUBLESIDE to "Mirror Edge",
                 NoctyraVisualizerType.ANALOG_WAVE to "Oscilloscope",
                 NoctyraVisualizerType.DISABLED to "Off",
             ),
             selected = visualizerType,
             onSelect = onVisualizerTypeChange,
+        )
+
+        Spacer(modifier = Modifier.height(12.dp))
+
+        // 1b. BitChord Dynamic Island Quick Picker
+        val (islandMode, onIslandModeChange) = rememberEnumPreference(
+            moe.rukamori.archivetune.constants.BitChordDynamicIslandModeKey,
+            defaultValue = moe.rukamori.archivetune.constants.BitChordDynamicIslandMode.IN_APP,
+        )
+        val (islandStyle, onIslandStyleChange) = rememberEnumPreference(
+            moe.rukamori.archivetune.constants.BitChordDynamicIslandStyleKey,
+            defaultValue = moe.rukamori.archivetune.constants.BitChordDynamicIslandStyle.LYRICS_AND_WAVE,
+        )
+        NoctyraQuickChipGroup(
+            title = "🏝 BitChord Dynamic Island (Kapsul Lirik & Equalizer)",
+            accent = vibrant,
+            items = moe.rukamori.archivetune.constants.BitChordDynamicIslandMode.entries.map { it to it.label },
+            selected = islandMode,
+            onSelect = onIslandModeChange,
+        )
+        if (islandMode != moe.rukamori.archivetune.constants.BitChordDynamicIslandMode.OFF) {
+            Spacer(modifier = Modifier.height(8.dp))
+            NoctyraQuickChipGroup(
+                title = "Gaya Kapsul Dynamic Island",
+                accent = vibrant,
+                items = moe.rukamori.archivetune.constants.BitChordDynamicIslandStyle.entries.map { it to it.label },
+                selected = islandStyle,
+                onSelect = onIslandStyleChange,
+            )
+        }
+
+        Spacer(modifier = Modifier.height(12.dp))
+
+        // 1c. Lyrics Live Ambient Animations (14 Modes)
+        val (lyricsBgAnim, onLyricsBgAnimChange) = rememberEnumPreference(
+            moe.rukamori.archivetune.constants.LyricsBackgroundAnimationKey,
+            defaultValue = moe.rukamori.archivetune.constants.LyricsBackgroundAnimation.NZIK_M3E_SPECTRUM,
+        )
+        NoctyraQuickChipGroup(
+            title = "✨ Animasi Latar Lirik Live (14 Efek · Geser ke samping)",
+            accent = vibrant,
+            items = moe.rukamori.archivetune.constants.LyricsBackgroundAnimation.entries.map { it to it.label },
+            selected = lyricsBgAnim,
+            onSelect = onLyricsBgAnimChange,
         )
 
         Spacer(modifier = Modifier.height(12.dp))

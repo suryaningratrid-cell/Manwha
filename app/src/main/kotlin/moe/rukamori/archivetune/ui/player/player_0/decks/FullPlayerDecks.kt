@@ -750,6 +750,47 @@ internal fun UpstreamFullPlayerDeckHost(
             }
         }
     }
+
+    // Live N-Zik Geometry & Audio Spectrum Visualizer across ALL 23 Now Playing Decks!
+    val (visualizerType) = rememberEnumPreference(
+        moe.rukamori.archivetune.constants.PlayerVisualizerTypeKey,
+        defaultValue = moe.rukamori.archivetune.constants.NoctyraVisualizerType.M3E_AND_FANCY,
+    )
+    val hasM3eGeometry = visualizerType == moe.rukamori.archivetune.constants.NoctyraVisualizerType.M3E_GEOMETRY ||
+        visualizerType == moe.rukamori.archivetune.constants.NoctyraVisualizerType.M3E_AND_FANCY
+    val isStageVis = visualizerType != moe.rukamori.archivetune.constants.NoctyraVisualizerType.DISABLED &&
+        visualizerType != moe.rukamori.archivetune.constants.NoctyraVisualizerType.CIRCULAR &&
+        visualizerType != moe.rukamori.archivetune.constants.NoctyraVisualizerType.DOUBLESIDE_CIRCULAR
+    val deckVisState = moe.rukamori.archivetune.ui.player.visualizer.rememberAudioVisualizerState(
+        active = (hasM3eGeometry || isStageVis) && state.isPlaying,
+    )
+    val visVibrant = remember(state.vibrantColor) {
+        val c = Color(state.vibrantColor)
+        if (c.red + c.green + c.blue < 0.2f) Color(0xFF7CE8FF) else c
+    }
+    if (hasM3eGeometry) {
+        moe.rukamori.archivetune.ui.player.visualizer.NzikAnimatedM3EBackground(
+            vibrantColor = visVibrant,
+            darkMutedColor = Color(state.darkMutedColor),
+            gradientColor = Color(state.gradientColor),
+            trackKey = state.trackUrl.ifEmpty { state.title },
+            isPlaying = state.isPlaying,
+            isVisible = true,
+            visualizerState = deckVisState,
+            alphaMultiplier = 0.34f,
+            modifier = Modifier.fillMaxSize(),
+        )
+    }
+    if (isStageVis && visualizerType != moe.rukamori.archivetune.constants.NoctyraVisualizerType.M3E_GEOMETRY) {
+        moe.rukamori.archivetune.ui.player.visualizer.NoctyraVisualizerOverlay(
+            type = visualizerType,
+            visualizerState = deckVisState,
+            accentColor = visVibrant,
+            secondaryColor = Color(state.darkMutedColor),
+            alphaMultiplier = 0.56f,
+            modifier = Modifier.fillMaxSize(),
+        )
+    }
 }
 
 /* ============================================================================
