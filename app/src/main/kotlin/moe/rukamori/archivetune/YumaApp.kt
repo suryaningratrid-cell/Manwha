@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -349,6 +350,13 @@ fun YumaApp(
             return@ArchiveTuneTheme
         }
 
+        val isFullPlayerExpanded by remember {
+            derivedStateOf { playerExpansionFractionProvider() > 0.65f }
+        }
+
+        CompositionLocalProvider(
+            moe.rukamori.archivetune.ui.main.LocalPlayerConnection provides playerConnection,
+        ) {
         Box(modifier = Modifier.fillMaxSize()) {
             ScaffoldShell(
                 activity = activity,
@@ -394,7 +402,7 @@ fun YumaApp(
 
             // BitChord Dynamic Island (Top Cutout Capsule + Synced Karaoke + Live Equalizer)
             moe.rukamori.archivetune.ui.island.BitChordDynamicIslandHost(
-                isFullPlayerExpanded = playerExpansionFractionProvider() > 0.65f,
+                isFullPlayerExpanded = isFullPlayerExpanded,
                 onExpandFullPlayer = {
                     moe.rukamori.archivetune.ui.island.BitChordIslandEvents.requestExpandFullPlayer()
                 },
@@ -418,6 +426,7 @@ fun YumaApp(
                 navController = navController,
             )
             moe.rukamori.archivetune.ui.screens.home.MeloThemeStudioBottomSheet()
+        }
         }
     }
 }

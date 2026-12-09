@@ -457,7 +457,7 @@ internal fun BitChordDynamicIslandCapsule(
             }
             .animateContentSize(
                 animationSpec = spring(
-                    dampingRatio = Spring.DampingRatioLowBouncy,
+                    dampingRatio = Spring.DampingRatioNoBouncy,
                     stiffness = Spring.StiffnessMediumLow,
                 ),
             ),
@@ -538,14 +538,16 @@ internal fun BitChordDynamicIslandCapsule(
                                 transitionSpec = { fadeIn(tween(160)) togetherWith fadeOut(tween(120)) },
                                 label = "IslandLyricLine",
                             ) { text ->
+                                val s1 = (sweepP - 0.04f).coerceIn(0.02f, 0.92f)
+                                val s2 = (sweepP + 0.05f).coerceIn(s1 + 0.02f, 0.98f)
                                 val brush = Brush.horizontalGradient(
                                     0f to Color.White,
-                                    (sweepP - 0.04f).coerceAtLeast(0f) to accentColor,
-                                    (sweepP + 0.06f).coerceAtMost(1f) to Color.White.copy(alpha = 0.45f),
+                                    s1 to accentColor,
+                                    s2 to Color.White.copy(alpha = 0.45f),
                                     1f to Color.White.copy(alpha = 0.42f),
                                 )
                                 Text(
-                                    text = text,
+                                    text = text.ifBlank { "♪" },
                                     maxLines = if (islandStyle == BitChordDynamicIslandStyle.WIDE_KARAOKE) 2 else 1,
                                     overflow = TextOverflow.Ellipsis,
                                     style = TextStyle(
@@ -741,8 +743,10 @@ internal fun BitChordDynamicIslandCapsule(
                                 textAlign = TextAlign.Center,
                             )
                         }
-                        val activeText = islandLines.current ?: "♪  ♪  ♪"
+                        val activeText = islandLines.current?.takeIf { it.isNotBlank() } ?: "♪  ♪  ♪"
                         val sweepP = islandLines.sweepFraction.coerceIn(0.06f, 1f)
+                        val es1 = (sweepP - 0.03f).coerceIn(0.02f, 0.92f)
+                        val es2 = (sweepP + 0.06f).coerceIn(es1 + 0.02f, 0.98f)
                         Text(
                             text = activeText,
                             maxLines = 2,
@@ -753,8 +757,8 @@ internal fun BitChordDynamicIslandCapsule(
                                 fontWeight = FontWeight.ExtraBold,
                                 brush = Brush.horizontalGradient(
                                     0f to Color.White,
-                                    (sweepP - 0.03f).coerceAtLeast(0f) to accentColor,
-                                    (sweepP + 0.06f).coerceAtMost(1f) to Color.White.copy(alpha = 0.50f),
+                                    es1 to accentColor,
+                                    es2 to Color.White.copy(alpha = 0.50f),
                                     1f to Color.White.copy(alpha = 0.45f),
                                 ),
                             ),
