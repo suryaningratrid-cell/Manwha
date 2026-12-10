@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="242" height="28" viewBox="0 0 242 28" role="img" aria-label="AUDIO: HI-RES · LIQUID GLASS">
+  <defs>
+    <linearGradient id="bgR" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#F59E0B" stop-opacity="0.28"/>
+      <stop offset="100%" stop-color="#F59E0B" stop-opacity="0.14"/>
+    </linearGradient>
+    <clipPath id="pill">
+      <rect width="242" height="28" rx="8"/>
+    </clipPath>
+  </defs>
+  <g clip-path="url(#pill)">
+    <rect width="61" height="28" fill="#11131F"/>
+    <rect x="61" width="181" height="28" fill="#17192B"/>
+    <rect x="61" width="181" height="28" fill="url(#bgR)"/>
+  </g>
+  <rect x="0.5" y="0.5" width="241" height="27" rx="7.5" fill="none" stroke="#F59E0B" stroke-opacity="0.45"/>
+  <g font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="11" font-weight="700" text-anchor="middle">
+    <text x="30.5" y="18" fill="#94A3B8" letter-spacing="0.6">AUDIO</text>
+    <text x="151.5" y="18" fill="#FEF3C7" letter-spacing="0.4">HI-RES · LIQUID GLASS</text>
+  </g>
+</svg>
