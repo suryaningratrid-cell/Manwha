@@ -624,11 +624,11 @@ internal fun BitChordDynamicIslandCapsule(
         LiquidGlassPalette(animPrimary, animSecondary, animRim, animDeep)
     }
 
-    val islandLines = remember(snapshot.entries, snapshot.isSynced, livePosMs) {
-        resolveBitChordIslandLines(snapshot.entries, snapshot.isSynced, livePosMs)
+    val islandLines = remember(snapshot.lyrics, snapshot.isSynced, livePosMs) {
+        resolveBitChordIslandLines(snapshot.lyrics, snapshot.isSynced, livePosMs)
     }
 
-    val visualizer = rememberAudioVisualizerState()
+    val visualizer = rememberAudioVisualizerState(active = snapshot.isPlaying)
 
     val inf = rememberInfiniteTransition(label = "liquid_glass_island_inf")
     val vinylAngle by inf.animateFloat(
@@ -723,7 +723,7 @@ internal fun BitChordDynamicIslandCapsule(
                     ),
             ) {
                 MiniSpinningVinylBadge(
-                    thumbnailUrl = snapshot.thumbnailUrl,
+                    thumbnailUrl = snapshot.coverUrl,
                     accentColor = palette.primary,
                     rotationDeg = if (snapshot.isPlaying && vinylSpin) vinylAngle else 0f,
                     sizeDp = 30,
@@ -838,14 +838,14 @@ internal fun BitChordDynamicIslandCapsule(
                 // Left Wing: One UI rounded badge OR Spinning Vinyl
                 if (islandStyle == BitChordDynamicIslandStyle.ONEUI_FROST_GLOW) {
                     OneUiRoundedArtBadge(
-                        thumbnailUrl = snapshot.thumbnailUrl,
+                        thumbnailUrl = snapshot.coverUrl,
                         songId = snapshot.songId,
                         palette = palette,
                         sizeDp = 28,
                     )
                 } else {
                     MiniSpinningVinylBadge(
-                        thumbnailUrl = snapshot.thumbnailUrl,
+                        thumbnailUrl = snapshot.coverUrl,
                         accentColor = palette.primary,
                         rotationDeg = if (snapshot.isPlaying && vinylSpin) vinylAngle else 0f,
                         sizeDp = 28,
@@ -1098,7 +1098,7 @@ private fun OneUiRoundedArtBadge(
 @Composable
 private fun SamppleWaveformBars(
     isPlaying: Boolean,
-    levels: List<Float>,
+    levels: FloatArray,
     palette: LiquidGlassPalette,
     phase: Float,
     barCount: Int = 4,
@@ -1115,7 +1115,7 @@ private fun SamppleWaveformBars(
         )
         for (i in 0 until count) {
             val bandIdx = (i * 2).coerceAtMost((levels.size - 1).coerceAtLeast(0))
-            val raw = levels.getOrNull(bandIdx) ?: 0f
+            val raw = if (bandIdx in levels.indices) levels[bandIdx] else 0f
             val level = when {
                 !isPlaying -> 0.24f
                 raw > 0.05f -> raw.coerceIn(0.24f, 1f)
@@ -1150,7 +1150,7 @@ private fun ExpandedLiquidGlassCard(
     livePosMs: Long,
     onSeekLocal: (Long) -> Unit,
     vinylRotation: Float,
-    visualizerBands: List<Float>,
+    visualizerBands: FloatArray,
     shimmerPhase: Float,
     onCollapse: () -> Unit,
     onDismissIsland: () -> Unit,
@@ -1245,7 +1245,7 @@ private fun ExpandedLiquidGlassCard(
             Spacer(Modifier.width(12.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = snapshot.title.ifBlank { "Tidak ada lagu" },
+                     = snapshot.title.ifBlank { "Tidak ada lagu" },
                     color = Color.White,
                     fontSize = 14.5.sp,
                     fontWeight = FontWeight.ExtraBold,
@@ -1823,5 +1823,8 @@ private class IslandOverlayOwner :
     fun onDestroy() {
         lifecycleRegistry.handleLifecycleEvent(Lifecycle.Event.ON_DESTROY)
         store.clear()
+    }
+}
+)
     }
 }
