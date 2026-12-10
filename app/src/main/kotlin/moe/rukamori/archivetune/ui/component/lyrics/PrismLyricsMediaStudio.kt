@@ -1,8 +1,10 @@
 /*
  * Noctyra Music (2026)
- * Prism × BitChord Lyrics Image & Synced Video Export Studio
- * Ported & adapted from Prism (`ShareSheet.kt` / `ShareCapture.kt`) and
- * PrismTube-Music / BitChord (`AndroidLyricsShareSheet.kt`, `LyricsShareCard.kt`, `LyricsShareVideo.kt`)
+ * Prism × BitChord × Beatless Lyrics Image & Synced Audio+Video MP4 Export Studio
+ * Features:
+ *  - Featured `BEATLESS_CODE_VINYL` template (Spinning LP Vinyl + VS Code Python Typewriter Lyrics)
+ *  - Real synced song audio muxed into exported `.mp4` (`MediaExtractor` -> PCM Fade -> `AAC-LC` + `H.264` `MediaMuxer`)
+ *  - Live synced audio preview inside the Studio sheet
  * GPL-3.0 License
  */
 
@@ -22,11 +24,15 @@ import android.graphics.Path
 import android.graphics.RadialGradient
 import android.graphics.RectF
 import android.graphics.Shader
+import android.graphics.SweepGradient
 import android.graphics.Typeface
+import android.media.AudioFormat
 import android.media.MediaCodec
 import android.media.MediaCodecInfo
+import android.media.MediaExtractor
 import android.media.MediaFormat
 import android.media.MediaMuxer
+import android.net.ConnectivityManager
 import android.net.Uri
 import android.os.Build
 import android.os.Environment
@@ -49,7 +55,6 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -70,6 +75,7 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -95,19 +101,32 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.FileProvider
 import androidx.core.graphics.ColorUtils
+import androidx.media3.common.AudioAttributes
+import androidx.media3.common.C
+import androidx.media3.common.MediaItem
+import androidx.media3.common.Player
+import androidx.media3.datasource.DefaultHttpDataSource
+import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.palette.graphics.Palette
 import coil3.ImageLoader
 import coil3.request.ImageRequest
 import coil3.request.allowHardware
 import coil3.toBitmap
+import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.FileOutputStream
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
+import java.util.concurrent.TimeUnit
 import kotlin.math.PI
+import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
 import kotlin.math.sin
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -117,23 +136,29 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.yield
 import moe.rukamori.archivetune.R
+import moe.rukamori.archivetune.constants.AudioQuality
 import moe.rukamori.archivetune.lyrics.model.LyricsEntry
 import moe.rukamori.archivetune.ui.component.LyricsSharePayload
 import moe.rukamori.archivetune.ui.component.shareLyricsAsText
+import moe.rukamori.archivetune.ui.main.LocalPlayerConnection
+import moe.rukamori.archivetune.utils.YTPlayerUtils
+import okhttp3.OkHttpClient
+import okhttp3.Request
 
 enum class PrismExportFormat(val label: String) {
-    VIDEO_MP4("🎬 Video MP4"),
+    VIDEO_MP4("🎬 Video MP4 + Suara"),
     IMAGE_PNG("🖼 Gambar HD"),
     PLAIN_TEXT("📝 Teks"),
 }
 
 enum class PrismCardTemplate(val label: String) {
-    PRISM_LIQUID_GLASS("✦ Prism Glass"),
+    BEATLESS_CODE_VINYL("💻💿 Beatless Code + Vinyl"),
+    PRISM_LIQUID_GLASS("✦ Prism Liquid Glass"),
+    VINYL_TURNTABLE("💿 Vinyl Spin"),
     STORY_GRADIENT("🎨 Story Gradient"),
     AURORA_MOTION("🌌 Aurora Motion"),
-    MELO_MONOCHROME("● Melo OLED"),
     SAKURA_STARLIGHT("🌸 Sakura Glow"),
-    VINYL_TURNTABLE("💿 Vinyl Spin"),
+    MELO_MONOCHROME("● Melo OLED"),
 }
 
 data class PrismLyricsStudioRequest(
@@ -188,7 +213,7 @@ object PrismShareStudioController {
             .filter { it.isNotBlank() }
         if (split.isEmpty()) return
         val entries = split.mapIndexed { idx, line ->
-            LyricsEntry(time = idx * 2600L, text = line, durationMs = 2600L)
+            LyricsEntry(time = idx * 2800L, text = line, durationMs = 2800L)
         }
         _request.value = PrismLyricsStudioRequest(
             songId = songId,
@@ -213,6 +238,7 @@ private data class PrismLineWindow(
 )
 
 private data class PrismVideoTimeline(
+    val clipStartMs: Long,
     val windows: List<PrismLineWindow>,
     val totalDurationMs: Long,
 ) {
@@ -229,24 +255,82 @@ private data class PrismVideoTimeline(
     }
 }
 
+/**
+ * Builds an audio-locked timeline (`clipStartMs` + per-line windows).
+ * When selected lines carry real synced timestamps within an 18s span, exact relative timestamps
+ * from the song are preserved so the singer's vocals match the Beatless typewriter / karaoke 1:1!
+ */
 private fun buildPrismTimeline(
     allLines: List<LyricsEntry>,
     pickedIndices: List<Int>,
 ): PrismVideoTimeline {
     if (pickedIndices.isEmpty()) {
-        return PrismVideoTimeline(listOf(PrismLineWindow(0, 0L, 6000L)), 6000L)
+        return PrismVideoTimeline(0L, listOf(PrismLineWindow(0, 0L, 6500L)), 6500L)
     }
+
+    val firstIdx = pickedIndices.first()
+    val firstEntry = allLines.getOrNull(firstIdx)
+    val baseStartMs = firstEntry?.time?.coerceAtLeast(0L) ?: 0L
+    val maxTotalMs = 17_500L
+
+    // Check if picked indices are monotonically timed within a realistic clip window
+    val lastIdx = pickedIndices.last()
+    val lastEntry = allLines.getOrNull(lastIdx)
+    val lastNext = allLines.getOrNull(lastIdx + 1)
+    val naturalLastEnd = when {
+        lastEntry == null -> baseStartMs + 6000L
+        lastEntry.durationMs in 800L..7500L -> lastEntry.time + lastEntry.durationMs
+        lastNext != null && lastNext.time > lastEntry.time ->
+            lastEntry.time + (lastNext.time - lastEntry.time).coerceIn(1400L, 5200L)
+        else -> lastEntry.time + 3000L
+    }
+
+    val isContiguousSynced = firstEntry != null &&
+        lastEntry != null &&
+        pickedIndices.zipWithNext().all { (a, b) -> b == a + 1 } &&
+        (naturalLastEnd - baseStartMs) in 2500L..maxTotalMs
+
+    if (isContiguousSynced) {
+        val windows = mutableListOf<PrismLineWindow>()
+        pickedIndices.forEachIndexed { orderIdx, srcIdx ->
+            val entry = allLines.getOrNull(srcIdx) ?: return@forEachIndexed
+            val nextEntry = allLines.getOrNull(srcIdx + 1)
+            val relStart = (entry.time - baseStartMs).coerceAtLeast(0L)
+            val relEnd = when {
+                nextEntry != null && nextEntry.time > entry.time && orderIdx < pickedIndices.lastIndex ->
+                    (nextEntry.time - baseStartMs).coerceAtMost(maxTotalMs)
+                entry.durationMs in 800L..7000L ->
+                    (relStart + entry.durationMs).coerceAtMost(maxTotalMs)
+                nextEntry != null && nextEntry.time > entry.time ->
+                    (relStart + (nextEntry.time - entry.time).coerceIn(1500L, 5000L)).coerceAtMost(maxTotalMs)
+                else -> (relStart + 3000L).coerceAtMost(maxTotalMs)
+            }
+            if (relEnd > relStart + 250L) {
+                windows += PrismLineWindow(orderIdx, relStart, relEnd)
+            }
+        }
+        if (windows.isNotEmpty()) {
+            val total = windows.last().endMs.coerceIn(3500L, maxTotalMs)
+            val fixedLast = windows.last().copy(endMs = total)
+            windows[windows.lastIndex] = fixedLast
+            return PrismVideoTimeline(
+                clipStartMs = baseStartMs,
+                windows = windows,
+                totalDurationMs = total,
+            )
+        }
+    }
+
     val windows = mutableListOf<PrismLineWindow>()
     var cursorMs = 0L
-    val maxTotalMs = 16_000L
     pickedIndices.forEachIndexed { orderIdx, srcIdx ->
         val entry = allLines.getOrNull(srcIdx) ?: return@forEachIndexed
         val nextEntry = allLines.getOrNull(srcIdx + 1)
         val rawDur = when {
             entry.durationMs in 900L..6500L -> entry.durationMs
             nextEntry != null && nextEntry.time > entry.time ->
-                (nextEntry.time - entry.time).coerceIn(1400L, 4200L)
-            else -> 2500L
+                (nextEntry.time - entry.time).coerceIn(1500L, 4500L)
+            else -> 2700L
         }
         val remaining = (maxTotalMs - cursorMs).coerceAtLeast(0L)
         if (remaining < 700L) return@forEachIndexed
@@ -261,12 +345,16 @@ private fun buildPrismTimeline(
         val last = windows.removeAt(windows.lastIndex)
         windows += last.copy(endMs = finalTotal)
     }
-    return PrismVideoTimeline(windows, finalTotal)
+    return PrismVideoTimeline(
+        clipStartMs = baseStartMs,
+        windows = windows,
+        totalDurationMs = finalTotal,
+    )
 }
 
 /**
- * Reusable software Canvas painter ported from `PrismTube-Music` / `BitChord` `LyricsCardPainter`
- * so live sheet preview, 1080p PNG export, and 24fps H.264 MP4 video export share 1:1 identical visuals!
+ * Software Canvas painter shared 1:1 between Live Studio Preview, 1080p PNG, and H.264+AAC MP4!
+ * Includes the signature `BEATLESS_CODE_VINYL` template (Spinning LP Vinyl + VS Code Python Typewriter).
  */
 private class PrismCardPainter(
     val width: Int,
@@ -283,6 +371,7 @@ private class PrismCardPainter(
     private val darkMutedColor: Int
     private val scaledBlurredCover: Bitmap?
     private val thumbBitmap: Bitmap?
+    private val hiResVinylLabelBitmap: Bitmap?
 
     private val fillPaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val strokePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
@@ -291,6 +380,12 @@ private class PrismCardPainter(
     }
     private val dimTextPaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
         typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
+    }
+    private val monoBoldPaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
+        typeface = Typeface.create(Typeface.MONOSPACE, Typeface.BOLD)
+    }
+    private val monoRegularPaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
+        typeface = Typeface.create(Typeface.MONOSPACE, Typeface.NORMAL)
     }
     private val titlePaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
         typeface = Typeface.create("sans-serif", Typeface.BOLD)
@@ -307,7 +402,6 @@ private class PrismCardPainter(
         darkMutedColor = palette?.getDarkMutedColor(0xFF0E1322.toInt()) ?: 0xFF0E1322.toInt()
 
         scaledBlurredCover = coverBitmap?.let { src ->
-            // Fast 1/8 downscale + bilinear upscale gives smooth optical blur on all API levels
             val smallW = (width / 10).coerceAtLeast(32)
             val smallH = (height / 10).coerceAtLeast(32)
             val tiny = centerCropBitmap(src, smallW, smallH)
@@ -316,6 +410,9 @@ private class PrismCardPainter(
         }
         val thumbSize = (min(width, height) * 0.125f).roundToInt().coerceAtLeast(48)
         thumbBitmap = coverBitmap?.let { centerCropBitmap(it, thumbSize, thumbSize) }
+
+        val labelSize = (min(width, height) * 0.28f).roundToInt().coerceAtLeast(96)
+        hiResVinylLabelBitmap = coverBitmap?.let { centerCropBitmap(it, labelSize, labelSize) }
     }
 
     fun renderFrame(
@@ -326,6 +423,18 @@ private class PrismCardPainter(
         overallProgress: Float,
         phaseRad: Float,
     ) {
+        if (template == PrismCardTemplate.BEATLESS_CODE_VINYL) {
+            renderBeatlessCodeVinylFrame(
+                target = target,
+                isAnimatedVideo = isAnimatedVideo,
+                activeLineOrder = activeLineOrder,
+                lineSweepFraction = lineSweepFraction,
+                overallProgress = overallProgress,
+                phaseRad = phaseRad,
+            )
+            return
+        }
+
         val canvas = Canvas(target)
         val w = width.toFloat()
         val h = height.toFloat()
@@ -338,7 +447,7 @@ private class PrismCardPainter(
                 fillPaint.shader = RadialGradient(
                     w * (0.5f + 0.14f * cos(phaseRad)),
                     h * (0.28f + 0.10f * sin(phaseRad)),
-                    w * 0.85f,
+                    (w * 0.85f).coerceAtLeast(1f),
                     intArrayOf(0x28FFFFFF, 0x00000000),
                     null,
                     Shader.TileMode.CLAMP,
@@ -372,7 +481,6 @@ private class PrismCardPainter(
                 fillPaint.color = 0x96050811.toInt()
                 canvas.drawRect(0f, 0f, w, h, fillPaint)
 
-                // Living animated caustic / aurora / sakura overlay
                 val orbA = ColorUtils.setAlphaComponent(vibrantColor, 115)
                 val orbB = ColorUtils.setAlphaComponent(
                     if (template == PrismCardTemplate.SAKURA_STARLIGHT) 0xFFFF85B3.toInt() else 0xFF5CE1FF.toInt(),
@@ -381,7 +489,7 @@ private class PrismCardPainter(
                 fillPaint.shader = RadialGradient(
                     w * (0.26f + 0.18f * cos(phaseRad)),
                     h * (0.24f + 0.12f * sin(phaseRad)),
-                    w * 0.78f,
+                    (w * 0.78f).coerceAtLeast(1f),
                     intArrayOf(orbA, 0x00000000),
                     null,
                     Shader.TileMode.CLAMP,
@@ -390,7 +498,7 @@ private class PrismCardPainter(
                 fillPaint.shader = RadialGradient(
                     w * (0.76f - 0.16f * sin(phaseRad * 0.8f)),
                     h * (0.72f + 0.10f * cos(phaseRad * 0.8f)),
-                    w * 0.72f,
+                    (w * 0.72f).coerceAtLeast(1f),
                     intArrayOf(orbB, 0x00000000),
                     null,
                     Shader.TileMode.CLAMP,
@@ -455,7 +563,7 @@ private class PrismCardPainter(
         val contentRight = cardRect.right - innerPad
         val contentWidth = (contentRight - contentLeft).roundToInt().coerceAtLeast(100)
 
-        // 3. Header: Sleeve Artwork / Spinning Vinyl + Song Title & Artist + Prism Brand
+        // 3. Header: Sleeve Artwork / Spinning Vinyl + Song Title & Artist
         val thumbSize = (minDim * 0.125f).roundToInt().coerceAtLeast(48)
         val headerTop = cardRect.top + innerPad
         val thumbRect = RectF(contentLeft, headerTop, contentLeft + thumbSize, headerTop + thumbSize)
@@ -470,7 +578,7 @@ private class PrismCardPainter(
                 canvas.save()
                 val clipP = Path().apply { addCircle(cx, cy, rad * 0.68f, Path.Direction.CW) }
                 canvas.clipPath(clipP)
-                canvas.rotate(overallProgress * 360f, cx, cy)
+                canvas.rotate(overallProgress * 720f, cx, cy)
                 canvas.drawBitmap(thumbBitmap, null, thumbRect, Paint(Paint.FILTER_BITMAP_FLAG))
                 canvas.restore()
             }
@@ -505,7 +613,7 @@ private class PrismCardPainter(
             subPaint,
         )
 
-        // 4. Lyrics Passage (Auto-Fitted Ladder ported from `LyricsShareCard.kt`)
+        // 4. Lyrics Passage
         val footerReserved = minDim * 0.11f
         val bodyTop = thumbRect.bottom + minDim * 0.058f
         val bodyBottom = cardRect.bottom - footerReserved
@@ -565,7 +673,6 @@ private class PrismCardPainter(
                 activeTextPaint.clearShadowLayer()
                 layout.draw(canvas)
             } else if (isLit) {
-                // Base soft line + horizontal karaoke sweep highlight!
                 dimTextPaint.color = 0x66FFFFFF
                 val dimLayout = StaticLayout.Builder
                     .obtain(pickedLines[idx], 0, pickedLines[idx].length, dimTextPaint, contentWidth)
@@ -631,9 +738,527 @@ private class PrismCardPainter(
             )
         }
     }
+
+    /**
+     * Featured "Beatless" Aesthetics Lyrics Video Renderer (`BEATLESS_CODE_VINYL`):
+     * - Upper stage: Realistic spinning multi-groove LP Vinyl record with anisotropic specular cones,
+     *   rotating album art label, metallic spindle, S-shaped tonearm, and live audio equalizer bars.
+     * - Lower stage: VS Code / Python terminal window (`beatless_lyrics.py`) with macOS traffic-light dots,
+     *   line numbers, syntax-highlighted header, and character-by-character typewriter lyrics + blinking `▋` cursor!
+     */
+    private fun renderBeatlessCodeVinylFrame(
+        target: Bitmap,
+        isAnimatedVideo: Boolean,
+        activeLineOrder: Int,
+        lineSweepFraction: Float,
+        overallProgress: Float,
+        phaseRad: Float,
+    ) {
+        val canvas = Canvas(target)
+        val w = width.toFloat()
+        val h = height.toFloat()
+        val minDim = min(w, h)
+        val isStory = height > (width * 1.2f)
+
+        // 1. Deep Midnight Engineering Studio Backdrop + Blurred Cover Aura
+        canvas.drawColor(0xFF070A12.toInt())
+        if (scaledBlurredCover != null) {
+            val bgPaint = Paint(Paint.FILTER_BITMAP_FLAG).apply { alpha = 64 }
+            canvas.drawBitmap(scaledBlurredCover, 0f, 0f, bgPaint)
+        }
+        val accentBright = ColorUtils.blendARGB(vibrantColor, 0xFF5CE1FF.toInt(), 0.32f)
+        fillPaint.shader = RadialGradient(
+            w * 0.50f,
+            h * (if (isStory) 0.24f else 0.28f),
+            (minDim * 0.62f).coerceAtLeast(1f),
+            intArrayOf(
+                ColorUtils.setAlphaComponent(accentBright, 96),
+                ColorUtils.setAlphaComponent(vibrantColor, 34),
+                0x00000000,
+            ),
+            floatArrayOf(0f, 0.55f, 1f),
+            Shader.TileMode.CLAMP,
+        )
+        canvas.drawRect(0f, 0f, w, h, fillPaint)
+        fillPaint.shader = null
+
+        // Subtle engineering grid dots
+        fillPaint.color = 0x1688C0FF
+        val gridStep = minDim * 0.055f
+        var gy = gridStep * 0.6f
+        while (gy < h) {
+            var gx = gridStep * 0.6f
+            while (gx < w) {
+                canvas.drawCircle(gx, gy, max(1.2f, minDim * 0.002f), fillPaint)
+                gx += gridStep
+            }
+            gy += gridStep
+        }
+
+        // 2. Upper Stage: Spinning LP Vinyl Turntable + Tonearm + Song Pill
+        val vinylRadius = if (isStory) minDim * 0.245f else minDim * 0.165f
+        val vinylCx = if (isStory) w * 0.48f else w * 0.28f
+        val vinylCy = if (isStory) h * 0.225f else h * 0.22f
+        val spinDeg = if (isAnimatedVideo) overallProgress * 900f else 28f
+
+        // Platter ambient drop shadow & outer neon halo
+        fillPaint.shader = RadialGradient(
+            vinylCx,
+            vinylCy + vinylRadius * 0.06f,
+            (vinylRadius * 1.18f).coerceAtLeast(1f),
+            intArrayOf(0xAA000000.toInt(), ColorUtils.setAlphaComponent(accentBright, 55), 0x00000000),
+            floatArrayOf(0f, 0.78f, 1f),
+            Shader.TileMode.CLAMP,
+        )
+        canvas.drawCircle(vinylCx, vinylCy + vinylRadius * 0.04f, vinylRadius * 1.16f, fillPaint)
+        fillPaint.shader = null
+
+        // Outer metallic platter rim
+        fillPaint.color = 0xFF1D2434.toInt()
+        canvas.drawCircle(vinylCx, vinylCy, vinylRadius * 1.03f, fillPaint)
+
+        // Obsidian Vinyl Disc body
+        fillPaint.shader = RadialGradient(
+            vinylCx - vinylRadius * 0.2f,
+            vinylCy - vinylRadius * 0.2f,
+            (vinylRadius * 1.1f).coerceAtLeast(1f),
+            intArrayOf(0xFF1E222D.toInt(), 0xFF0B0D13.toInt(), 0xFF06070B.toInt()),
+            floatArrayOf(0f, 0.65f, 1f),
+            Shader.TileMode.CLAMP,
+        )
+        canvas.drawCircle(vinylCx, vinylCy, vinylRadius, fillPaint)
+        fillPaint.shader = null
+
+        // Rotating Anisotropic Specular Light Cones + Concentric Micro-Grooves
+        canvas.save()
+        canvas.rotate(spinDeg, vinylCx, vinylCy)
+        fillPaint.shader = SweepGradient(
+            vinylCx,
+            vinylCy,
+            intArrayOf(
+                0x00FFFFFF,
+                0x2EFFFFFF,
+                0x05FFFFFF,
+                0x00FFFFFF,
+                0x287CE8FF,
+                0x00FFFFFF,
+            ),
+            floatArrayOf(0f, 0.14f, 0.28f, 0.50f, 0.66f, 1f),
+        )
+        canvas.drawCircle(vinylCx, vinylCy, vinylRadius * 0.98f, fillPaint)
+        fillPaint.shader = null
+
+        strokePaint.strokeWidth = max(1.1f, minDim * 0.0018f)
+        for (g in 1..7) {
+            val gr = vinylRadius * (0.50f + g * 0.066f)
+            strokePaint.color = if (g % 2 == 0) 0x28FFFFFF else 0x167CE8FF
+            canvas.drawCircle(vinylCx, vinylCy, gr, strokePaint)
+        }
+
+        // Rotating Center Record Cover Art Label
+        val labelR = vinylRadius * 0.45f
+        val labelRect = RectF(vinylCx - labelR, vinylCy - labelR, vinylCx + labelR, vinylCy + labelR)
+        if (hiResVinylLabelBitmap != null) {
+            canvas.save()
+            val clipLabel = Path().apply { addCircle(vinylCx, vinylCy, labelR, Path.Direction.CW) }
+            canvas.clipPath(clipLabel)
+            canvas.drawBitmap(hiResVinylLabelBitmap, null, labelRect, Paint(Paint.FILTER_BITMAP_FLAG))
+            canvas.restore()
+        } else {
+            fillPaint.color = vibrantColor
+            canvas.drawCircle(vinylCx, vinylCy, labelR, fillPaint)
+        }
+        strokePaint.strokeWidth = max(2f, minDim * 0.0032f)
+        strokePaint.color = ColorUtils.setAlphaComponent(accentBright, 210)
+        canvas.drawCircle(vinylCx, vinylCy, labelR, strokePaint)
+        canvas.restore()
+
+        // Center Spindle Hole
+        fillPaint.color = 0xFFE2E8F0.toInt()
+        canvas.drawCircle(vinylCx, vinylCy, vinylRadius * 0.075f, fillPaint)
+        fillPaint.color = 0xFF070A12.toInt()
+        canvas.drawCircle(vinylCx, vinylCy, vinylRadius * 0.042f, fillPaint)
+
+        // Audiophile S-Shaped Tonearm + Stylus Cartridge
+        val pivotX = vinylCx + vinylRadius * 1.18f
+        val pivotY = vinylCy - vinylRadius * 0.68f
+        fillPaint.color = 0xFF283246.toInt()
+        canvas.drawCircle(pivotX, pivotY, vinylRadius * 0.14f, fillPaint)
+        strokePaint.color = 0xFFD0DCEB.toInt()
+        strokePaint.strokeWidth = max(3f, minDim * 0.0055f)
+        val stylusWobble = if (isAnimatedVideo) sin(phaseRad * 3f) * vinylRadius * 0.012f else 0f
+        val stylusX = vinylCx + vinylRadius * 0.74f + stylusWobble
+        val stylusY = vinylCy + vinylRadius * 0.34f
+        val armPath = Path().apply {
+            moveTo(pivotX, pivotY)
+            cubicTo(
+                pivotX + vinylRadius * 0.04f,
+                pivotY + vinylRadius * 0.48f,
+                stylusX + vinylRadius * 0.25f,
+                stylusY - vinylRadius * 0.16f,
+                stylusX,
+                stylusY,
+            )
+        }
+        canvas.drawPath(armPath, strokePaint)
+        // Headshell cartridge
+        fillPaint.color = accentBright
+        canvas.save()
+        canvas.rotate(26f, stylusX, stylusY)
+        canvas.drawRoundRect(
+            RectF(
+                stylusX - vinylRadius * 0.06f,
+                stylusY - vinylRadius * 0.04f,
+                stylusX + vinylRadius * 0.09f,
+                stylusY + vinylRadius * 0.05f,
+            ),
+            4f,
+            4f,
+            fillPaint,
+        )
+        canvas.restore()
+
+        // Song Metadata + Mini Equalizer Badge
+        if (isStory) {
+            val pillTop = vinylCy + vinylRadius * 1.12f
+            val pillH = minDim * 0.095f
+            val pillRect = RectF(w * 0.08f, pillTop, w * 0.92f, pillTop + pillH)
+            fillPaint.color = 0xB8111827.toInt()
+            canvas.drawRoundRect(pillRect, pillH * 0.5f, pillH * 0.5f, fillPaint)
+            strokePaint.strokeWidth = max(1.5f, minDim * 0.0024f)
+            strokePaint.color = ColorUtils.setAlphaComponent(accentBright, 130)
+            canvas.drawRoundRect(pillRect, pillH * 0.5f, pillH * 0.5f, strokePaint)
+
+            titlePaint.textSize = minDim * 0.034f
+            titlePaint.color = android.graphics.Color.WHITE
+            subPaint.textSize = minDim * 0.025f
+            subPaint.color = 0xFF94A3B8.toInt()
+            val textMaxW = pillRect.width() - pillH * 1.8f
+            canvas.drawText(
+                ellipsizeLine(songTitle, titlePaint, textMaxW),
+                pillRect.left + pillH * 0.45f,
+                pillRect.top + pillH * 0.46f,
+                titlePaint,
+            )
+            canvas.drawText(
+                ellipsizeLine(artists, subPaint, textMaxW),
+                pillRect.left + pillH * 0.45f,
+                pillRect.top + pillH * 0.80f,
+                subPaint,
+            )
+            // Mini animated equalizer on right side of pill
+            val eqRight = pillRect.right - pillH * 0.42f
+            val barW = max(3f, minDim * 0.006f)
+            val gap = barW * 0.85f
+            for (b in 0 until 5) {
+                val amp = if (isAnimatedVideo) {
+                    0.28f + 0.68f * abs(sin(phaseRad * 3.2f + b * 0.95f))
+                } else {
+                    0.35f + (b % 3) * 0.22f
+                }
+                val bh = pillH * 0.52f * amp
+                val bx = eqRight - (4 - b) * (barW + gap) - barW
+                val by = pillRect.centerY() - bh * 0.5f
+                fillPaint.color = if (b % 2 == 0) accentBright else 0xFFFFFFFF.toInt()
+                canvas.drawRoundRect(RectF(bx, by, bx + barW, by + bh), barW * 0.5f, barW * 0.5f, fillPaint)
+            }
+        } else {
+            // Square layout: metadata to the right of the vinyl platter
+            val metaLeft = vinylCx + vinylRadius * 1.38f
+            val metaMaxW = (w * 0.93f - metaLeft).coerceAtLeast(80f)
+            titlePaint.textSize = minDim * 0.040f
+            titlePaint.color = android.graphics.Color.WHITE
+            subPaint.textSize = minDim * 0.029f
+            subPaint.color = 0xFFA5B4FC.toInt()
+            canvas.drawText(ellipsizeLine(songTitle, titlePaint, metaMaxW), metaLeft, vinylCy - minDim * 0.015f, titlePaint)
+            canvas.drawText(ellipsizeLine(artists, subPaint, metaMaxW), metaLeft, vinylCy + minDim * 0.032f, subPaint)
+        }
+
+        // 3. Lower Stage: VS Code / Python Terminal Window (`beatless_lyrics.py`)
+        val termLeft = w * 0.06f
+        val termRight = w * 0.94f
+        val termTop = if (isStory) h * 0.445f else h * 0.42f
+        val termBottom = if (isStory) h * 0.925f else h * 0.94f
+        val termRect = RectF(termLeft, termTop, termRight, termBottom)
+        val termCorner = minDim * 0.042f
+
+        // Terminal window shadow & dark slate body (`#0D1117`)
+        fillPaint.color = 0xEE0D1117.toInt()
+        canvas.drawRoundRect(termRect, termCorner, termCorner, fillPaint)
+
+        // Terminal Title Bar (`#161B22`)
+        val titleBarH = minDim * 0.068f
+        canvas.save()
+        val termClip = Path().apply { addRoundRect(termRect, termCorner, termCorner, Path.Direction.CW) }
+        canvas.clipPath(termClip)
+        fillPaint.color = 0xFF161B22.toInt()
+        canvas.drawRect(termLeft, termTop, termRight, termTop + titleBarH, fillPaint)
+
+        // macOS Traffic-Light Dots
+        val dotR = minDim * 0.0105f
+        val dotY = termTop + titleBarH * 0.5f
+        val dotStart = termLeft + minDim * 0.034f
+        fillPaint.color = 0xFFFF5F56.toInt()
+        canvas.drawCircle(dotStart, dotY, dotR, fillPaint)
+        fillPaint.color = 0xFFFFBD2E.toInt()
+        canvas.drawCircle(dotStart + dotR * 3.1f, dotY, dotR, fillPaint)
+        fillPaint.color = 0xFF27C93F.toInt()
+        canvas.drawCircle(dotStart + dotR * 6.2f, dotY, dotR, fillPaint)
+
+        // Filename tab in title bar
+        monoBoldPaint.textSize = minDim * 0.024f
+        monoBoldPaint.color = 0xFFC9D1D9.toInt()
+        val tabTitle = "beatless_lyrics.py — Noctyra"
+        val tabX = dotStart + dotR * 9.5f
+        canvas.drawText(
+            ellipsizeLine(tabTitle, monoBoldPaint, (termRight - tabX - minDim * 0.03f).coerceAtLeast(40f)),
+            tabX,
+            dotY + monoBoldPaint.textSize * 0.35f,
+            monoBoldPaint,
+        )
+
+        // Bottom status bar inside terminal (`#161B22`)
+        val statusH = minDim * 0.052f
+        val statusTop = termBottom - statusH
+        fillPaint.color = 0xFF161B22.toInt()
+        canvas.drawRect(termLeft, statusTop, termRight, termBottom, fillPaint)
+
+        monoRegularPaint.textSize = minDim * 0.020f
+        monoRegularPaint.color = accentBright
+        val statusLeftText = if (isAnimatedVideo) "● RUN  Python 3.12  UTF-8" else "● READY  Python 3.12"
+        canvas.drawText(
+            statusLeftText,
+            termLeft + minDim * 0.028f,
+            statusTop + statusH * 0.66f,
+            monoRegularPaint,
+        )
+        if (showBrandMark) {
+            val brandTxt = "✦ Noctyra"
+            monoBoldPaint.textSize = minDim * 0.020f
+            monoBoldPaint.color = 0xFFE2E8F0.toInt()
+            val bw = monoBoldPaint.measureText(brandTxt)
+            canvas.drawText(brandTxt, termRight - bw - minDim * 0.028f, statusTop + statusH * 0.66f, monoBoldPaint)
+        }
+
+        // Progress hairline along top of status bar
+        if (isAnimatedVideo) {
+            val pH = max(3f, minDim * 0.0045f)
+            fillPaint.color = 0x26FFFFFF
+            canvas.drawRect(termLeft, statusTop - pH, termRight, statusTop, fillPaint)
+            fillPaint.color = accentBright
+            val pW = (termRight - termLeft) * overallProgress.coerceIn(0.02f, 1f)
+            canvas.drawRect(termLeft, statusTop - pH, termLeft + pW, statusTop, fillPaint)
+        }
+
+        // 4. Syntax-Highlighted Code Header + Synced Typewriter Lyrics Body
+        val editorTop = termTop + titleBarH + minDim * 0.024f
+        val editorBottom = statusTop - minDim * 0.018f
+        val availEditorH = (editorBottom - editorTop).coerceAtLeast(minDim * 0.18f)
+
+        val gutterW = minDim * 0.068f
+        val codeLeft = termLeft + gutterW + minDim * 0.014f
+        val codeRight = termRight - minDim * 0.030f
+        val codeMaxW = (codeRight - codeLeft).roundToInt().coerceAtLeast(80)
+
+        // Gutter separator line
+        strokePaint.strokeWidth = max(1f, minDim * 0.0018f)
+        strokePaint.color = 0x22FFFFFF
+        canvas.drawLine(termLeft + gutterW, termTop + titleBarH, termLeft + gutterW, statusTop, strokePaint)
+
+        // Auto-fit monospace font size so header + all picked lyric lines fit cleanly
+        val fontLadder = floatArrayOf(0.032f, 0.0285f, 0.0255f, 0.023f, 0.0205f)
+        var codeFontSize = minDim * fontLadder.last()
+        val headerLineCount = if (isStory) 2 else 1
+        for (f in fontLadder) {
+            val cand = minDim * f
+            monoBoldPaint.textSize = cand
+            val headerH = headerLineCount * (cand * 1.48f)
+            var lyricsH = 0f
+            pickedLines.forEach { rawLine ->
+                val wrapped = StaticLayout.Builder
+                    .obtain(">>> \"$rawLine\"▋", 0, rawLine.length + 7, monoBoldPaint, codeMaxW)
+                    .setAlignment(Layout.Alignment.ALIGN_NORMAL)
+                    .setLineSpacing(0f, 1.16f)
+                    .setIncludePad(false)
+                    .build()
+                lyricsH += wrapped.height + cand * 0.42f
+            }
+            if (headerH + lyricsH <= availEditorH) {
+                codeFontSize = cand
+                break
+            }
+        }
+
+        monoBoldPaint.textSize = codeFontSize
+        monoRegularPaint.textSize = codeFontSize
+        val rowStep = codeFontSize * 1.46f
+        var yCursor = editorTop + codeFontSize
+        var lineNum = 1
+
+        fun drawLineNumber(num: Int, baselineY: Float, isActive: Boolean) {
+            val prevSize = monoRegularPaint.textSize
+            monoRegularPaint.textSize = codeFontSize * 0.86f
+            monoRegularPaint.color = if (isActive) accentBright else 0xFF485466.toInt()
+            val s = "%02d".format(num)
+            val nw = monoRegularPaint.measureText(s)
+            canvas.drawText(s, termLeft + gutterW - nw - minDim * 0.012f, baselineY, monoRegularPaint)
+            monoRegularPaint.textSize = prevSize
+        }
+
+        // Line 01: `from beatless import Vinyl, Lyrics`
+        drawLineNumber(lineNum++, yCursor, false)
+        drawSyntaxTokens(
+            canvas = canvas,
+            xStart = codeLeft,
+            baselineY = yCursor,
+            maxWidth = codeMaxW.toFloat(),
+            paint = monoRegularPaint,
+            tokens = listOf(
+                "from " to 0xFFFF7B72.toInt(),
+                "noctyra " to 0xFF79C0FF.toInt(),
+                "import " to 0xFFFF7B72.toInt(),
+                "Vinyl, Lyrics" to 0xFFD2A8FF.toInt(),
+            ),
+        )
+        yCursor += rowStep
+
+        if (isStory) {
+            // Line 02: `async def play_chorus():`
+            drawLineNumber(lineNum++, yCursor, false)
+            drawSyntaxTokens(
+                canvas = canvas,
+                xStart = codeLeft,
+                baselineY = yCursor,
+                maxWidth = codeMaxW.toFloat(),
+                paint = monoRegularPaint,
+                tokens = listOf(
+                    "async def " to 0xFFFF7B72.toInt(),
+                    "sing_lyrics" to 0xFFD2A8FF.toInt(),
+                    "():" to 0xFFC9D1D9.toInt(),
+                ),
+            )
+            yCursor += rowStep * 1.05f
+        }
+
+        // Render each selected lyric line as executable Python typewriter code!
+        val topOfLyrics = yCursor - codeFontSize * 0.85f
+        pickedLines.forEachIndexed { idx, line ->
+            val isLit = !isAnimatedVideo || idx == activeLineOrder
+            val isPast = isAnimatedVideo && idx < activeLineOrder
+
+            val displayString: String
+            val textPaintToUse: TextPaint
+            when {
+                !isAnimatedVideo -> {
+                    displayString = ">>> \"$line\""
+                    monoBoldPaint.color = if (idx == 0) accentBright else 0xFFE6EDF3.toInt()
+                    textPaintToUse = monoBoldPaint
+                }
+                isLit -> {
+                    val revealCount = (line.length * lineSweepFraction.coerceIn(0.04f, 1f))
+                        .roundToInt()
+                        .coerceIn(1, line.length)
+                    val typed = line.substring(0, revealCount)
+                    val cursorOn = revealCount < line.length || sin(phaseRad * 8f) >= -0.2f
+                    val blockCursor = if (cursorOn) "▋" else " "
+                    displayString = ">>> \"$typed\"$blockCursor"
+                    monoBoldPaint.color = 0xFFFFFFFF.toInt()
+                    monoBoldPaint.setShadowLayer(
+                        minDim * 0.016f,
+                        0f,
+                        0f,
+                        ColorUtils.setAlphaComponent(accentBright, 195),
+                    )
+                    textPaintToUse = monoBoldPaint
+                }
+                isPast -> {
+                    displayString = "✓ \"$line\""
+                    monoRegularPaint.color = 0xFF7EE787.toInt() // executed green!
+                    textPaintToUse = monoRegularPaint
+                }
+                else -> {
+                    displayString = "# $line"
+                    monoRegularPaint.color = 0xFF546275.toInt() // upcoming comment!
+                    textPaintToUse = monoRegularPaint
+                }
+            }
+
+            val sl = StaticLayout.Builder
+                .obtain(displayString, 0, displayString.length, textPaintToUse, codeMaxW)
+                .setAlignment(Layout.Alignment.ALIGN_NORMAL)
+                .setLineSpacing(0f, 1.16f)
+                .setIncludePad(false)
+                .build()
+
+            val rowTop = topOfLyrics + (yCursor - topOfLyrics - codeFontSize * 0.82f)
+            if (isAnimatedVideo && isLit) {
+                // Active IDE line highlight + left neon bar
+                val hlRect = RectF(
+                    termLeft + 2f,
+                    rowTop - codeFontSize * 0.18f,
+                    termRight - 2f,
+                    rowTop + sl.height + codeFontSize * 0.22f,
+                )
+                fillPaint.color = ColorUtils.setAlphaComponent(accentBright, 36)
+                canvas.drawRect(hlRect, fillPaint)
+                fillPaint.color = accentBright
+                canvas.drawRect(termLeft + 2f, hlRect.top, termLeft + 2f + max(3f, minDim * 0.005f), hlRect.bottom, fillPaint)
+            }
+
+            drawLineNumber(lineNum++, rowTop + codeFontSize * 0.84f, isLit && isAnimatedVideo)
+
+            canvas.save()
+            canvas.translate(codeLeft, rowTop)
+            sl.draw(canvas)
+            monoBoldPaint.clearShadowLayer()
+            canvas.restore()
+
+            yCursor = rowTop + sl.height + codeFontSize * 1.24f
+        }
+        canvas.restore() // end termClip
+
+        // Outer glowing border around terminal window
+        strokePaint.strokeWidth = max(1.8f, minDim * 0.0028f)
+        strokePaint.shader = LinearGradient(
+            termLeft,
+            termTop,
+            termRight,
+            termBottom,
+            intArrayOf(
+                ColorUtils.setAlphaComponent(accentBright, 190),
+                0x55FFFFFF,
+                ColorUtils.setAlphaComponent(vibrantColor, 150),
+            ),
+            null,
+            Shader.TileMode.CLAMP,
+        )
+        canvas.drawRoundRect(termRect, termCorner, termCorner, strokePaint)
+        strokePaint.shader = null
+    }
+
+    private fun drawSyntaxTokens(
+        canvas: Canvas,
+        xStart: Float,
+        baselineY: Float,
+        maxWidth: Float,
+        paint: TextPaint,
+        tokens: List<Pair<String, Int>>,
+    ) {
+        var x = xStart
+        val limitX = xStart + maxWidth
+        for ((txt, col) in tokens) {
+            if (x >= limitX) break
+            paint.color = col
+            val avail = (limitX - x).coerceAtLeast(0f)
+            val clipped = ellipsizeLine(txt, paint, avail)
+            canvas.drawText(clipped, x, baselineY, paint)
+            x += paint.measureText(clipped)
+        }
+    }
 }
 
 private fun ellipsizeLine(text: String, paint: TextPaint, maxWidth: Float): String {
+    if (maxWidth <= 0f) return ""
     if (paint.measureText(text) <= maxWidth) return text
     var end = text.length
     while (end > 1 && paint.measureText(text, 0, end) + paint.measureText("…") > maxWidth) {
@@ -701,17 +1326,510 @@ private fun fastBoxBlur(src: Bitmap, passes: Int): Bitmap {
     return Bitmap.createBitmap(pixels, w, h, Bitmap.Config.ARGB_8888)
 }
 
+// ============================================================================
+// REAL SYNCED SONG AUDIO EXTRACTOR & UNIVERSAL AAC-LC TRANSCODER FOR MP4 MUXER
+// ============================================================================
+
+private sealed interface StudioAudioSource {
+    data class Local(val uri: Uri) : StudioAudioSource
+    data class Remote(val streamUrl: String, val contentLength: Long?) : StudioAudioSource
+}
+
+private data class EncodedAudioPacket(
+    val bytes: ByteArray,
+    val ptsUs: Long,
+    val flags: Int,
+)
+
+private data class PreparedAacTrack(
+    val format: MediaFormat,
+    val packets: List<EncodedAudioPacket>,
+)
+
+private val studioAudioHttpClient: OkHttpClient by lazy {
+    OkHttpClient.Builder()
+        .connectTimeout(12, TimeUnit.SECONDS)
+        .readTimeout(15, TimeUnit.SECONDS)
+        .followRedirects(true)
+        .followSslRedirects(true)
+        .build()
+}
+
+private suspend fun resolveStudioAudioSource(
+    context: Context,
+    songId: String?,
+    localMediaUri: Uri?,
+): StudioAudioSource? = withContext(Dispatchers.IO) {
+    if (localMediaUri != null &&
+        (localMediaUri.scheme == "content" || localMediaUri.scheme == "file")
+    ) {
+        return@withContext StudioAudioSource.Local(localMediaUri)
+    }
+    val id = songId?.takeIf { it.isNotBlank() } ?: return@withContext null
+    val cm = context.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
+    val playbackData = try {
+        YTPlayerUtils.playerResponseForPlayback(
+            videoId = id,
+            audioQuality = AudioQuality.AUTO,
+            connectivityManager = cm,
+        ).getOrNull() ?: YTPlayerUtils.playerResponseForDownload(
+            videoId = id,
+            audioQuality = AudioQuality.AUTO,
+            connectivityManager = cm,
+        ).getOrNull()
+    } catch (ce: CancellationException) {
+        throw ce
+    } catch (_: Throwable) {
+        null
+    } ?: return@withContext null
+
+    if (playbackData.streamUrl.isBlank()) return@withContext null
+    StudioAudioSource.Remote(
+        streamUrl = playbackData.streamUrl,
+        contentLength = playbackData.format.contentLength,
+    )
+}
+
 /**
- * Hardware H.264 MP4 encoder using `MediaCodec.getInputImage` (universal across NV12/NV21/I420/YV12)
- * + `MediaMuxer` — zero external library bloat and 100% deterministic frame timestamps!
+ * Downloads the stream in 512 KB HTTP `Range` chunks (bypasses YouTube CDN non-ranged throttling)
+ * to a temporary file so `MediaExtractor` seeks instantaneously on local flash storage.
+ */
+private fun downloadRemoteAudioToTempFile(
+    context: Context,
+    streamUrl: String,
+    contentLength: Long?,
+): File? {
+    val dir = File(context.cacheDir, "prism_audio_tmp").apply { mkdirs() }
+    val outFile = File(dir, "clip_src_${System.currentTimeMillis()}.bin")
+    val maxBytes = (contentLength ?: 9_500_000L).coerceAtMost(14_000_000L)
+    val chunkSize = 524_288L // 512 KB
+
+    return try {
+        FileOutputStream(outFile).use { fos ->
+            var offset = 0L
+            var knownTotal = maxBytes
+            val copyBuf = ByteArray(32_768)
+
+            while (offset < knownTotal) {
+                val end = min(offset + chunkSize - 1L, knownTotal - 1L)
+                val req = Request.Builder()
+                    .url(streamUrl)
+                    .header("Range", "bytes=$offset-$end")
+                    .header(
+                        "User-Agent",
+                        "com.google.android.youtube.music/7.03.52 (Linux; U; Android 14)",
+                    )
+                    .build()
+
+                var stopLoop = false
+                studioAudioHttpClient.newCall(req).execute().use { resp ->
+                    if (!resp.isSuccessful) {
+                        stopLoop = true
+                        return@use
+                    }
+                    // Parse `Content-Range: bytes 0-524287/3412890` if present
+                    resp.header("Content-Range")?.let { cr ->
+                        val slash = cr.lastIndexOf('/')
+                        if (slash > 0) {
+                            cr.substring(slash + 1).trim().toLongOrNull()?.let { total ->
+                                knownTotal = min(total, 14_000_000L)
+                            }
+                        }
+                    }
+                    val body = resp.body ?: run {
+                        stopLoop = true
+                        return@use
+                    }
+                    val stream = body.byteStream()
+                    var chunkRead = 0L
+                    while (true) {
+                        val n = stream.read(copyBuf)
+                        if (n <= 0) break
+                        fos.write(copyBuf, 0, n)
+                        chunkRead += n
+                        if (resp.code == 200 && offset + chunkRead >= knownTotal) break
+                    }
+                    if (resp.code == 200 || chunkRead <= 0L) {
+                        offset += chunkRead
+                        stopLoop = true
+                    } else {
+                        offset += chunkRead
+                    }
+                }
+                if (stopLoop) break
+            }
+        }
+        outFile.takeIf { it.exists() && it.length() > 8_192L } ?: run {
+            outFile.delete()
+            null
+        }
+    } catch (_: Throwable) {
+        runCatching { outFile.delete() }
+        null
+    }
+}
+
+/**
+ * Universal audio clip pipeline:
+ * 1. Extracts `[clipStartMs .. clipStartMs + durationMs]` via `MediaExtractor`
+ * 2. Decodes ANY source codec (YouTube Opus `audio/opus`, Vorbis, MP3, FLAC, M4A AAC) to 16-bit PCM
+ * 3. Applies smooth 120ms fade-in & 220ms fade-out
+ * 4. Encodes to universal `AAC-LC` (`audio/mp4a-latm`, 128 kbps) so `MediaMuxer` produces a 100% compatible MP4!
+ */
+private suspend fun prepareSyncedAacAudioTrack(
+    context: Context,
+    source: StudioAudioSource,
+    clipStartMs: Long,
+    durationMs: Long,
+): PreparedAacTrack? = withContext(Dispatchers.IO) {
+    var tempFile: File? = null
+    var extractor: MediaExtractor? = null
+    var decoder: MediaCodec? = null
+    var encoder: MediaCodec? = null
+
+    try {
+        extractor = MediaExtractor()
+        when (source) {
+            is StudioAudioSource.Local -> extractor.setDataSource(context, source.uri, null)
+            is StudioAudioSource.Remote -> {
+                tempFile = downloadRemoteAudioToTempFile(context, source.streamUrl, source.contentLength)
+                    ?: return@withContext null
+                extractor.setDataSource(tempFile.absolutePath)
+            }
+        }
+
+        var audioTrackIndex = -1
+        var srcFormat: MediaFormat? = null
+        var srcMime = ""
+        for (i in 0 until extractor.trackCount) {
+            val fmt = extractor.getTrackFormat(i)
+            val mime = fmt.getString(MediaFormat.KEY_MIME).orEmpty()
+            if (mime.startsWith("audio/")) {
+                audioTrackIndex = i
+                srcFormat = fmt
+                srcMime = mime
+                break
+            }
+        }
+        val trackFmt = srcFormat ?: return@withContext null
+        extractor.selectTrack(audioTrackIndex)
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+            runCatching {
+                trackFmt.setInteger(MediaFormat.KEY_PCM_ENCODING, AudioFormat.ENCODING_PCM_16BIT)
+            }
+        }
+
+        val clipStartUs = clipStartMs.coerceAtLeast(0L) * 1000L
+        val clipDurationUs = durationMs.coerceIn(1500L, 20_000L) * 1000L
+        val clipEndUs = clipStartUs + clipDurationUs
+
+        extractor.seekTo(clipStartUs, MediaExtractor.SEEK_TO_PREVIOUS_SYNC)
+
+        var pcmSampleRate = runCatching { trackFmt.getInteger(MediaFormat.KEY_SAMPLE_RATE) }
+            .getOrDefault(44_100)
+            .coerceIn(8_000, 96_000)
+        var pcmChannels = runCatching { trackFmt.getInteger(MediaFormat.KEY_CHANNEL_COUNT) }
+            .getOrDefault(2)
+            .coerceIn(1, 2)
+        var pcmEncoding = AudioFormat.ENCODING_PCM_16BIT
+
+        decoder = MediaCodec.createDecoderByType(srcMime)
+        decoder.configure(trackFmt, null, null, 0)
+        decoder.start()
+
+        val pcmOut = ByteArrayOutputStream(2 * 1024 * 1024)
+        val decInfo = MediaCodec.BufferInfo()
+        var inputDone = false
+        var outputDone = false
+        var safety = 0
+
+        while (!outputDone && safety++ < 25_000) {
+            if (!inputDone) {
+                val inIdx = decoder.dequeueInputBuffer(5_000L)
+                if (inIdx >= 0) {
+                    val inBuf = decoder.getInputBuffer(inIdx)
+                    if (inBuf != null) {
+                        inBuf.clear()
+                        val sampleSize = extractor.readSampleData(inBuf, 0)
+                        val sampleTimeUs = extractor.sampleTime
+                        if (sampleSize < 0 || (sampleTimeUs > clipEndUs + 350_000L)) {
+                            decoder.queueInputBuffer(
+                                inIdx,
+                                0,
+                                0,
+                                0L,
+                                MediaCodec.BUFFER_FLAG_END_OF_STREAM,
+                            )
+                            inputDone = true
+                        } else {
+                            decoder.queueInputBuffer(
+                                inIdx,
+                                0,
+                                sampleSize,
+                                sampleTimeUs.coerceAtLeast(0L),
+                                0,
+                            )
+                            extractor.advance()
+                        }
+                    }
+                }
+            }
+
+            val outIdx = decoder.dequeueOutputBuffer(decInfo, 5_000L)
+            when {
+                outIdx == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED -> {
+                    val of = decoder.outputFormat
+                    pcmSampleRate = runCatching { of.getInteger(MediaFormat.KEY_SAMPLE_RATE) }
+                        .getOrDefault(pcmSampleRate)
+                        .coerceIn(8_000, 96_000)
+                    pcmChannels = runCatching { of.getInteger(MediaFormat.KEY_CHANNEL_COUNT) }
+                        .getOrDefault(pcmChannels)
+                        .coerceIn(1, 2)
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N && of.containsKey(MediaFormat.KEY_PCM_ENCODING)) {
+                        pcmEncoding = runCatching { of.getInteger(MediaFormat.KEY_PCM_ENCODING) }
+                            .getOrDefault(AudioFormat.ENCODING_PCM_16BIT)
+                    }
+                }
+                outIdx >= 0 -> {
+                    val outBuf = decoder.getOutputBuffer(outIdx)
+                    if (outBuf != null && decInfo.size > 0 &&
+                        (decInfo.flags and MediaCodec.BUFFER_FLAG_CODEC_CONFIG) == 0
+                    ) {
+                        outBuf.position(decInfo.offset)
+                        outBuf.limit(decInfo.offset + decInfo.size)
+                        val rawBytes = ByteArray(decInfo.size)
+                        outBuf.get(rawBytes)
+
+                        val pcm16 = if (pcmEncoding == AudioFormat.ENCODING_PCM_FLOAT) {
+                            convertFloatPcmTo16BitLe(rawBytes)
+                        } else {
+                            rawBytes
+                        }
+
+                        val bytesPerSec = (pcmSampleRate * pcmChannels * 2).coerceAtLeast(1)
+                        val frameDurationUs = (pcm16.size * 1_000_000L) / bytesPerSec
+                        val frameEndUs = decInfo.presentationTimeUs + frameDurationUs
+
+                        if (frameEndUs > clipStartUs) {
+                            var startByte = 0
+                            if (decInfo.presentationTimeUs < clipStartUs) {
+                                val skipUs = clipStartUs - decInfo.presentationTimeUs
+                                val frameAlign = pcmChannels * 2
+                                startByte = (((skipUs * bytesPerSec) / 1_000_000L).toInt() / frameAlign) * frameAlign
+                                startByte = startByte.coerceIn(0, pcm16.size)
+                            }
+                            val targetMaxBytes = ((clipDurationUs * bytesPerSec) / 1_000_000L).toInt()
+                            val remainingNeed = (targetMaxBytes - pcmOut.size()).coerceAtLeast(0)
+                            val copyLen = min(pcm16.size - startByte, remainingNeed)
+                            if (copyLen > 0) {
+                                pcmOut.write(pcm16, startByte, copyLen)
+                            }
+                            if (pcmOut.size() >= targetMaxBytes) {
+                                outputDone = true
+                            }
+                        }
+                    }
+                    decoder.releaseOutputBuffer(outIdx, false)
+                    if ((decInfo.flags and MediaCodec.BUFFER_FLAG_END_OF_STREAM) != 0) {
+                        outputDone = true
+                    }
+                }
+            }
+        }
+
+        val pcmData = pcmOut.toByteArray()
+        if (pcmData.size < 4096) return@withContext null
+
+        // Apply silky 120ms fade-in & 220ms fade-out on 16-bit LE PCM samples
+        applyPcm16FadeInOut(
+            pcm = pcmData,
+            sampleRate = pcmSampleRate,
+            channels = pcmChannels,
+            fadeInMs = 120,
+            fadeOutMs = 220,
+        )
+
+        // Encode 16-bit PCM -> Universal AAC-LC (`audio/mp4a-latm`)
+        val aacFormat = MediaFormat.createAudioFormat(
+            MediaFormat.MIMETYPE_AUDIO_AAC,
+            pcmSampleRate,
+            pcmChannels,
+        ).apply {
+            setInteger(MediaFormat.KEY_AAC_PROFILE, MediaCodecInfo.CodecProfileLevel.AACObjectLC)
+            setInteger(MediaFormat.KEY_BIT_RATE, 128_000)
+            setInteger(MediaFormat.KEY_MAX_INPUT_SIZE, 32_768)
+        }
+
+        encoder = MediaCodec.createEncoderByType(MediaFormat.MIMETYPE_AUDIO_AAC)
+        encoder.configure(aacFormat, null, null, MediaCodec.CONFIGURE_FLAG_ENCODE)
+        encoder.start()
+
+        val packets = mutableListOf<EncodedAudioPacket>()
+        var muxAudioFormat: MediaFormat? = null
+        val encInfo = MediaCodec.BufferInfo()
+        val bytesPerSec = (pcmSampleRate * pcmChannels * 2).coerceAtLeast(1)
+        var readCursor = 0
+        var encInputDone = false
+        var encOutputDone = false
+        var lastPtsUs = 0L
+        var encSafety = 0
+
+        while (!encOutputDone && encSafety++ < 25_000) {
+            if (!encInputDone) {
+                val inIdx = encoder.dequeueInputBuffer(5_000L)
+                if (inIdx >= 0) {
+                    val inBuf = encoder.getInputBuffer(inIdx)
+                    if (inBuf != null) {
+                        inBuf.clear()
+                        val remaining = pcmData.size - readCursor
+                        if (remaining <= 0) {
+                            val eosPts = (pcmData.size * 1_000_000L) / bytesPerSec
+                            encoder.queueInputBuffer(
+                                inIdx,
+                                0,
+                                0,
+                                eosPts,
+                                MediaCodec.BUFFER_FLAG_END_OF_STREAM,
+                            )
+                            encInputDone = true
+                        } else {
+                            val frameAlign = pcmChannels * 2
+                            val chunk = (min(remaining, min(inBuf.remaining(), 8192)) / frameAlign) * frameAlign
+                            val sendLen = if (chunk > 0) chunk else remaining
+                            val ptsUs = (readCursor * 1_000_000L) / bytesPerSec
+                            inBuf.put(pcmData, readCursor, sendLen)
+                            encoder.queueInputBuffer(inIdx, 0, sendLen, ptsUs, 0)
+                            readCursor += sendLen
+                        }
+                    }
+                }
+            }
+
+            val outIdx = encoder.dequeueOutputBuffer(encInfo, 5_000L)
+            when {
+                outIdx == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED -> {
+                    muxAudioFormat = encoder.outputFormat
+                }
+                outIdx >= 0 -> {
+                    val outBuf = encoder.getOutputBuffer(outIdx)
+                    if (outBuf != null &&
+                        encInfo.size > 0 &&
+                        (encInfo.flags and MediaCodec.BUFFER_FLAG_CODEC_CONFIG) == 0
+                    ) {
+                        outBuf.position(encInfo.offset)
+                        outBuf.limit(encInfo.offset + encInfo.size)
+                        val bytes = ByteArray(encInfo.size)
+                        outBuf.get(bytes)
+                        val monotonicPts = max(lastPtsUs, encInfo.presentationTimeUs.coerceAtLeast(0L))
+                        lastPtsUs = monotonicPts + 1L
+                        packets += EncodedAudioPacket(
+                            bytes = bytes,
+                            ptsUs = monotonicPts,
+                            flags = encInfo.flags and MediaCodec.BUFFER_FLAG_END_OF_STREAM.inv(),
+                        )
+                    }
+                    encoder.releaseOutputBuffer(outIdx, false)
+                    if ((encInfo.flags and MediaCodec.BUFFER_FLAG_END_OF_STREAM) != 0) {
+                        encOutputDone = true
+                    }
+                }
+            }
+        }
+
+        val finalFmt = muxAudioFormat ?: return@withContext null
+        if (packets.isEmpty()) return@withContext null
+        PreparedAacTrack(format = finalFmt, packets = packets)
+    } catch (_: Throwable) {
+        null
+    } finally {
+        runCatching { decoder?.stop() }
+        runCatching { decoder?.release() }
+        runCatching { encoder?.stop() }
+        runCatching { encoder?.release() }
+        runCatching { extractor?.release() }
+        runCatching { tempFile?.delete() }
+    }
+}
+
+private fun convertFloatPcmTo16BitLe(floatBytes: ByteArray): ByteArray {
+    val sampleCount = floatBytes.size / 4
+    val src = ByteBuffer.wrap(floatBytes).order(ByteOrder.LITTLE_ENDIAN)
+    val dst = ByteBuffer.allocate(sampleCount * 2).order(ByteOrder.LITTLE_ENDIAN)
+    for (i in 0 until sampleCount) {
+        val f = src.float.coerceIn(-1f, 1f)
+        val s = (f * 32767f).roundToInt().coerceIn(-32768, 32767).toShort()
+        dst.putShort(s)
+    }
+    return dst.array()
+}
+
+private fun applyPcm16FadeInOut(
+    pcm: ByteArray,
+    sampleRate: Int,
+    channels: Int,
+    fadeInMs: Int,
+    fadeOutMs: Int,
+) {
+    val totalSamples = pcm.size / 2
+    val ch = channels.coerceAtLeast(1)
+    val totalFrames = totalSamples / ch
+    if (totalFrames <= 0) return
+
+    val fadeInFrames = ((sampleRate * fadeInMs) / 1000).coerceIn(1, totalFrames / 3 + 1)
+    val fadeOutFrames = ((sampleRate * fadeOutMs) / 1000).coerceIn(1, totalFrames / 3 + 1)
+    val buf = ByteBuffer.wrap(pcm).order(ByteOrder.LITTLE_ENDIAN)
+
+    for (frame in 0 until fadeInFrames) {
+        val gain = frame.toFloat() / fadeInFrames.toFloat()
+        for (c in 0 until ch) {
+            val bytePos = (frame * ch + c) * 2
+            if (bytePos + 1 < pcm.size) {
+                val s = buf.getShort(bytePos)
+                buf.putShort(bytePos, (s * gain).roundToInt().coerceIn(-32768, 32767).toShort())
+            }
+        }
+    }
+    val outStartFrame = (totalFrames - fadeOutFrames).coerceAtLeast(0)
+    for (frame in outStartFrame until totalFrames) {
+        val gain = (totalFrames - 1 - frame).toFloat() / fadeOutFrames.toFloat()
+        for (c in 0 until ch) {
+            val bytePos = (frame * ch + c) * 2
+            if (bytePos + 1 < pcm.size) {
+                val s = buf.getShort(bytePos)
+                buf.putShort(bytePos, (s * gain).roundToInt().coerceIn(-32768, 32767).toShort())
+            }
+        }
+    }
+}
+
+/**
+ * Hardware H.264 + Synced AAC-LC MP4 encoder (`MediaCodec` + `MediaMuxer`).
  */
 private suspend fun exportPrismLyricsVideoMp4(
     context: Context,
     painter: PrismCardPainter,
     timeline: PrismVideoTimeline,
+    audioSource: StudioAudioSource?,
+    includeAudio: Boolean,
     onProgress: (Float) -> Unit,
-): File? = withContext(Dispatchers.Default) {
-    runCatching {
+): Pair<File?, Boolean> = withContext(Dispatchers.Default) {
+    var hasMuxedAudio = false
+    val file = runCatching {
+        onProgress(0.03f)
+        val preparedAudio = if (includeAudio && audioSource != null) {
+            prepareSyncedAacAudioTrack(
+                context = context,
+                source = audioSource,
+                clipStartMs = timeline.clipStartMs,
+                durationMs = timeline.totalDurationMs,
+            )
+        } else {
+            null
+        }
+        val baseProgress = if (includeAudio && audioSource != null) 0.22f else 0.04f
+        onProgress(baseProgress)
+
         val w = painter.width and 1.inv()
         val h = painter.height and 1.inv()
         val fps = 24
@@ -725,14 +1843,15 @@ private suspend fun exportPrismLyricsVideoMp4(
                 MediaFormat.KEY_COLOR_FORMAT,
                 MediaCodecInfo.CodecCapabilities.COLOR_FormatYUV420Flexible,
             )
-            setInteger(MediaFormat.KEY_BIT_RATE, 3_600_000)
+            setInteger(MediaFormat.KEY_BIT_RATE, 3_800_000)
             setInteger(MediaFormat.KEY_FRAME_RATE, fps)
             setInteger(MediaFormat.KEY_I_FRAME_INTERVAL, 1)
         }
 
         val codec = MediaCodec.createEncoderByType(MediaFormat.MIMETYPE_VIDEO_AVC)
         val muxer = MediaMuxer(outFile.absolutePath, MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4)
-        var trackIndex = -1
+        var videoTrackIndex = -1
+        var audioTrackIndex = -1
         var muxerStarted = false
 
         val frameBitmap = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
@@ -750,7 +1869,11 @@ private suspend fun exportPrismLyricsVideoMp4(
                         outIndex == MediaCodec.INFO_TRY_AGAIN_LATER -> break
                         outIndex == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED -> {
                             if (!muxerStarted) {
-                                trackIndex = muxer.addTrack(codec.outputFormat)
+                                videoTrackIndex = muxer.addTrack(codec.outputFormat)
+                                if (preparedAudio != null) {
+                                    audioTrackIndex = runCatching { muxer.addTrack(preparedAudio.format) }
+                                        .getOrDefault(-1)
+                                }
                                 muxer.start()
                                 muxerStarted = true
                             }
@@ -764,7 +1887,7 @@ private suspend fun exportPrismLyricsVideoMp4(
                             ) {
                                 encoded.position(bufferInfo.offset)
                                 encoded.limit(bufferInfo.offset + bufferInfo.size)
-                                muxer.writeSampleData(trackIndex, encoded, bufferInfo)
+                                muxer.writeSampleData(videoTrackIndex, encoded, bufferInfo)
                             }
                             codec.releaseOutputBuffer(outIndex, false)
                             if ((bufferInfo.flags and MediaCodec.BUFFER_FLAG_END_OF_STREAM) != 0) break
@@ -798,13 +1921,7 @@ private suspend fun exportPrismLyricsVideoMp4(
                         if (image != null) {
                             writeArgbToYuv420Image(argb, w, h, image)
                             val ptsUs = (frameIdx * 1_000_000L) / fps
-                            codec.queueInputBuffer(
-                                inIndex,
-                                0,
-                                w * h * 3 / 2,
-                                ptsUs,
-                                0,
-                            )
+                            codec.queueInputBuffer(inIndex, 0, w * h * 3 / 2, ptsUs, 0)
                         } else {
                             val inBuf = codec.getInputBuffer(inIndex)
                             if (inBuf != null) {
@@ -820,7 +1937,8 @@ private suspend fun exportPrismLyricsVideoMp4(
                 }
 
                 if (frameIdx % 4 == 0 || frameIdx == totalFrames - 1) {
-                    onProgress((frameIdx + 1).toFloat() / totalFrames.toFloat())
+                    val vFrac = (frameIdx + 1).toFloat() / totalFrames.toFloat()
+                    onProgress(baseProgress + (0.97f - baseProgress) * vFrac)
                 }
             }
 
@@ -835,6 +1953,17 @@ private suspend fun exportPrismLyricsVideoMp4(
                 )
             }
             drainEncoder(endOfStream = true)
+
+            // Write synced AAC-LC audio packets into MP4 container
+            if (muxerStarted && audioTrackIndex >= 0 && preparedAudio != null) {
+                val audioInfo = MediaCodec.BufferInfo()
+                for (pkt in preparedAudio.packets) {
+                    audioInfo.set(0, pkt.bytes.size, pkt.ptsUs, pkt.flags)
+                    muxer.writeSampleData(audioTrackIndex, ByteBuffer.wrap(pkt.bytes), audioInfo)
+                }
+                hasMuxedAudio = true
+            }
+            onProgress(1f)
             outFile.takeIf { it.exists() && it.length() > 1024L }
         } finally {
             runCatching { codec.stop() }
@@ -843,6 +1972,8 @@ private suspend fun exportPrismLyricsVideoMp4(
             runCatching { muxer.release() }
         }
     }.getOrNull()
+
+    file to hasMuxedAudio
 }
 
 private fun writeArgbToYuv420Image(
@@ -896,7 +2027,7 @@ private fun writeArgbToNv12Buffer(
     argb: IntArray,
     width: Int,
     height: Int,
-    out: java.nio.ByteBuffer,
+    out: ByteBuffer,
 ) {
     val frameSize = width * height
     for (y in 0 until height) {
@@ -969,24 +2100,44 @@ private fun shareMediaFile(
 }
 
 /**
- * Global Prism × BitChord Lyrics Image & Video Studio Host.
- * Mount once at app root (`YumaApp.kt`) so ANY lyrics engine or share button can launch it!
+ * Global Prism × Beatless Lyrics Video & Card Studio Host.
  */
+@androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
 @Composable
 fun PrismLyricsMediaStudioHost() {
     val req by PrismShareStudioController.request.collectAsState()
     val currentReq = req ?: return
 
     val context = LocalContext.current
+    val playerConnection = LocalPlayerConnection.current
     val scope = rememberCoroutineScope()
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
     var exportFormat by remember(currentReq) { mutableStateOf(PrismExportFormat.VIDEO_MP4) }
     var isStoryAspect by remember(currentReq) { mutableStateOf(true) }
-    var template by remember(currentReq) { mutableStateOf(PrismCardTemplate.PRISM_LIQUID_GLASS) }
+    var template by remember(currentReq) { mutableStateOf(PrismCardTemplate.BEATLESS_CODE_VINYL) }
+    var includeAudio by remember(currentReq) { mutableStateOf(true) }
     var showBrandMark by remember(currentReq) { mutableStateOf(true) }
     var selectedIndices by remember(currentReq) {
         mutableStateOf(currentReq.initialSelectedIndices.ifEmpty { listOf(0) })
+    }
+
+    val currentLocalMediaUri = remember(currentReq.songId, playerConnection) {
+        val currentItem = playerConnection?.player?.currentMediaItem
+        if (currentItem != null && currentItem.mediaId == currentReq.songId) {
+            currentItem.localConfiguration?.uri
+        } else {
+            null
+        }
+    }
+
+    var resolvedAudioSource by remember(currentReq.songId) { mutableStateOf<StudioAudioSource?>(null) }
+    LaunchedEffect(currentReq.songId, currentLocalMediaUri) {
+        resolvedAudioSource = resolveStudioAudioSource(
+            context = context,
+            songId = currentReq.songId,
+            localMediaUri = currentLocalMediaUri,
+        )
     }
 
     var coverBitmap by remember(currentReq.coverUrl) { mutableStateOf<Bitmap?>(null) }
@@ -1013,6 +2164,73 @@ fun PrismLyricsMediaStudioHost() {
     }
     val timeline = remember(currentReq.lines, sortedSelected) {
         buildPrismTimeline(currentReq.lines, sortedSelected)
+    }
+
+    var isExporting by remember { mutableStateOf(false) }
+    var exportProgress by remember { mutableFloatStateOf(0f) }
+
+    // Live synced snippet audio player inside Studio preview (`suaranya bisa nyala`!)
+    val previewExo = remember(context) {
+        val http = DefaultHttpDataSource.Factory()
+            .setUserAgent("com.google.android.youtube.music/7.03.52 (Linux; U; Android 14)")
+            .setAllowCrossProtocolRedirects(true)
+        ExoPlayer.Builder(context)
+            .setMediaSourceFactory(DefaultMediaSourceFactory(http))
+            .build()
+            .apply {
+                setAudioAttributes(
+                    AudioAttributes.Builder()
+                        .setUsage(C.USAGE_MEDIA)
+                        .setContentType(C.AUDIO_CONTENT_TYPE_MUSIC)
+                        .build(),
+                    false,
+                )
+                repeatMode = Player.REPEAT_MODE_OFF
+            }
+    }
+
+    DisposableEffect(Unit) {
+        val mainPlayer = playerConnection?.player
+        val wasMainPlaying = mainPlayer?.isPlaying == true
+        if (wasMainPlaying) {
+            runCatching { mainPlayer?.pause() }
+        }
+        onDispose {
+            runCatching { previewExo.release() }
+            if (wasMainPlaying) {
+                runCatching { mainPlayer?.play() }
+            }
+        }
+    }
+
+    LaunchedEffect(resolvedAudioSource) {
+        val src = resolvedAudioSource ?: return@LaunchedEffect
+        val uri = when (src) {
+            is StudioAudioSource.Local -> src.uri
+            is StudioAudioSource.Remote -> Uri.parse(src.streamUrl)
+        }
+        runCatching {
+            previewExo.setMediaItem(MediaItem.fromUri(uri))
+            previewExo.prepare()
+        }
+    }
+
+    val shouldPlayPreviewAudio = includeAudio &&
+        exportFormat == PrismExportFormat.VIDEO_MP4 &&
+        !isExporting &&
+        resolvedAudioSource != null
+
+    LaunchedEffect(shouldPlayPreviewAudio, timeline.clipStartMs, timeline.totalDurationMs, resolvedAudioSource) {
+        runCatching {
+            if (shouldPlayPreviewAudio) {
+                previewExo.seekTo(timeline.clipStartMs)
+                previewExo.volume = 1f
+                previewExo.playWhenReady = true
+                previewExo.play()
+            } else {
+                previewExo.pause()
+            }
+        }
     }
 
     val previewPainter = remember(
@@ -1045,13 +2263,25 @@ fun PrismLyricsMediaStudioHost() {
     }
     var previewTick by remember { mutableLongStateOf(0L) }
 
-    LaunchedEffect(previewPainter, exportFormat, timeline) {
+    LaunchedEffect(previewPainter, exportFormat, timeline, shouldPlayPreviewAudio) {
         val startMs = System.currentTimeMillis()
         while (isActive) {
             withFrameMillis {
-                val nowElapsed = (System.currentTimeMillis() - startMs) % timeline.totalDurationMs.coerceAtLeast(1L)
+                val durMs = timeline.totalDurationMs.coerceAtLeast(1L)
+                val nowElapsed = if (shouldPlayPreviewAudio && previewExo.playbackState == Player.STATE_READY) {
+                    val pos = previewExo.currentPosition
+                    if (pos >= timeline.clipStartMs + durMs || pos < timeline.clipStartMs - 400L) {
+                        previewExo.seekTo(timeline.clipStartMs)
+                        0L
+                    } else {
+                        (pos - timeline.clipStartMs).coerceIn(0L, durMs)
+                    }
+                } else {
+                    (System.currentTimeMillis() - startMs) % durMs
+                }
+
                 val (activeOrd, sweep) = timeline.activeAt(nowElapsed)
-                val overall = nowElapsed.toFloat() / timeline.totalDurationMs.coerceAtLeast(1L).toFloat()
+                val overall = nowElapsed.toFloat() / durMs.toFloat()
                 val phase = overall * (2f * PI.toFloat())
                 val outBmp = Bitmap.createBitmap(
                     previewPainter.width,
@@ -1073,9 +2303,6 @@ fun PrismLyricsMediaStudioHost() {
         }
     }
 
-    var isExporting by remember { mutableStateOf(false) }
-    var exportProgress by remember { mutableFloatStateOf(0f) }
-
     suspend fun generateOutputFile(forShare: Boolean) {
         if (isExporting) return
         val caption = "${currentReq.songTitle} — ${currentReq.artists}"
@@ -1094,7 +2321,7 @@ fun PrismLyricsMediaStudioHost() {
         }
 
         isExporting = true
-        exportProgress = 0.04f
+        exportProgress = 0.03f
         try {
             if (exportFormat == PrismExportFormat.IMAGE_PNG) {
                 val file = withContext(Dispatchers.Default) {
@@ -1131,6 +2358,11 @@ fun PrismLyricsMediaStudioHost() {
                     ).show()
                 }
             } else {
+                val audioSrc = resolvedAudioSource ?: resolveStudioAudioSource(
+                    context = context,
+                    songId = currentReq.songId,
+                    localMediaUri = currentLocalMediaUri,
+                )
                 val vidW = 720
                 val vidH = if (isStoryAspect) 1280 else 720
                 val vidPainter = PrismCardPainter(
@@ -1144,10 +2376,12 @@ fun PrismLyricsMediaStudioHost() {
                     coverBitmap = coverBitmap,
                     fallbackAccentArgb = currentReq.accentColorArgb,
                 )
-                val mp4 = exportPrismLyricsVideoMp4(
+                val (mp4, muxedAudioOk) = exportPrismLyricsVideoMp4(
                     context = context,
                     painter = vidPainter,
                     timeline = timeline,
+                    audioSource = audioSrc,
+                    includeAudio = includeAudio,
                     onProgress = { p -> exportProgress = p },
                 )
                 if (mp4 == null) {
@@ -1156,9 +2390,10 @@ fun PrismLyricsMediaStudioHost() {
                     shareMediaFile(context, mp4, "video/mp4", caption)
                 } else {
                     val uri = saveFileToGallery(context, mp4, "video/mp4", isVideo = true)
+                    val audioBadge = if (muxedAudioOk) "dengan Suara AAC" else "(Tanpa Audio)"
                     Toast.makeText(
                         context,
-                        if (uri != null) "Video Lirik MP4 tersimpan ke Galeri (Movies/Noctyra)"
+                        if (uri != null) "Video Lirik MP4 $audioBadge tersimpan ke Galeri (Movies/Noctyra)"
                         else "Gagal menyimpan video",
                         Toast.LENGTH_SHORT,
                     ).show()
@@ -1178,7 +2413,7 @@ fun PrismLyricsMediaStudioHost() {
     ) {
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            verticalArrangement = Arrangement.spacedBy(11.dp),
             modifier = Modifier
                 .fillMaxWidth()
                 .navigationBarsPadding()
@@ -1192,20 +2427,20 @@ fun PrismLyricsMediaStudioHost() {
             ) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "✦ Prism Lyrics Video & Card Studio",
+                        text = "✦ Beatless & Prism Lyrics Video Studio",
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
                         color = Color.White,
                     )
                     Text(
-                        text = "Buat Video Lirik Animasi (MP4) atau Gambar Kartu HD (PNG)",
+                        text = "Coding + Vinyl Berputar & Ekspor MP4 dengan Suara Lagu Asli",
                         style = MaterialTheme.typography.bodySmall,
-                        color = Color.White.copy(alpha = 0.68f),
+                        color = Color.White.copy(alpha = 0.72f),
                     )
                 }
             }
 
-            // 1. Format Switcher (Video MP4 / Gambar HD / Teks)
+            // 1. Format Switcher (Video MP4 + Suara / Gambar HD / Teks)
             Row(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 modifier = Modifier.fillMaxWidth(),
@@ -1224,26 +2459,27 @@ fun PrismLyricsMediaStudioHost() {
                                 CircleShape,
                             )
                             .clickable(enabled = !isExporting) { exportFormat = fmt }
-                            .padding(vertical = 9.dp),
+                            .padding(vertical = 9.dp, horizontal = 4.dp),
                     ) {
                         Text(
                             text = fmt.label,
-                            fontSize = 12.sp,
+                            fontSize = 11.sp,
                             fontWeight = FontWeight.Bold,
                             color = if (sel) Color(0xFF04101E) else Color.White,
                             maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
                         )
                     }
                 }
             }
 
-            // 2. Aspect Ratio + Brand Toggle Row
+            // 2. Aspect Ratio + Audio Sound Toggle (`suaranya bisa nyala`)
             if (exportFormat != PrismExportFormat.PLAIN_TEXT) {
                 Row(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     modifier = Modifier.fillMaxWidth(),
                 ) {
-                    listOf(true to "📱 9:16 Story (IG/WA/TikTok)", false to "⬜ 1:1 Post Square").forEach { (story, label) ->
+                    listOf(true to "📱 9:16 Story", false to "⬜ 1:1 Square").forEach { (story, label) ->
                         val sel = isStoryAspect == story
                         Box(
                             contentAlignment = Alignment.Center,
@@ -1257,14 +2493,42 @@ fun PrismLyricsMediaStudioHost() {
                                     CircleShape,
                                 )
                                 .clickable(enabled = !isExporting) { isStoryAspect = story }
-                                .padding(vertical = 7.dp, horizontal = 8.dp),
+                                .padding(vertical = 7.dp, horizontal = 6.dp),
                         ) {
                             Text(label, fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold, color = Color.White, maxLines = 1)
                         }
                     }
+
+                    if (exportFormat == PrismExportFormat.VIDEO_MP4) {
+                        Box(
+                            contentAlignment = Alignment.Center,
+                            modifier = Modifier
+                                .weight(1.15f)
+                                .clip(CircleShape)
+                                .background(
+                                    if (includeAudio) Color(0xFF22C55E).copy(alpha = 0.28f)
+                                    else Color.White.copy(alpha = 0.08f),
+                                )
+                                .border(
+                                    0.9.dp,
+                                    if (includeAudio) Color(0xFF4ADE80) else Color.White.copy(alpha = 0.18f),
+                                    CircleShape,
+                                )
+                                .clickable(enabled = !isExporting) { includeAudio = !includeAudio }
+                                .padding(vertical = 7.dp, horizontal = 8.dp),
+                        ) {
+                            Text(
+                                text = if (includeAudio) "🔊 Suara Lagu: ON" else "🔇 Suara: OFF",
+                                fontSize = 11.5.sp,
+                                fontWeight = FontWeight.ExtraBold,
+                                color = if (includeAudio) Color(0xFFBBF7D0) else Color.White.copy(alpha = 0.7f),
+                                maxLines = 1,
+                            )
+                        }
+                    }
                 }
 
-                // 3. Horizontally Scrollable Prism Card Templates
+                // 3. Horizontally Scrollable Templates (`BEATLESS_CODE_VINYL` first!)
                 LazyRow(
                     contentPadding = PaddingValues(horizontal = 2.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -1276,11 +2540,11 @@ fun PrismLyricsMediaStudioHost() {
                             modifier = Modifier
                                 .clip(CircleShape)
                                 .background(
-                                    if (sel) Color(0xFF7CE8FF).copy(alpha = 0.28f)
+                                    if (sel) Color(0xFF7CE8FF).copy(alpha = 0.30f)
                                     else Color.White.copy(alpha = 0.08f),
                                 )
                                 .border(
-                                    0.85.dp,
+                                    0.9.dp,
                                     if (sel) Color(0xFF7CE8FF) else Color.White.copy(alpha = 0.16f),
                                     CircleShape,
                                 )
@@ -1297,7 +2561,7 @@ fun PrismLyricsMediaStudioHost() {
                     }
                 }
 
-                // 4. Live Animated Preview Frame
+                // 4. Live Animated + Audio-Synced Preview Frame
                 @Suppress("UNUSED_EXPRESSION")
                 previewTick
                 Box(
@@ -1306,11 +2570,11 @@ fun PrismLyricsMediaStudioHost() {
                         .width(if (isStoryAspect) 196.dp else 236.dp)
                         .aspectRatio(if (isStoryAspect) 9f / 16f else 1f)
                         .clip(RoundedCornerShape(20.dp))
-                        .border(1.dp, Color.White.copy(alpha = 0.24f), RoundedCornerShape(20.dp)),
+                        .border(1.dp, Color.White.copy(alpha = 0.26f), RoundedCornerShape(20.dp)),
                 ) {
                     Image(
                         bitmap = previewBitmap.asImageBitmap(),
-                        contentDescription = "Live Lyrics Preview",
+                        contentDescription = "Live Lyrics Video Preview",
                         contentScale = ContentScale.Crop,
                         modifier = Modifier.fillMaxSize(),
                     )
@@ -1385,8 +2649,13 @@ fun PrismLyricsMediaStudioHost() {
                             .height(6.dp)
                             .clip(CircleShape),
                     )
+                    val stageLabel = if (includeAudio && exportProgress < 0.22f) {
+                        "Menyiapkan audio lagu AAC (${(exportProgress * 100).roundToInt()}%)..."
+                    } else {
+                        "Merender video & menyatukan audio (${(exportProgress * 100).roundToInt()}%)..."
+                    }
                     Text(
-                        text = "Merender ${(exportProgress * 100).roundToInt()}%...",
+                        text = stageLabel,
                         fontSize = 12.sp,
                         fontWeight = FontWeight.SemiBold,
                         color = Color(0xFF7CE8FF),

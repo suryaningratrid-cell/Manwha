@@ -1226,7 +1226,7 @@ enum class LyricsBackgroundAnimation(val label: String) {
 val LyricsBackgroundAnimationKey = stringPreferencesKey("noctyra_lyrics_bg_animation_v1")
 
 /**
- * BitChord Dynamic Island preferences (ported from BitChord / Bitchord-HyperIsland / Lirika).
+ * Fused Liquid Glass × HyperIsland (1812z) × One UI Dynamic Island (sampple-korea) × BitChord preferences.
  */
 enum class BitChordDynamicIslandMode(val label: String) {
     IN_APP("Aktif di Aplikasi"),
@@ -1235,13 +1235,28 @@ enum class BitChordDynamicIslandMode(val label: String) {
 }
 
 enum class BitChordDynamicIslandStyle(val label: String) {
-    LYRICS_AND_WAVE("Lirik + Gelombang"),
-    WAVE_COMPACT("Ringkas Cover + Wave"),
-    WIDE_KARAOKE("Karaoke Lebar"),
+    HYPER_SPLIT_GLASS("🫧 HyperIsland Split"),
+    ONEUI_FROST_GLOW("✦ One UI Liquid Glow"),
+    LYRICS_AND_WAVE("💎 Liquid Dual-Wing"),
+    WIDE_KARAOKE("🎤 Karaoke Kristal"),
+    WAVE_COMPACT("◉ Mini Vinyl + Wave"),
+}
+
+enum class DynamicIslandGlassTint(val label: String, val swatchHex: Long) {
+    ICE_CYAN("🩵 Ice Cyan", 0xFF5CE1FF),
+    SAKURA_ROSE("🌸 Sakura Rose", 0xFFFF7EB6),
+    AURORA_VIOLET("💜 Aurora Violet", 0xFFB388FF),
+    EMERALD_MINT("💚 Emerald Mint", 0xFF4ADE80),
+    AMBER_GOLD("🧡 Amber Gold", 0xFFFFB74D),
+    CRYSTAL_CLEAR("💎 Crystal Clear", 0xFFE6F4FF),
+    AUTO_COVER("🎨 Warna Sampul", 0xFF7CE8FF),
+    CUSTOM_HUE("🌈 Warna Bebas", 0xFFFF6EC7),
 }
 
 val BitChordDynamicIslandModeKey = stringPreferencesKey("bitchord_dynamic_island_mode_v1")
-val BitChordDynamicIslandStyleKey = stringPreferencesKey("bitchord_dynamic_island_style_v1")
+val BitChordDynamicIslandStyleKey = stringPreferencesKey("bitchord_dynamic_island_style_v2")
+val DynamicIslandGlassTintKey = stringPreferencesKey("dynamic_island_glass_tint_v1")
+val DynamicIslandCustomHueKey = floatPreferencesKey("dynamic_island_custom_hue_v1")
 val BitChordDynamicIslandKaraokeKey = booleanPreferencesKey("bitchord_dynamic_island_karaoke_v1")
 val BitChordDynamicIslandVinylSpinKey = booleanPreferencesKey("bitchord_dynamic_island_vinyl_spin_v1")
 

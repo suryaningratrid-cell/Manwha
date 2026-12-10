@@ -253,17 +253,21 @@ fun CustomizationMenuContent(
 
         Spacer(modifier = Modifier.height(12.dp))
 
-        // 1b. BitChord Dynamic Island Quick Picker
+        // 1b. Liquid Glass Dynamic Island Quick Picker (HyperIsland × One UI × Colored Glass)
         val (islandMode, onIslandModeChange) = rememberEnumPreference(
             moe.rukamori.archivetune.constants.BitChordDynamicIslandModeKey,
             defaultValue = moe.rukamori.archivetune.constants.BitChordDynamicIslandMode.IN_APP,
         )
         val (islandStyle, onIslandStyleChange) = rememberEnumPreference(
             moe.rukamori.archivetune.constants.BitChordDynamicIslandStyleKey,
-            defaultValue = moe.rukamori.archivetune.constants.BitChordDynamicIslandStyle.LYRICS_AND_WAVE,
+            defaultValue = moe.rukamori.archivetune.constants.BitChordDynamicIslandStyle.HYPER_SPLIT_GLASS,
+        )
+        val (islandTint, onIslandTintChange) = rememberEnumPreference(
+            moe.rukamori.archivetune.constants.DynamicIslandGlassTintKey,
+            defaultValue = moe.rukamori.archivetune.constants.DynamicIslandGlassTint.ICE_CYAN,
         )
         NoctyraQuickChipGroup(
-            title = "🏝 BitChord Dynamic Island (Kapsul Lirik & Equalizer)",
+            title = "🫧 Liquid Glass Dynamic Island (Bisa Ditutup ✕)",
             accent = vibrant,
             items = moe.rukamori.archivetune.constants.BitChordDynamicIslandMode.entries.map { it to it.label },
             selected = islandMode,
@@ -277,6 +281,14 @@ fun CustomizationMenuContent(
                 items = moe.rukamori.archivetune.constants.BitChordDynamicIslandStyle.entries.map { it to it.label },
                 selected = islandStyle,
                 onSelect = onIslandStyleChange,
+            )
+            Spacer(modifier = Modifier.height(8.dp))
+            NoctyraQuickChipGroup(
+                title = "Warna Kaca Liquid Glass",
+                accent = vibrant,
+                items = moe.rukamori.archivetune.constants.DynamicIslandGlassTint.entries.map { it to it.label },
+                selected = islandTint,
+                onSelect = onIslandTintChange,
             )
         }
 

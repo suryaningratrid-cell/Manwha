@@ -388,7 +388,7 @@ private fun NoctyraVisualsSection() {
                 defaultValue = moe.rukamori.archivetune.constants.BitChordDynamicIslandMode.IN_APP,
             )
             ListPreference(
-                title = { Text("🏝 BitChord Dynamic Island") },
+                title = { Text("🫧 Liquid Glass Dynamic Island") },
                 icon = { Icon(painterResource(R.drawable.graphic_eq), null, modifier = Modifier.size(24.dp)) },
                 selectedValue = islandMode,
                 values = moe.rukamori.archivetune.constants.BitChordDynamicIslandMode.entries,
@@ -400,7 +400,7 @@ private fun NoctyraVisualsSection() {
         item {
             val (islandStyle, onIslandStyleChange) = rememberEnumPreference(
                 moe.rukamori.archivetune.constants.BitChordDynamicIslandStyleKey,
-                defaultValue = moe.rukamori.archivetune.constants.BitChordDynamicIslandStyle.LYRICS_AND_WAVE,
+                defaultValue = moe.rukamori.archivetune.constants.BitChordDynamicIslandStyle.HYPER_SPLIT_GLASS,
             )
             ListPreference(
                 title = { Text("Gaya Kapsul Dynamic Island") },
@@ -409,6 +409,21 @@ private fun NoctyraVisualsSection() {
                 values = moe.rukamori.archivetune.constants.BitChordDynamicIslandStyle.entries,
                 valueText = { it.label },
                 onValueSelected = onIslandStyleChange,
+            )
+        }
+
+        item {
+            val (islandTint, onIslandTintChange) = rememberEnumPreference(
+                moe.rukamori.archivetune.constants.DynamicIslandGlassTintKey,
+                defaultValue = moe.rukamori.archivetune.constants.DynamicIslandGlassTint.ICE_CYAN,
+            )
+            ListPreference(
+                title = { Text("🎨 Warna Kaca Dynamic Island") },
+                icon = { Icon(painterResource(R.drawable.ic_palette), null, modifier = Modifier.size(24.dp)) },
+                selectedValue = islandTint,
+                values = moe.rukamori.archivetune.constants.DynamicIslandGlassTint.entries,
+                valueText = { it.label },
+                onValueSelected = onIslandTintChange,
             )
         }
 
