@@ -2433,6 +2433,7 @@ fun PrismLyricsMediaStudioHost() {
                     context = context,
                     songId = currentReq.songId,
                     localMediaUri = currentLocalMediaUri,
+                    musicService = playerConnection?.service,
                 )
                 val vidW = 720
                 val vidH = if (isStoryAspect) 1280 else 720
