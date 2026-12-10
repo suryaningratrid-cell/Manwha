@@ -138,6 +138,7 @@ import kotlinx.coroutines.yield
 import moe.rukamori.archivetune.R
 import moe.rukamori.archivetune.constants.AudioQuality
 import moe.rukamori.archivetune.lyrics.model.LyricsEntry
+import moe.rukamori.archivetune.playback.engine.createMediaSourceFactory
 import moe.rukamori.archivetune.ui.component.LyricsSharePayload
 import moe.rukamori.archivetune.ui.component.shareLyricsAsText
 import moe.rukamori.archivetune.ui.main.LocalPlayerConnection
@@ -1332,6 +1333,11 @@ private fun fastBoxBlur(src: Bitmap, passes: Int): Bitmap {
 
 private sealed interface StudioAudioSource {
     data class Local(val uri: Uri) : StudioAudioSource
+    data class Cached(
+        val cache: androidx.media3.datasource.cache.Cache,
+        val cacheKey: String,
+        val songId: String,
+    ) : StudioAudioSource
     data class Remote(val streamUrl: String, val contentLength: Long?) : StudioAudioSource
 }
 
@@ -1355,10 +1361,49 @@ private val studioAudioHttpClient: OkHttpClient by lazy {
         .build()
 }
 
+private fun findFullyOrSubstantiallyCachedKey(
+    musicService: moe.rukamori.archivetune.playback.MusicService?,
+    songId: String,
+): StudioAudioSource.Cached? {
+    val svc = musicService ?: return null
+    val candidateKeys = listOf(
+        moe.rukamori.archivetune.playback.engine.ytStreamCacheKey(songId),
+        moe.rukamori.archivetune.playback.engine.flacStreamCacheKey(songId),
+        songId,
+        moe.rukamori.archivetune.playback.engine.flacCacheKey(songId),
+    )
+    val caches = listOf(svc.downloadCache, svc.playerCache)
+    for (cache in caches) {
+        for (key in candidateKeys) {
+            val metaLen = runCatching {
+                cache.getContentMetadata(key)
+                    .get(androidx.media3.datasource.cache.ContentMetadata.KEY_CONTENT_LENGTH, -1L)
+            }.getOrDefault(-1L)
+            if (metaLen > 0L && runCatching { cache.isCached(key, 0L, metaLen) }.getOrDefault(false)) {
+                return StudioAudioSource.Cached(cache = cache, cacheKey = key, songId = songId)
+            }
+            // Fallback if metadata length was omitted on an older cached entry: verify contiguous span from 0L
+            val spans = runCatching { cache.getCachedSpans(key) }.getOrNull().orEmpty().sortedBy { it.position }
+            if (spans.isNotEmpty() && spans.first().position == 0L) {
+                var contiguousEnd = 0L
+                for (sp in spans) {
+                    if (!sp.isCached || sp.position > contiguousEnd) break
+                    contiguousEnd = kotlin.math.max(contiguousEnd, sp.position + sp.length)
+                }
+                if ((metaLen > 0L && contiguousEnd >= metaLen) || (metaLen <= 0L && contiguousEnd >= 1_200_000L)) {
+                    return StudioAudioSource.Cached(cache = cache, cacheKey = key, songId = songId)
+                }
+            }
+        }
+    }
+    return null
+}
+
 private suspend fun resolveStudioAudioSource(
     context: Context,
     songId: String?,
     localMediaUri: Uri?,
+    musicService: moe.rukamori.archivetune.playback.MusicService?,
 ): StudioAudioSource? = withContext(Dispatchers.IO) {
     if (localMediaUri != null &&
         (localMediaUri.scheme == "content" || localMediaUri.scheme == "file")
@@ -1366,6 +1411,12 @@ private suspend fun resolveStudioAudioSource(
         return@withContext StudioAudioSource.Local(localMediaUri)
     }
     val id = songId?.takeIf { it.isNotBlank() } ?: return@withContext null
+
+    // Zero-Quota Cache-First: reuse `downloadCache` / `playerCache` directly (0 API calls, 0 internet bytes, works offline!)
+    findFullyOrSubstantiallyCachedKey(musicService, id)?.let { cachedHit ->
+        return@withContext cachedHit
+    }
+
     val cm = context.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
     val playbackData = try {
         YTPlayerUtils.playerResponseForPlayback(
@@ -1491,8 +1542,19 @@ private suspend fun prepareSyncedAacAudioTrack(
         extractor = MediaExtractor()
         when (source) {
             is StudioAudioSource.Local -> extractor.setDataSource(context, source.uri, null)
+            is StudioAudioSource.Cached -> {
+                extractor.setDataSource(
+                    moe.rukamori.archivetune.playback.smart.CacheMediaDataSource(
+                        cache = source.cache,
+                        cacheKey = source.cacheKey,
+                    ),
+                )
+            }
             is StudioAudioSource.Remote -> {
-                tempFile = downloadRemoteAudioToTempFile(context, source.streamUrl, source.contentLength)
+                val estNeededBytes = ((clipStartMs + durationMs + 8_000L) * 32L)
+                    .coerceIn(786_432L, 11_000_000L)
+                val boundedLen = source.contentLength?.let { kotlin.math.min(it, estNeededBytes) } ?: estNeededBytes
+                tempFile = downloadRemoteAudioToTempFile(context, source.streamUrl, boundedLen)
                     ?: return@withContext null
                 extractor.setDataSource(tempFile.absolutePath)
             }
@@ -2132,11 +2194,12 @@ fun PrismLyricsMediaStudioHost() {
     }
 
     var resolvedAudioSource by remember(currentReq.songId) { mutableStateOf<StudioAudioSource?>(null) }
-    LaunchedEffect(currentReq.songId, currentLocalMediaUri) {
+    LaunchedEffect(currentReq.songId, currentLocalMediaUri, playerConnection?.service) {
         resolvedAudioSource = resolveStudioAudioSource(
             context = context,
             songId = currentReq.songId,
             localMediaUri = currentLocalMediaUri,
+            musicService = playerConnection?.service,
         )
     }
 
@@ -2169,13 +2232,15 @@ fun PrismLyricsMediaStudioHost() {
     var isExporting by remember { mutableStateOf(false) }
     var exportProgress by remember { mutableFloatStateOf(0f) }
 
-    // Live synced snippet audio player inside Studio preview (`suaranya bisa nyala`!)
-    val previewExo = remember(context) {
+    // Live synced snippet audio player inside Studio preview — uses `MusicService` Cache-First factory (0 Kuota!)
+    val previewExo = remember(context, playerConnection?.service) {
         val http = DefaultHttpDataSource.Factory()
             .setUserAgent("com.google.android.youtube.music/7.03.52 (Linux; U; Android 14)")
             .setAllowCrossProtocolRedirects(true)
+        val mediaSourceFactory = playerConnection?.service?.createMediaSourceFactory()
+            ?: DefaultMediaSourceFactory(http)
         ExoPlayer.Builder(context)
-            .setMediaSourceFactory(DefaultMediaSourceFactory(http))
+            .setMediaSourceFactory(mediaSourceFactory)
             .build()
             .apply {
                 setAudioAttributes(
@@ -2189,7 +2254,7 @@ fun PrismLyricsMediaStudioHost() {
             }
     }
 
-    DisposableEffect(Unit) {
+    DisposableEffect(previewExo) {
         val mainPlayer = playerConnection?.player
         val wasMainPlaying = mainPlayer?.isPlaying == true
         if (wasMainPlaying) {
@@ -2203,14 +2268,20 @@ fun PrismLyricsMediaStudioHost() {
         }
     }
 
-    LaunchedEffect(resolvedAudioSource) {
+    LaunchedEffect(resolvedAudioSource, previewExo) {
         val src = resolvedAudioSource ?: return@LaunchedEffect
-        val uri = when (src) {
-            is StudioAudioSource.Local -> src.uri
-            is StudioAudioSource.Remote -> Uri.parse(src.streamUrl)
+        val mediaItem = when (src) {
+            is StudioAudioSource.Local -> MediaItem.fromUri(src.uri)
+            is StudioAudioSource.Cached ->
+                MediaItem.Builder()
+                    .setMediaId(src.songId)
+                    .setUri(src.songId)
+                    .setCustomCacheKey(src.songId)
+                    .build()
+            is StudioAudioSource.Remote -> MediaItem.fromUri(Uri.parse(src.streamUrl))
         }
         runCatching {
-            previewExo.setMediaItem(MediaItem.fromUri(uri))
+            previewExo.setMediaItem(mediaItem)
             previewExo.prepare()
         }
     }
@@ -2500,10 +2571,12 @@ fun PrismLyricsMediaStudioHost() {
                     }
 
                     if (exportFormat == PrismExportFormat.VIDEO_MP4) {
+                        val isZeroQuotaAudio = resolvedAudioSource is StudioAudioSource.Cached ||
+                            resolvedAudioSource is StudioAudioSource.Local
                         Box(
                             contentAlignment = Alignment.Center,
                             modifier = Modifier
-                                .weight(1.15f)
+                                .weight(1.22f)
                                 .clip(CircleShape)
                                 .background(
                                     if (includeAudio) Color(0xFF22C55E).copy(alpha = 0.28f)
@@ -2518,8 +2591,12 @@ fun PrismLyricsMediaStudioHost() {
                                 .padding(vertical = 7.dp, horizontal = 8.dp),
                         ) {
                             Text(
-                                text = if (includeAudio) "🔊 Suara Lagu: ON" else "🔇 Suara: OFF",
-                                fontSize = 11.5.sp,
+                                text = when {
+                                    !includeAudio -> "🔇 Suara: OFF"
+                                    isZeroQuotaAudio -> "⚡🔊 Cache (0 Kuota)"
+                                    else -> "🔊 Suara Lagu: ON"
+                                },
+                                fontSize = 11.sp,
                                 fontWeight = FontWeight.ExtraBold,
                                 color = if (includeAudio) Color(0xFFBBF7D0) else Color.White.copy(alpha = 0.7f),
                                 maxLines = 1,

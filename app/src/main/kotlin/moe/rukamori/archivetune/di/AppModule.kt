@@ -175,7 +175,7 @@ object AppModule {
         databaseProvider: DatabaseProvider,
     ): Cache =
         LazyCache {
-            val cacheSize = context.dataStore.get(MaxSongCacheSizeKey, 1024)
+            val cacheSize = context.dataStore.get(MaxSongCacheSizeKey, 2048)
             val evictor =
                 when (cacheSize) {
                     -1 -> NoOpCacheEvictor()

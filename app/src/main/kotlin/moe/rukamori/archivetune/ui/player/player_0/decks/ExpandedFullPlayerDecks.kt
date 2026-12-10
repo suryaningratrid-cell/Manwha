@@ -278,6 +278,37 @@ internal fun DeckQuickUtilityTopBar(
             moe.rukamori.archivetune.constants.BitChordDynamicIslandModeKey,
             defaultValue = moe.rukamori.archivetune.constants.BitChordDynamicIslandMode.IN_APP,
         )
+        var isSongCachedZeroQuota by remember(floatingSnap.songId) { mutableStateOf(false) }
+        LaunchedEffect(floatingSnap.songId, playerConnection?.service) {
+            val id = floatingSnap.songId
+            val svc = playerConnection?.service
+            if (id.isBlank() || svc == null) {
+                isSongCachedZeroQuota = false
+                return@LaunchedEffect
+            }
+            val keys = listOf(
+                moe.rukamori.archivetune.playback.engine.ytStreamCacheKey(id),
+                moe.rukamori.archivetune.playback.engine.flacStreamCacheKey(id),
+                id,
+                moe.rukamori.archivetune.playback.engine.flacCacheKey(id),
+            )
+            while (kotlinx.coroutines.currentCoroutineContext()[kotlinx.coroutines.Job]?.isActive != false) {
+                val cachedNow = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                    listOf(svc.downloadCache, svc.playerCache).any { cache ->
+                        keys.any { k ->
+                            val len = runCatching {
+                                cache.getContentMetadata(k)
+                                    .get(androidx.media3.datasource.cache.ContentMetadata.KEY_CONTENT_LENGTH, -1L)
+                            }.getOrDefault(-1L)
+                            len > 0L && runCatching { cache.isCached(k, 0L, len) }.getOrDefault(false)
+                        }
+                    }
+                }
+                isSongCachedZeroQuota = cachedNow
+                if (cachedNow) break
+                kotlinx.coroutines.delay(2500L)
+            }
+        }
         Row(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -285,6 +316,33 @@ internal fun DeckQuickUtilityTopBar(
                 .fillMaxWidth()
                 .horizontalScroll(rememberScrollState()),
         ) {
+                if (isSongCachedZeroQuota) {
+                    Box(
+                        modifier = Modifier
+                            .clip(CircleShape)
+                            .background(Color(0xFF22C55E).copy(alpha = 0.24f))
+                            .border(0.75.dp, Color(0xFF4ADE80).copy(alpha = 0.60f), CircleShape)
+                            .clickable {
+                                haptics.click()
+                                android.widget.Toast.makeText(
+                                    context,
+                                    "⚡ Lagu ini sudah 100% di Cache — bisa diputar ulang kapan saja (online/offline) tanpa kuota!",
+                                    android.widget.Toast.LENGTH_SHORT,
+                                ).show()
+                            }
+                            .padding(horizontal = 9.dp, vertical = 5.dp),
+                    ) {
+                        Text(
+                            text = "⚡ Cache 0 Kuota",
+                            style = TextStyle(
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = Color(0xFFBBF7D0),
+                                fontFamily = fontFamily,
+                            ),
+                        )
+                    }
+                }
                 // 1-tap N-Zik Visualizer Cycle Pill
                 val visActive = visType != moe.rukamori.archivetune.constants.NoctyraVisualizerType.DISABLED
                 val visShortLabel = when (visType) {
@@ -368,7 +426,7 @@ internal fun DeckQuickUtilityTopBar(
                                 moe.rukamori.archivetune.constants.BitChordDynamicIslandMode.SYSTEM_WIDE ->
                                     moe.rukamori.archivetune.constants.BitChordDynamicIslandMode.OFF
                             }
-                            onIslandModeChange(next)
+                            moe.rukamori.archivetune.floating.FloatingLyricsController.setDynamicIslandMode(context, next)
                         }
                         .padding(horizontal = 9.dp, vertical = 5.dp),
                 ) {

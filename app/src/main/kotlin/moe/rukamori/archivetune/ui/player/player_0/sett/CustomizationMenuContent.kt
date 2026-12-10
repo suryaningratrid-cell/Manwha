@@ -267,11 +267,13 @@ fun CustomizationMenuContent(
             defaultValue = moe.rukamori.archivetune.constants.DynamicIslandGlassTint.ICE_CYAN,
         )
         NoctyraQuickChipGroup(
-            title = "🫧 Liquid Glass Dynamic Island (Bisa Ditutup ✕)",
+            title = "🫧 Liquid Glass Dynamic Island (Bisa Ditaruh Luar Aplikasi & Ditutup ✕)",
             accent = vibrant,
             items = moe.rukamori.archivetune.constants.BitChordDynamicIslandMode.entries.map { it to it.label },
             selected = islandMode,
-            onSelect = onIslandModeChange,
+            onSelect = { nextMode ->
+                moe.rukamori.archivetune.floating.FloatingLyricsController.setDynamicIslandMode(localContext, nextMode)
+            },
         )
         if (islandMode != moe.rukamori.archivetune.constants.BitChordDynamicIslandMode.OFF) {
             Spacer(modifier = Modifier.height(8.dp))

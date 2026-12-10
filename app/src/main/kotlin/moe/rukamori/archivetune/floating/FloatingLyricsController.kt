@@ -1,6 +1,8 @@
 /*
- * Noctyra Music — System-Wide Floating Lyrics Controller
- * Inspired by realidkroo/Mochy-Music `floating/FloatingLyrics.kt` (GPL-3.0)
+ * Noctyra Music — System-Wide Floating Lyrics & Dynamic Island Overlay Controller
+ * Coordinates `FloatingLyricsService` + `DynamicIslandOverlayService` directly from `MusicService`
+ * so both overlays stay 100% responsive outside the app, update animated lyrics on every track change,
+ * and support instant 1-tap track switching (`⏮`, `⏯`, `⏭`).
  */
 
 package moe.rukamori.archivetune.floating
@@ -39,6 +41,10 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import moe.rukamori.archivetune.MainActivity
+import moe.rukamori.archivetune.constants.BitChordDynamicIslandMode
+import moe.rukamori.archivetune.constants.BitChordDynamicIslandModeKey
+import moe.rukamori.archivetune.constants.DynamicIslandPosXKey
+import moe.rukamori.archivetune.constants.DynamicIslandPosYKey
 import moe.rukamori.archivetune.constants.FloatingLyricsEnabledKey
 import moe.rukamori.archivetune.constants.FloatingLyricsFontScaleKey
 import moe.rukamori.archivetune.constants.FloatingLyricsPillCollapsedKey
@@ -55,6 +61,7 @@ import moe.rukamori.archivetune.lyrics.LyricsHelper
 import moe.rukamori.archivetune.lyrics.model.LyricsEntry
 import moe.rukamori.archivetune.lyrics.parsing.LrcParser
 import moe.rukamori.archivetune.playback.MusicService
+import moe.rukamori.archivetune.ui.island.DynamicIslandOverlayService
 import moe.rukamori.archivetune.utils.dataStore
 
 data class FloatingLyricsSnapshot(
@@ -62,6 +69,10 @@ data class FloatingLyricsSnapshot(
     val userEnabled: Boolean = false,
     val systemOverlayPermitted: Boolean = false,
     val serviceOverlayMounted: Boolean = false,
+    val islandOverlayMounted: Boolean = false,
+    val islandMode: BitChordDynamicIslandMode = BitChordDynamicIslandMode.IN_APP,
+    val islandSavedPosX: Int? = null,
+    val islandSavedPosY: Int? = null,
     val showSetupPrompt: Boolean = false,
     val collapsedToOrb: Boolean = false,
     val hasTrack: Boolean = false,
@@ -109,8 +120,15 @@ object FloatingLyricsController {
     @Volatile
     private var pendingEnableAfterPermission: Boolean = false
 
+    @Volatile
+    private var pendingIslandAfterPermission: Boolean = false
+
     fun markServiceOverlayMounted(mounted: Boolean) {
         _snapshot.update { it.copy(serviceOverlayMounted = mounted) }
+    }
+
+    fun markIslandOverlayMounted(mounted: Boolean) {
+        _snapshot.update { it.copy(islandOverlayMounted = mounted) }
     }
 
     fun initializeFromContext(context: Context) {
@@ -118,43 +136,58 @@ object FloatingLyricsController {
         if (standalonePrefsJob?.isActive == true) return
         standalonePrefsJob = fallbackScope.launch {
             appContext.dataStore.data
-                .map { prefs ->
-                    FloatingPrefsBundle(
-                        enabled = prefs[FloatingLyricsEnabledKey] ?: false,
-                        style = prefs[FloatingLyricsStyleKey]?.let { name ->
-                            FloatingLyricsStyle.entries.find { it.name == name }
-                        } ?: FloatingLyricsStyle.MOCHY_BUBBLE,
-                        showInApp = prefs[FloatingLyricsShowInAppKey] ?: true,
-                        collapsedToOrb = prefs[FloatingLyricsPillCollapsedKey] ?: false,
-                        touchLocked = prefs[FloatingLyricsTouchLockKey] ?: false,
-                        fontScale = (prefs[FloatingLyricsFontScaleKey] ?: 1f).coerceIn(0.75f, 1.45f),
-                        vibrantColor = prefs[LastVibrantColorKey] ?: 0,
-                        posX = prefs[FloatingLyricsPosXKey],
-                        posY = prefs[FloatingLyricsPosYKey],
-                    )
-                }
+                .map { prefs -> readPrefsBundle(prefs) }
                 .distinctUntilChanged()
                 .collectLatest { bundle ->
-                    val permitted = canDrawOverlays(appContext)
-                    val effectiveEnabled = bundle.enabled && permitted
-                    _snapshot.update { prev ->
-                        prev.copy(
-                            enabled = effectiveEnabled,
-                            userEnabled = bundle.enabled,
-                            systemOverlayPermitted = permitted,
-                            collapsedToOrb = bundle.collapsedToOrb,
-                            style = bundle.style,
-                            showInApp = bundle.showInApp,
-                            touchLocked = bundle.touchLocked,
-                            fontScale = bundle.fontScale,
-                            vibrantColor = if (bundle.vibrantColor != 0) bundle.vibrantColor else prev.vibrantColor,
-                            savedPosX = bundle.posX ?: prev.savedPosX,
-                            savedPosY = bundle.posY ?: prev.savedPosY,
-                        )
-                    }
-                    syncOverlayService(appContext, effectiveEnabled)
+                    applyPrefsBundle(appContext, bundle)
                 }
         }
+    }
+
+    private fun readPrefsBundle(prefs: Preferences): FloatingPrefsBundle =
+        FloatingPrefsBundle(
+            enabled = prefs[FloatingLyricsEnabledKey] ?: false,
+            style = prefs[FloatingLyricsStyleKey]?.let { name ->
+                FloatingLyricsStyle.entries.find { it.name == name }
+            } ?: FloatingLyricsStyle.MOCHY_BUBBLE,
+            showInApp = prefs[FloatingLyricsShowInAppKey] ?: true,
+            collapsedToOrb = prefs[FloatingLyricsPillCollapsedKey] ?: false,
+            touchLocked = prefs[FloatingLyricsTouchLockKey] ?: false,
+            fontScale = (prefs[FloatingLyricsFontScaleKey] ?: 1f).coerceIn(0.75f, 1.45f),
+            vibrantColor = prefs[LastVibrantColorKey] ?: 0,
+            posX = prefs[FloatingLyricsPosXKey],
+            posY = prefs[FloatingLyricsPosYKey],
+            islandMode = prefs[BitChordDynamicIslandModeKey]?.let { name ->
+                BitChordDynamicIslandMode.entries.find { it.name == name }
+            } ?: BitChordDynamicIslandMode.IN_APP,
+            islandPosX = prefs[DynamicIslandPosXKey],
+            islandPosY = prefs[DynamicIslandPosYKey],
+        )
+
+    private fun applyPrefsBundle(appContext: Context, bundle: FloatingPrefsBundle) {
+        val permitted = canDrawOverlays(appContext)
+        val effectiveEnabled = bundle.enabled && permitted
+        val effectiveIslandOverlay = bundle.islandMode == BitChordDynamicIslandMode.SYSTEM_WIDE && permitted
+        _snapshot.update { prev ->
+            prev.copy(
+                enabled = effectiveEnabled,
+                userEnabled = bundle.enabled,
+                systemOverlayPermitted = permitted,
+                islandMode = bundle.islandMode,
+                islandSavedPosX = bundle.islandPosX,
+                islandSavedPosY = bundle.islandPosY,
+                collapsedToOrb = bundle.collapsedToOrb,
+                style = bundle.style,
+                showInApp = bundle.showInApp,
+                touchLocked = bundle.touchLocked,
+                fontScale = bundle.fontScale,
+                vibrantColor = if (bundle.vibrantColor != 0) bundle.vibrantColor else prev.vibrantColor,
+                savedPosX = bundle.posX ?: prev.savedPosX,
+                savedPosY = bundle.posY ?: prev.savedPosY,
+            )
+        }
+        syncOverlayService(appContext, effectiveEnabled)
+        syncDynamicIslandService(appContext, effectiveIslandOverlay)
     }
 
     fun canDrawOverlays(context: Context): Boolean =
@@ -164,11 +197,15 @@ object FloatingLyricsController {
             true
         }
 
-    fun requestOverlayPermission(context: Context) {
-        pendingEnableAfterPermission = true
+    fun requestOverlayPermission(context: Context, forDynamicIsland: Boolean = false) {
+        if (forDynamicIsland) {
+            pendingIslandAfterPermission = true
+        } else {
+            pendingEnableAfterPermission = true
+        }
         Toast.makeText(
             context,
-            "Allow \"Display over other apps\" for Noctyra Floating Lyrics",
+            "Aktifkan izin 'Tampilkan di atas aplikasi lain' untuk Noctyra Music",
             Toast.LENGTH_LONG,
         ).show()
         val intent = Intent(
@@ -243,6 +280,32 @@ object FloatingLyricsController {
         }
     }
 
+    fun setDynamicIslandMode(context: Context, mode: BitChordDynamicIslandMode) {
+        val permitted = canDrawOverlays(context)
+        val appContext = context.applicationContext
+        if (mode == BitChordDynamicIslandMode.SYSTEM_WIDE && !permitted) {
+            pendingIslandAfterPermission = true
+            requestOverlayPermission(context, forDynamicIsland = true)
+        } else if (mode != BitChordDynamicIslandMode.SYSTEM_WIDE) {
+            pendingIslandAfterPermission = false
+        }
+        _snapshot.update {
+            it.copy(
+                islandMode = mode,
+                systemOverlayPermitted = permitted,
+            )
+        }
+        fallbackScope.launch {
+            appContext.dataStore.edit { prefs ->
+                prefs[BitChordDynamicIslandModeKey] = mode.name
+            }
+            syncDynamicIslandService(
+                appContext,
+                mode == BitChordDynamicIslandMode.SYSTEM_WIDE && permitted,
+            )
+        }
+    }
+
     fun toggleFloatingLyrics(context: Context) {
         val currentlyUserEnabled = _snapshot.value.userEnabled || _snapshot.value.enabled
         setFloatingLyricsEnabled(context, !currentlyUserEnabled)
@@ -268,8 +331,32 @@ object FloatingLyricsController {
         }
     }
 
+    fun saveIslandOverlayPosition(context: Context, x: Int, y: Int) {
+        _snapshot.update { it.copy(islandSavedPosX = x, islandSavedPosY = y) }
+        val appContext = context.applicationContext
+        fallbackScope.launch(Dispatchers.IO) {
+            appContext.dataStore.edit { prefs ->
+                prefs[DynamicIslandPosXKey] = x
+                prefs[DynamicIslandPosYKey] = y
+            }
+        }
+    }
+
+    fun resetIslandOverlayPosition(context: Context) {
+        _snapshot.update { it.copy(islandSavedPosX = null, islandSavedPosY = null) }
+        val appContext = context.applicationContext
+        fallbackScope.launch(Dispatchers.IO) {
+            appContext.dataStore.edit { prefs ->
+                prefs.remove(DynamicIslandPosXKey)
+                prefs.remove(DynamicIslandPosYKey)
+            }
+        }
+    }
+
     fun onAppForegroundChanged(context: Context, inForeground: Boolean) {
-        val permitted = canDrawOverlays(context)
+        val appContext = context.applicationContext
+        val permitted = canDrawOverlays(appContext)
+        val snapNow = _snapshot.value
         _snapshot.update {
             it.copy(
                 appInForeground = inForeground,
@@ -277,13 +364,17 @@ object FloatingLyricsController {
                 enabled = it.userEnabled && permitted,
             )
         }
-        if (_snapshot.value.userEnabled && permitted) {
-            syncOverlayService(context.applicationContext, true)
+        if (snapNow.userEnabled && permitted) {
+            syncOverlayService(appContext, true)
+        }
+        if (snapNow.islandMode == BitChordDynamicIslandMode.SYSTEM_WIDE && permitted) {
+            syncDynamicIslandService(appContext, true)
         }
     }
 
     fun onActivityResumed(context: Context) {
-        val permitted = canDrawOverlays(context)
+        val appContext = context.applicationContext
+        val permitted = canDrawOverlays(appContext)
         _snapshot.update {
             it.copy(
                 systemOverlayPermitted = permitted,
@@ -293,9 +384,18 @@ object FloatingLyricsController {
         }
         if ((pendingEnableAfterPermission || _snapshot.value.userEnabled) && permitted) {
             pendingEnableAfterPermission = false
-            syncOverlayService(context.applicationContext, true)
+            syncOverlayService(appContext, true)
         } else if (!permitted) {
-            syncOverlayService(context.applicationContext, false)
+            syncOverlayService(appContext, false)
+        }
+
+        val wantIslandSystemWide = pendingIslandAfterPermission ||
+            _snapshot.value.islandMode == BitChordDynamicIslandMode.SYSTEM_WIDE
+        if (wantIslandSystemWide && permitted) {
+            pendingIslandAfterPermission = false
+            syncDynamicIslandService(appContext, true)
+        } else if (!permitted) {
+            syncDynamicIslandService(appContext, false)
         }
     }
 
@@ -312,7 +412,20 @@ object FloatingLyricsController {
         }
     }
 
-    // Transport actions invoked by the Floating Pill UI
+    fun syncDynamicIslandService(context: Context, enabled: Boolean) {
+        val appContext = context.applicationContext
+        if (enabled && canDrawOverlays(appContext)) {
+            runCatching {
+                appContext.startService(Intent(appContext, DynamicIslandOverlayService::class.java))
+            }
+        } else {
+            runCatching {
+                appContext.stopService(Intent(appContext, DynamicIslandOverlayService::class.java))
+            }
+        }
+    }
+
+    // Transport actions invoked by Dynamic Island & Floating Lyrics overlays (In-App & Outside App!)
     fun togglePlayPause() {
         val player = attachedService?.player ?: return
         fallbackScope.launch(Dispatchers.Main.immediate) {
@@ -336,6 +449,9 @@ object FloatingLyricsController {
             } else {
                 player.seekToNext()
             }
+            if (!player.playWhenReady) {
+                player.play()
+            }
             syncPlayerAnchor(player)
         }
     }
@@ -348,6 +464,9 @@ object FloatingLyricsController {
             } else {
                 player.seekToPreviousMediaItem()
             }
+            if (!player.playWhenReady) {
+                player.play()
+            }
             syncPlayerAnchor(player)
         }
     }
@@ -355,7 +474,7 @@ object FloatingLyricsController {
     fun seekToFraction(fraction: Float) {
         val player = attachedService?.player ?: return
         fallbackScope.launch(Dispatchers.Main.immediate) {
-            val dur = player.duration.takeIf { it > 0L } ?: return@launch
+            val dur = player.duration.takeIf { it > 0L } ?: _snapshot.value.durationMs.takeIf { it > 0L } ?: return@launch
             val targetMs = (dur * fraction.coerceIn(0f, 1f)).toLong()
             player.seekTo(targetMs)
             syncPlayerAnchor(player)
@@ -371,7 +490,7 @@ object FloatingLyricsController {
 
     /**
      * Live zero-latency bridge from `LyricsDelegate` so parsed TTML/LRC/word-synced/translated
-     * lyrics inside the app push straight into the Mochy Floating Pill without re-fetching.
+     * lyrics inside the app push straight into both Dynamic Island & Mochy Floating Pill without re-fetching.
      */
     fun onInAppLyricsUpdated(
         songId: String,
@@ -416,7 +535,6 @@ object FloatingLyricsController {
             return fallbackLrc to fallbackLrc.any { it.time > 0L }
         }
 
-        // Plain unsynced lyrics fallback: pace lines evenly across track duration so the Mochy pill still shows real lyrics!
         val plainLines = raw
             .lineSequence()
             .map { it.trim() }
@@ -432,17 +550,31 @@ object FloatingLyricsController {
     }
 
     private fun syncPlayerAnchor(player: Player) {
-        val isPlayingNow = player.playWhenReady && player.playbackState != Player.STATE_ENDED && player.playbackState != Player.STATE_IDLE
+        val currentItem = player.currentMediaItem
+        val isPlayingNow = player.playWhenReady &&
+            player.playbackState != Player.STATE_ENDED &&
+            player.playbackState != Player.STATE_IDLE
         val pos = player.currentPosition.coerceAtLeast(0L)
-        val dur = player.duration.coerceAtLeast(0L)
+        val rawDur = player.duration
         val speed = player.playbackParameters.speed.coerceAtLeast(0.25f)
-        _snapshot.update {
-            it.copy(
-                hasTrack = player.currentMediaItem != null,
+        _snapshot.update { prev ->
+            val newItemId = currentItem?.mediaId.orEmpty()
+            val switchedTrack = newItemId.isNotBlank() && prev.songId.isNotBlank() && newItemId != prev.songId
+            val metaTitle = currentItem?.mediaMetadata?.title?.toString().orEmpty()
+            val metaArtist = currentItem?.mediaMetadata?.artist?.toString().orEmpty()
+            val metaArt = currentItem?.mediaMetadata?.artworkUri?.toString().orEmpty()
+            prev.copy(
+                hasTrack = currentItem != null,
+                songId = if (newItemId.isNotBlank()) newItemId else prev.songId,
+                title = if (switchedTrack && metaTitle.isNotBlank()) metaTitle else prev.title,
+                artist = if (switchedTrack && metaArtist.isNotBlank()) metaArtist else prev.artist,
+                coverUrl = if (switchedTrack && metaArt.isNotBlank()) metaArt else prev.coverUrl,
+                lyrics = if (switchedTrack) emptyList() else prev.lyrics,
+                isSynced = if (switchedTrack) false else prev.isSynced,
                 isPlaying = isPlayingNow,
-                durationMs = dur,
+                durationMs = if (rawDur > 0L) rawDur else if (switchedTrack) 0L else prev.durationMs,
                 playbackSpeed = speed,
-                anchorPositionMs = pos,
+                anchorPositionMs = if (switchedTrack) 0L else pos,
                 anchorElapsedRealtimeMs = SystemClock.elapsedRealtime(),
             )
         }
@@ -478,64 +610,30 @@ object FloatingLyricsController {
         }
 
         collectorJob = scope.launch {
-            // 1. Preferences collector
+            // 1. Preferences collector (drives both FloatingLyricsService and DynamicIslandOverlayService!)
             launch {
                 dataStore.data
-                    .map { prefs ->
-                        FloatingPrefsBundle(
-                            enabled = prefs[FloatingLyricsEnabledKey] ?: false,
-                            style = prefs[FloatingLyricsStyleKey]?.let { name ->
-                                FloatingLyricsStyle.entries.find { it.name == name }
-                            } ?: FloatingLyricsStyle.MOCHY_BUBBLE,
-                            showInApp = prefs[FloatingLyricsShowInAppKey] ?: true,
-                            collapsedToOrb = prefs[FloatingLyricsPillCollapsedKey] ?: false,
-                            touchLocked = prefs[FloatingLyricsTouchLockKey] ?: false,
-                            fontScale = (prefs[FloatingLyricsFontScaleKey] ?: 1f).coerceIn(0.75f, 1.45f),
-                            vibrantColor = prefs[LastVibrantColorKey] ?: 0,
-                            posX = prefs[FloatingLyricsPosXKey],
-                            posY = prefs[FloatingLyricsPosYKey],
-                        )
-                    }
+                    .map { prefs -> readPrefsBundle(prefs) }
                     .distinctUntilChanged()
                     .collectLatest { bundle ->
-                        val permitted = canDrawOverlays(service)
-                        val effectiveEnabled = bundle.enabled && permitted
-                        _snapshot.update { prev ->
-                            prev.copy(
-                                enabled = effectiveEnabled,
-                                userEnabled = bundle.enabled,
-                                systemOverlayPermitted = permitted,
-                                collapsedToOrb = bundle.collapsedToOrb,
-                                style = bundle.style,
-                                showInApp = bundle.showInApp,
-                                touchLocked = bundle.touchLocked,
-                                fontScale = bundle.fontScale,
-                                vibrantColor = if (bundle.vibrantColor != 0) bundle.vibrantColor else prev.vibrantColor,
-                                savedPosX = bundle.posX ?: prev.savedPosX,
-                                savedPosY = bundle.posY ?: prev.savedPosY,
-                            )
-                        }
-                        syncOverlayService(service, effectiveEnabled)
+                        applyPrefsBundle(service, bundle)
                     }
             }
 
-            // 2. Track metadata + reactive database (TTML + LRC + plain + offset) + network lyrics collector
+            // 2. Track metadata + reactive database (TTML + LRC + plain + sync offset) + network lyrics collector
             launch {
-                combine(
-                    service.currentMediaMetadata,
-                    dataStore.data.map { it[FloatingLyricsEnabledKey] ?: false }.distinctUntilChanged(),
-                ) { meta, userEnabled -> meta to userEnabled }
-                    .flatMapLatest { (meta, userEnabled) ->
+                service.currentMediaMetadata
+                    .flatMapLatest { meta ->
                         if (meta == null) {
-                            flowOf(Quadruple(null, null, 0, userEnabled))
+                            flowOf(Triple(null, null, 0))
                         } else {
                             database.lyrics(meta.id).distinctUntilChanged().map { entity ->
-                                val preservedOffset = if (_snapshot.value.songId == meta.id) _snapshot.value.syncOffsetMs else 0
-                                Quadruple(meta, entity, preservedOffset, userEnabled)
+                                val offsetMs = if (_snapshot.value.songId == meta.id) _snapshot.value.syncOffsetMs else 0
+                                Triple(meta, entity, offsetMs)
                             }
                         }
                     }
-                    .collectLatest { (meta, lyricsEntity, offsetMs, userEnabled) ->
+                    .collectLatest { (meta, lyricsEntity, offsetMs) ->
                         if (meta == null) {
                             _snapshot.update {
                                 it.copy(
@@ -553,9 +651,12 @@ object FloatingLyricsController {
                         }
 
                         val artistText = meta.artists.joinToString(", ") { it.name }
-                        val durationMs = if (meta.duration > 0) meta.duration * 1000L else service.player.duration.coerceAtLeast(0L)
+                        val durationMs = if (meta.duration > 0) {
+                            meta.duration * 1000L
+                        } else {
+                            withContext(Dispatchers.Main.immediate) { service.player.duration.coerceAtLeast(0L) }
+                        }
 
-                        // Publish track header immediately while preserving any already-bridged lyrics for this songId
                         _snapshot.update { prev ->
                             val sameSong = prev.songId == meta.id
                             prev.copy(
@@ -636,13 +737,6 @@ object FloatingLyricsController {
     }
 }
 
-private data class Quadruple<A, B, C, D>(
-    val first: A,
-    val second: B,
-    val third: C,
-    val fourth: D,
-)
-
 private data class FloatingPrefsBundle(
     val enabled: Boolean,
     val style: FloatingLyricsStyle,
@@ -653,6 +747,9 @@ private data class FloatingPrefsBundle(
     val vibrantColor: Int,
     val posX: Int?,
     val posY: Int?,
+    val islandMode: BitChordDynamicIslandMode,
+    val islandPosX: Int?,
+    val islandPosY: Int?,
 )
 
 /**

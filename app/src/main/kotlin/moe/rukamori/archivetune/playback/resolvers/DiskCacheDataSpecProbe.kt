@@ -30,15 +30,26 @@ internal fun MusicService.getOrResolveContentLength(
     val cached = contentLengthCache[targetKey]
     if (cached != null && cached > 0L) return cached
 
+    val effectiveStoredFormat = storedFormat ?: runCatching {
+        when {
+            targetKey == ytStreamCacheKey(mediaId) || targetKey == mediaId ->
+                database.getFormatById(formatIdForSource(mediaId, PlaybackSource.YT_MUSIC))
+                    ?: database.getFormatById(mediaId)
+            targetKey == flacStreamCacheKey(mediaId) || targetKey == flacCacheKey(mediaId) ->
+                database.getFormatById(formatIdForSource(mediaId, PlaybackSource.FLAC))
+            else -> database.getFormatById(mediaId)
+        }
+    }.getOrNull()
+
     val isTargetMatchingFormat = when {
         targetKey == ytStreamCacheKey(mediaId) || targetKey == mediaId ->
-            storedFormat?.matchesSource(PlaybackSource.YT_MUSIC) == true
+            effectiveStoredFormat?.matchesSource(PlaybackSource.YT_MUSIC) == true
         targetKey == flacStreamCacheKey(mediaId) || targetKey == flacCacheKey(mediaId) ->
-            storedFormat?.matchesSource(PlaybackSource.FLAC) == true
+            effectiveStoredFormat?.matchesSource(PlaybackSource.FLAC) == true
         else -> false
     }
 
-    val formatLength = if (isTargetMatchingFormat) storedFormat?.contentLength?.takeIf { it > 0L } else null
+    val formatLength = if (isTargetMatchingFormat) effectiveStoredFormat?.contentLength?.takeIf { it > 0L } else null
 
     val resolved = formatLength
         ?: runCatching {
@@ -148,7 +159,8 @@ internal fun MusicService.probeDiskCacheShortCircuit(
     }
 
     val isOffline = connectivityManager.activeNetwork == null
-    if (!isOffline) {
+    val preferAnyCachedCopy = isOffline || isLowDataEnabled || connectivityManager.isActiveNetworkMetered
+    if (!preferAnyCachedCopy) {
         return null
     }
 

@@ -10,6 +10,7 @@ import moe.rukamori.archivetune.playback.engine.*
 
 import androidx.core.net.toUri
 import androidx.media3.datasource.DataSpec
+import androidx.media3.datasource.cache.ContentMetadataMutations
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.firstOrNull
@@ -163,6 +164,13 @@ internal fun MusicService.persistPlaybackFormat(
         authFingerprint = playbackData.authFingerprint,
     )
     val targetDataKey = resolveTargetDataKey(mediaId, PlaybackSource.YT_MUSIC)
+    if (resolvedContentLength > 0L) {
+        runCatching {
+            val mutations = ContentMetadataMutations()
+            ContentMetadataMutations.setContentLength(mutations, resolvedContentLength)
+            playerCache.applyContentMetadataMutations(targetDataKey, mutations)
+        }
+    }
     val specWithKey = if (dataSpec.key != targetDataKey) dataSpec.buildUpon().setKey(targetDataKey).build() else dataSpec
     val resolvedDataSpec = specWithKey.withUri(streamUrl.toUri())
     val length =

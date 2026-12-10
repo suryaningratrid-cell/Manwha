@@ -1,27 +1,19 @@
 /*
- * Noctyra Music (2026)
- * Fused Colored Liquid Glass Dynamic Island
- * Combines:
- *  1. 1812z/HyperIsland & D4vidDf/HyperBridge (HyperOS Dual-Wing & Detached Split Satellite Island)
- *  2. sampple-korea/dynamicisland (One UI FrostedSurface, LiquidBridge tangent metaball, AmbientGlow outer halo,
- *     continuous 3-color WaveformGradient, and MediaBody symmetric expanded card)
- *  3. Refractive Colored Liquid Glass (Crystal specular dome, chromatic prism rim, customizable glass tints)
+ * Noctyra Music (2026) — Rebuilt Colored Liquid Glass Dynamic Island (v2)
+ * Unifies:
+ *  - `1812z/HyperIsland` Detached Split Satellite + Dual-Wing Capsule
+ *  - `sampple-korea/dynamicisland` FrostedSurface, AmbientGlow, LiquidBridge metaball, WaveformGradient & MediaBody
+ *  - Colored Liquid Glass (8 Tints + Custom Hue)
+ *  - True System-Wide Draggable Overlay (`DynamicIslandOverlayService`), Auto-Panning Animated Karaoke Lyrics,
+ *    direct 1-tap `⏮` / `⏯` / `⏭` song switching, and instant `✕` dismiss.
  * GPL-3.0 License
  */
 
 package moe.rukamori.archivetune.ui.island
 
-import android.content.Context
-import android.content.Intent
-import android.graphics.PixelFormat
-import android.net.Uri
-import android.os.Build
-import android.os.Bundle
-import android.provider.Settings
-import android.view.Gravity
-import android.view.WindowManager
 import android.widget.Toast
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -36,6 +28,8 @@ import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -43,12 +37,12 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -70,7 +64,6 @@ import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -90,9 +83,11 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.ClipOp
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
@@ -100,28 +95,17 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.LifecycleOwner
-import androidx.lifecycle.LifecycleRegistry
-import androidx.lifecycle.ViewModelStore
-import androidx.lifecycle.ViewModelStoreOwner
-import androidx.lifecycle.setViewTreeLifecycleOwner
-import androidx.lifecycle.setViewTreeViewModelStoreOwner
-import androidx.savedstate.SavedStateRegistry
-import androidx.savedstate.SavedStateRegistryController
-import androidx.savedstate.SavedStateRegistryOwner
-import androidx.savedstate.setViewTreeSavedStateRegistryOwner
 import coil3.compose.AsyncImage
 import kotlin.math.abs
 import kotlin.math.cos
@@ -158,12 +142,7 @@ object BitChordIslandEvents {
     }
 }
 
-/**
- * 3-stop Liquid Glass Palette inspired by `sampple-korea/dynamicisland`
- * (`FROSTED-MATERIAL.md` 1.25x chroma boost + `WaveformGradient` + `AmbientGlow`)
- * and Option 2 Colored Liquid Glass dispersion.
- */
-private data class LiquidGlassPalette(
+internal data class LiquidGlassPalette(
     val primary: Color,
     val secondary: Color,
     val prismRim: Color,
@@ -188,7 +167,7 @@ private fun hueToColor(hueDeg: Float, sat: Float = 0.72f, value: Float = 1.0f): 
     return Color(android.graphics.Color.HSVToColor(floatArrayOf(h, sat.coerceIn(0f, 1f), value.coerceIn(0f, 1f))))
 }
 
-private fun resolveLiquidGlassPalette(
+internal fun resolveLiquidGlassPalette(
     tint: DynamicIslandGlassTint,
     customHue: Float,
     vibrantInt: Int,
@@ -254,18 +233,12 @@ private fun resolveLiquidGlassPalette(
     }
 }
 
-/**
- * Colored Liquid Glass modifier combining:
- * - `sampple-korea/dynamicisland` `AmbientGlow.java` (diffuse halo clipped OUTSIDE capsule so crystal stays pure)
- * - `sampple-korea/dynamicisland` `FrostedSurface.java` (COUI curved upper white dome highlight + tinted refraction)
- * - Option 2 Chromatic Prism Rim (iridescent top-left to bottom-right refractive edge)
- */
 private fun Modifier.liquidGlassSurface(
     palette: LiquidGlassPalette,
     cornerRadius: Dp,
     shimmerPhase: Float,
     enableOuterGlow: Boolean = true,
-    frostOpacity: Float = 0.54f,
+    frostOpacity: Float = 0.56f,
 ): Modifier = this
     .drawBehind {
         if (!enableOuterGlow) return@drawBehind
@@ -273,7 +246,6 @@ private fun Modifier.liquidGlassSurface(
         val pillPath = Path().apply {
             addRoundRect(RoundRect(Rect(Offset.Zero, size), CornerRadius(rPx, rPx)))
         }
-        // `AmbientGlow.java`: clip OUT the interior so the outer glow never muddies the translucent crystal
         clipPath(pillPath, clipOp = ClipOp.Difference) {
             val spread = 8.dp.toPx()
             val shift = size.width * 0.35f * sin(shimmerPhase)
@@ -299,19 +271,17 @@ private fun Modifier.liquidGlassSurface(
         val rPx = cornerRadius.toPx().coerceAtMost(size.minDimension * 0.5f)
         val rr = CornerRadius(rPx, rPx)
 
-        // 1. Translucent Colored Crystal Base (`FrostedSurface` bright 60%->46% + tinted refraction)
         drawRoundRect(
             brush = Brush.verticalGradient(
                 colors = listOf(
-                    lerp(palette.deepTint, palette.primary, 0.34f).copy(alpha = (frostOpacity + 0.08f).coerceIn(0.35f, 0.82f)),
-                    palette.deepTint.copy(alpha = (frostOpacity + 0.16f).coerceIn(0.42f, 0.86f)),
-                    lerp(palette.deepTint, palette.secondary, 0.28f).copy(alpha = (frostOpacity + 0.12f).coerceIn(0.40f, 0.84f)),
+                    lerp(palette.deepTint, palette.primary, 0.34f).copy(alpha = (frostOpacity + 0.10f).coerceIn(0.40f, 0.86f)),
+                    palette.deepTint.copy(alpha = (frostOpacity + 0.18f).coerceIn(0.46f, 0.88f)),
+                    lerp(palette.deepTint, palette.secondary, 0.28f).copy(alpha = (frostOpacity + 0.14f).coerceIn(0.44f, 0.86f)),
                 ),
             ),
             cornerRadius = rr,
         )
 
-        // 2. Diagonal Iridescent Liquid Color Wash (Option 2 Colored Liquid Glass)
         val diagShift = size.width * 0.18f * cos(shimmerPhase)
         drawRoundRect(
             brush = Brush.linearGradient(
@@ -326,7 +296,6 @@ private fun Modifier.liquidGlassSurface(
             cornerRadius = rr,
         )
 
-        // 3. COUI Curved Upper Specular Dome (`FrostedSurface.java` upper glossy lens reflection)
         val domeHeight = (size.height * 0.46f).coerceAtLeast(2f)
         val pillClip = Path().apply {
             addRoundRect(RoundRect(Rect(Offset.Zero, size), rr))
@@ -348,10 +317,8 @@ private fun Modifier.liquidGlassSurface(
             )
         }
 
-        // 4. Foreground UI content
         drawContent()
 
-        // 5. Chromatic Prism Specular Rim (top-left bright crystal white -> primary -> secondary refraction)
         val strokePx = 1.25.dp.toPx()
         drawRoundRect(
             brush = Brush.linearGradient(
@@ -378,11 +345,9 @@ private data class BitChordIslandLines(
     val next: String?,
     val activeIndex: Int,
     val sweepFraction: Float,
+    val isIntroGap: Boolean,
 )
 
-/**
- * Binary-search synced line + word-level karaoke sweep.
- */
 private fun resolveBitChordIslandLines(
     entries: List<LyricsEntry>,
     isSynced: Boolean,
@@ -390,7 +355,7 @@ private fun resolveBitChordIslandLines(
 ): BitChordIslandLines {
     val clean = entries.filter { it.text.isNotBlank() && !it.isInstrumental }
     if (clean.isEmpty()) {
-        return BitChordIslandLines(null, null, null, 0, 0f)
+        return BitChordIslandLines(null, null, null, -1, 1f, false)
     }
     if (!isSynced) {
         return BitChordIslandLines(
@@ -399,6 +364,7 @@ private fun resolveBitChordIslandLines(
             next = clean.getOrNull(1)?.text,
             activeIndex = 0,
             sweepFraction = 1f,
+            isIntroGap = false,
         )
     }
 
@@ -417,10 +383,11 @@ private fun resolveBitChordIslandLines(
     if (idx < 0) {
         return BitChordIslandLines(
             prev = null,
-            current = null,
+            current = "♪  •  •  •",
             next = clean.firstOrNull()?.text,
-            activeIndex = 0,
-            sweepFraction = 0f,
+            activeIndex = -1,
+            sweepFraction = 0.4f,
+            isIntroGap = true,
         )
     }
 
@@ -429,42 +396,49 @@ private fun resolveBitChordIslandLines(
     val endMs = when {
         cur.durationMs > 300L -> cur.time + cur.durationMs
         nextEntry != null && nextEntry.time > cur.time -> nextEntry.time
-        else -> cur.time + 3200L
+        else -> cur.time + 3400L
     }
 
     val words = cur.words
-    val sweep = if (!words.isNullOrEmpty()) {
+    val sweep = if (!words.isNullOrEmpty() && cur.text.isNotEmpty()) {
         val posSec = posMs / 1000.0
-        var litChars = 0f
-        var totalChars = 0f
+        var charsDone = 0f
+        val totalChars = cur.text.length.coerceAtLeast(1).toFloat()
         for (w in words) {
-            val len = w.text.length.coerceAtLeast(1).toFloat()
-            totalChars += len
+            val wLen = w.text.length.toFloat()
             when {
-                posSec >= w.endTime -> litChars += len
+                posSec >= w.endTime -> charsDone += wLen + 1f
                 posSec > w.startTime -> {
                     val span = (w.endTime - w.startTime).coerceAtLeast(0.05)
-                    litChars += len * ((posSec - w.startTime) / span).toFloat().coerceIn(0f, 1f)
+                    charsDone += wLen * ((posSec - w.startTime) / span).toFloat().coerceIn(0f, 1f)
+                    break
                 }
+                else -> break
             }
         }
-        if (totalChars > 0f) (litChars / totalChars).coerceIn(0f, 1f) else 0.5f
+        (charsDone / totalChars).coerceIn(0f, 1f)
     } else {
         val span = (endMs - cur.time).coerceAtLeast(1L)
         ((posMs - cur.time).toFloat() / span.toFloat()).coerceIn(0f, 1f)
     }
 
+    val subLine = cur.providerTranslationText?.takeIf { it.isNotBlank() }
+        ?: nextEntry?.text
+
     return BitChordIslandLines(
         prev = clean.getOrNull(idx - 1)?.text,
         current = cur.text,
-        next = nextEntry?.text,
+        next = subLine,
         activeIndex = idx,
         sweepFraction = sweep,
+        isIntroGap = false,
     )
 }
 
 /**
- * Root Dynamic Island Host mounted inside `YumaApp.kt`.
+ * In-App Dynamic Island Host mounted inside `YumaApp.kt`.
+ * When `SYSTEM_WIDE` mode is active and `DynamicIslandOverlayService` is mounted on screen,
+ * this host yields cleanly to the single draggable system-wide overlay window!
  */
 @Composable
 fun BitChordDynamicIslandHost(
@@ -473,7 +447,7 @@ fun BitChordDynamicIslandHost(
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
-    val (islandMode, onIslandModeChange) = rememberEnumPreference(
+    val (islandMode, _) = rememberEnumPreference(
         BitChordDynamicIslandModeKey,
         defaultValue = BitChordDynamicIslandMode.IN_APP,
     )
@@ -493,43 +467,37 @@ fun BitChordDynamicIslandHost(
     val (vinylSpin) = rememberPreference(BitChordDynamicIslandVinylSpinKey, defaultValue = true)
 
     val snapshot by FloatingLyricsController.snapshot.collectAsState()
+    val lifecycleOwner = androidx.lifecycle.compose.LocalLifecycleOwner.current
 
+    // Ensure `DynamicIslandOverlayService` mounts automatically both on mode change AND when returning from Settings after granting overlay permission!
     LaunchedEffect(islandMode) {
-        if (islandMode == BitChordDynamicIslandMode.SYSTEM_WIDE && !Settings.canDrawOverlays(context)) {
-            Toast.makeText(
-                context,
-                "Aktifkan izin 'Tampilkan di atas aplikasi lain' untuk Dynamic Island Global",
-                Toast.LENGTH_LONG,
-            ).show()
-            runCatching {
-                val intent = Intent(
-                    Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
-                    Uri.parse("package:${context.packageName}"),
-                ).apply { addFlags(Intent.FLAG_ACTIVITY_NEW_TASK) }
-                context.startActivity(intent)
+        FloatingLyricsController.initializeFromContext(context)
+        if (islandMode == BitChordDynamicIslandMode.SYSTEM_WIDE) {
+            if (FloatingLyricsController.canDrawOverlays(context)) {
+                FloatingLyricsController.syncDynamicIslandService(context, true)
             }
+        } else {
+            FloatingLyricsController.syncDynamicIslandService(context, false)
         }
     }
 
-    val showSystemOverlay = islandMode == BitChordDynamicIslandMode.SYSTEM_WIDE &&
-        !snapshot.appInForeground &&
-        snapshot.hasTrack &&
-        Settings.canDrawOverlays(context)
-
-    DisposableEffect(showSystemOverlay) {
-        if (showSystemOverlay) {
-            BitChordSystemOverlayWindow.show(context.applicationContext)
-        } else {
-            BitChordSystemOverlayWindow.hide(context.applicationContext)
-        }
-        onDispose {
-            if (!showSystemOverlay) {
-                BitChordSystemOverlayWindow.hide(context.applicationContext)
+    androidx.compose.runtime.DisposableEffect(lifecycleOwner, islandMode) {
+        val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
+            if (event == androidx.lifecycle.Lifecycle.Event.ON_RESUME &&
+                islandMode == BitChordDynamicIslandMode.SYSTEM_WIDE &&
+                FloatingLyricsController.canDrawOverlays(context)
+            ) {
+                FloatingLyricsController.syncDynamicIslandService(context, true)
             }
         }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
 
     if (islandMode == BitChordDynamicIslandMode.OFF || !snapshot.hasTrack) return
+
+    // If `DynamicIslandOverlayService` is actively rendering the draggable system-wide island, avoid duplicating!
+    if (islandMode == BitChordDynamicIslandMode.SYSTEM_WIDE && snapshot.islandOverlayMounted) return
 
     val statusTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
 
@@ -539,14 +507,16 @@ fun BitChordDynamicIslandHost(
             .fillMaxWidth()
             .padding(
                 top = (statusTop - 2.dp).coerceAtLeast(4.dp),
-                start = 10.dp,
-                end = 10.dp,
+                start = 8.dp,
+                end = 8.dp,
             ),
     ) {
         BitChordDynamicIslandCapsule(
             snapshot = snapshot,
             islandMode = islandMode,
-            onIslandModeChange = onIslandModeChange,
+            onIslandModeChange = { nextMode ->
+                FloatingLyricsController.setDynamicIslandMode(context, nextMode)
+            },
             islandStyle = islandStyle,
             onIslandStyleChange = onIslandStyleChange,
             glassTint = glassTint,
@@ -556,6 +526,8 @@ fun BitChordDynamicIslandHost(
             karaokeSweep = karaokeSweep,
             vinylSpin = vinylSpin,
             compactWhenPlayerOpen = isFullPlayerExpanded,
+            isSystemOverlayWindow = false,
+            onResetOverlayPosition = null,
             onOpenFullPlayer = onExpandFullPlayer,
         )
     }
@@ -576,6 +548,8 @@ internal fun BitChordDynamicIslandCapsule(
     karaokeSweep: Boolean,
     vinylSpin: Boolean,
     compactWhenPlayerOpen: Boolean,
+    isSystemOverlayWindow: Boolean,
+    onResetOverlayPosition: (() -> Unit)?,
     onOpenFullPlayer: () -> Unit,
 ) {
     val context = LocalContext.current
@@ -588,7 +562,7 @@ internal fun BitChordDynamicIslandCapsule(
         onIslandModeChange(BitChordDynamicIslandMode.OFF)
         Toast.makeText(
             context,
-            "Dynamic Island disembunyikan • Ketuk '🏝 Island' di Player untuk menampilkan lagi",
+            "Dynamic Island disembunyikan • Ketuk '🏝 Island' di Player untuk mengaktifkan lagi",
             Toast.LENGTH_SHORT,
         ).show()
     }
@@ -598,37 +572,46 @@ internal fun BitChordDynamicIslandCapsule(
     }
 
     LaunchedEffect(snapshot.songId) {
+        livePosMs = snapshot.currentPositionMs()
         if (snapshot.songId.isNotBlank()) {
             trackChangeBanner = true
-            delay(2000L)
+            delay(1700L)
             trackChangeBanner = false
         }
     }
 
-    LaunchedEffect(snapshot.isPlaying, snapshot.anchorPositionMs, snapshot.songId) {
+    // Smooth 32ms (~30fps+) clock for real-time animated karaoke panning & scrubber
+    LaunchedEffect(
+        snapshot.songId,
+        snapshot.isPlaying,
+        snapshot.anchorPositionMs,
+        snapshot.anchorElapsedRealtimeMs,
+        snapshot.playbackSpeed,
+    ) {
         livePosMs = snapshot.currentPositionMs()
         while (isActive && snapshot.isPlaying) {
             livePosMs = snapshot.currentPositionMs()
-            delay(60L)
+            delay(32L)
         }
     }
 
     val rawPalette = remember(glassTint, customHue, snapshot.vibrantColor) {
         resolveLiquidGlassPalette(glassTint, customHue, snapshot.vibrantColor)
     }
-    val animPrimary by animateColorAsState(rawPalette.primary, tween(420), label = "lg_p")
-    val animSecondary by animateColorAsState(rawPalette.secondary, tween(420), label = "lg_s")
-    val animRim by animateColorAsState(rawPalette.prismRim, tween(420), label = "lg_r")
-    val animDeep by animateColorAsState(rawPalette.deepTint, tween(420), label = "lg_d")
+    val animPrimary by animateColorAsState(rawPalette.primary, tween(380), label = "lg_p")
+    val animSecondary by animateColorAsState(rawPalette.secondary, tween(380), label = "lg_s")
+    val animRim by animateColorAsState(rawPalette.prismRim, tween(380), label = "lg_r")
+    val animDeep by animateColorAsState(rawPalette.deepTint, tween(380), label = "lg_d")
     val palette = remember(animPrimary, animSecondary, animRim, animDeep) {
         LiquidGlassPalette(animPrimary, animSecondary, animRim, animDeep)
     }
 
-    val islandLines = remember(snapshot.lyrics, snapshot.isSynced, livePosMs) {
-        resolveBitChordIslandLines(snapshot.lyrics, snapshot.isSynced, livePosMs)
+    val syncedEffectivePosMs = (livePosMs + snapshot.syncOffsetMs).coerceAtLeast(0L)
+    val islandLines = remember(snapshot.lyrics, snapshot.isSynced, syncedEffectivePosMs / 35L) {
+        resolveBitChordIslandLines(snapshot.lyrics, snapshot.isSynced, syncedEffectivePosMs)
     }
 
-    val visualizer = rememberAudioVisualizerState(active = snapshot.isPlaying)
+    val visualizer = rememberAudioVisualizerState(active = snapshot.isPlaying && !isSystemOverlayWindow)
 
     val inf = rememberInfiniteTransition(label = "liquid_glass_island_inf")
     val vinylAngle by inf.animateFloat(
@@ -659,25 +642,12 @@ internal fun BitChordDynamicIslandCapsule(
         label = "bridge_breath",
     )
 
-    val cornerDp = if (expanded) 30.dp else 999.dp
-    var dragAccumX by remember { mutableFloatStateOf(0f) }
+    // In-app vertical swipe to expand/dismiss; in system overlay mode `IslandDraggableFrame` handles 2D dragging!
     var dragAccumY by remember { mutableFloatStateOf(0f) }
-
-    val gestureMod = Modifier
-        .pointerInput(expanded) {
-            detectHorizontalDragGestures(
-                onDragStart = { dragAccumX = 0f },
-                onHorizontalDrag = { _, dragAmount -> dragAccumX += dragAmount },
-                onDragEnd = {
-                    when {
-                        dragAccumX <= -72f -> FloatingLyricsController.skipNext()
-                        dragAccumX >= 72f -> FloatingLyricsController.skipPrevious()
-                    }
-                    dragAccumX = 0f
-                },
-            )
-        }
-        .pointerInput(expanded) {
+    val gestureMod = if (isSystemOverlayWindow) {
+        Modifier
+    } else {
+        Modifier.pointerInput(expanded) {
             detectVerticalDragGestures(
                 onDragStart = { dragAccumY = 0f },
                 onVerticalDrag = { _, dragAmount -> dragAccumY += dragAmount },
@@ -691,8 +661,9 @@ internal fun BitChordDynamicIslandCapsule(
                 },
             )
         }
+    }
 
-    // FUSED HYPERISLAND SPLIT SATELLITE MODE (`1812z/HyperIsland` + `sampple-korea` `LiquidBridge`)
+    // 1. FUSED HYPERISLAND SPLIT SATELLITE MODE (`1812z/HyperIsland` + `sampple-korea` `LiquidBridge`)
     if (!expanded && islandStyle == BitChordDynamicIslandStyle.HYPER_SPLIT_GLASS) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
@@ -704,46 +675,46 @@ internal fun BitChordDynamicIslandCapsule(
                 ),
             ),
         ) {
-            // Left Detached Crystal Vinyl Satellite Bubble
+            // Left Detached Crystal Vinyl Satellite Bubble (Tap = Play/Pause, Long-press = Expand)
             Box(
                 contentAlignment = Alignment.Center,
                 modifier = Modifier
-                    .size(40.dp)
+                    .size(42.dp)
                     .shadow(12.dp, CircleShape, ambientColor = palette.primary, spotColor = palette.primary)
                     .liquidGlassSurface(
                         palette = palette,
-                        cornerRadius = 20.dp,
+                        cornerRadius = 21.dp,
                         shimmerPhase = shimmerPhase,
                         enableOuterGlow = true,
                     )
                     .clip(CircleShape)
                     .combinedClickable(
-                        onClick = { FloatingLyricsController.togglePlayPause() },
-                        onLongClick = { expanded = true },
+                        onClick = { expanded = true },
+                        onLongClick = onOpenFullPlayer,
                     ),
             ) {
                 MiniSpinningVinylBadge(
                     thumbnailUrl = snapshot.coverUrl,
                     accentColor = palette.primary,
                     rotationDeg = if (snapshot.isPlaying && vinylSpin) vinylAngle else 0f,
-                    sizeDp = 30,
+                    sizeDp = 32,
                 )
             }
 
-            // Middle `sampple-korea/dynamicisland` `LiquidBridge.java` Tangent Metaball Bridge
+            // Middle `sampple-korea/dynamicisland` `LiquidBridge` Tangent Metaball Bridge
             LiquidMetaballBridge(
                 palette = palette,
                 pinchProgress = if (snapshot.isPlaying) bridgeBreath else 0.82f,
                 modifier = Modifier
-                    .width(12.dp)
+                    .width(10.dp)
                     .height(26.dp),
             )
 
-            // Right Colored Liquid Glass Lyric + Waveform + `✕` Capsule
+            // Right Colored Liquid Glass Animated Lyrics + 1-Tap `⏮ ⏯ ⏭` + `✕` Capsule
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier
-                    .widthIn(min = 175.dp, max = 282.dp)
+                    .widthIn(min = 212.dp, max = 318.dp)
                     .shadow(14.dp, RoundedCornerShape(999.dp), ambientColor = palette.primary, spotColor = palette.secondary)
                     .liquidGlassSurface(
                         palette = palette,
@@ -756,51 +727,44 @@ internal fun BitChordDynamicIslandCapsule(
                         onClick = { expanded = true },
                         onLongClick = onOpenFullPlayer,
                     )
-                    .padding(start = 12.dp, end = 6.dp, top = 6.dp, bottom = 6.dp),
+                    .padding(start = 11.dp, end = 6.dp, top = 6.dp, bottom = 6.dp),
             ) {
-                CollapsedKaraokeTitleBlock(
+                CollapsedAnimatedLyricsBlock(
                     snapshot = snapshot,
                     islandLines = islandLines,
                     palette = palette,
                     karaokeSweep = karaokeSweep,
                     trackChangeBanner = trackChangeBanner,
-                    maxLines = 1,
-                    modifier = Modifier.weight(1f, fill = false),
-                )
-                Spacer(Modifier.width(8.dp))
-                SamppleWaveformBars(
-                    isPlaying = snapshot.isPlaying,
-                    levels = visualizer.bands,
-                    palette = palette,
-                    phase = shimmerPhase,
-                    barCount = 4,
-                    modifier = Modifier
-                        .width(17.dp)
-                        .height(15.dp),
+                    showSubtitleLine = true,
+                    modifier = Modifier.weight(1f),
                 )
                 Spacer(Modifier.width(6.dp))
-                IslandDismissXButton(
+                CollapsedMiniTransportCluster(
+                    isPlaying = snapshot.isPlaying,
                     palette = palette,
-                    onClick = dismissIsland,
+                    showPrev = true,
+                    onDismiss = dismissIsland,
                 )
             }
         }
         return
     }
 
-    // UNIFIED CAPSULE & EXPANDED FOCUS MEDIA CARD
+    val cornerDp = if (expanded) 30.dp else 999.dp
+
+    // 2. UNIFIED CAPSULE & EXPANDED FOCUS MEDIA CARD
     Box(
         modifier = gestureMod
             .then(
                 if (expanded) {
-                    Modifier.widthIn(max = 388.dp).fillMaxWidth()
+                    Modifier.widthIn(min = 300.dp, max = 382.dp).fillMaxWidth()
                 } else {
                     when (islandStyle) {
-                        BitChordDynamicIslandStyle.WAVE_COMPACT -> Modifier.widthIn(min = 136.dp, max = 198.dp)
-                        BitChordDynamicIslandStyle.ONEUI_FROST_GLOW -> Modifier.widthIn(min = 216.dp, max = 334.dp)
-                        BitChordDynamicIslandStyle.LYRICS_AND_WAVE -> Modifier.widthIn(min = 216.dp, max = 334.dp)
-                        BitChordDynamicIslandStyle.WIDE_KARAOKE -> Modifier.widthIn(min = 252.dp, max = 358.dp)
-                        BitChordDynamicIslandStyle.HYPER_SPLIT_GLASS -> Modifier.widthIn(min = 216.dp, max = 334.dp)
+                        BitChordDynamicIslandStyle.WAVE_COMPACT -> Modifier.widthIn(min = 168.dp, max = 224.dp)
+                        BitChordDynamicIslandStyle.ONEUI_FROST_GLOW -> Modifier.widthIn(min = 246.dp, max = 352.dp)
+                        BitChordDynamicIslandStyle.LYRICS_AND_WAVE -> Modifier.widthIn(min = 246.dp, max = 352.dp)
+                        BitChordDynamicIslandStyle.WIDE_KARAOKE -> Modifier.widthIn(min = 268.dp, max = 366.dp)
+                        BitChordDynamicIslandStyle.HYPER_SPLIT_GLASS -> Modifier.widthIn(min = 246.dp, max = 352.dp)
                     }
                 },
             )
@@ -821,7 +785,7 @@ internal fun BitChordDynamicIslandCapsule(
                 cornerRadius = cornerDp,
                 shimmerPhase = shimmerPhase,
                 enableOuterGlow = expanded || islandStyle == BitChordDynamicIslandStyle.ONEUI_FROST_GLOW || trackChangeBanner,
-                frostOpacity = if (expanded) 0.64f else 0.50f,
+                frostOpacity = if (expanded) 0.66f else 0.54f,
             )
             .clip(RoundedCornerShape(cornerDp))
             .combinedClickable(
@@ -835,59 +799,58 @@ internal fun BitChordDynamicIslandCapsule(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 modifier = Modifier.padding(start = 8.dp, end = 6.dp, top = 6.dp, bottom = 6.dp),
             ) {
-                // Left Wing: One UI rounded badge OR Spinning Vinyl
                 if (islandStyle == BitChordDynamicIslandStyle.ONEUI_FROST_GLOW) {
                     OneUiRoundedArtBadge(
                         thumbnailUrl = snapshot.coverUrl,
                         songId = snapshot.songId,
                         palette = palette,
-                        sizeDp = 28,
+                        sizeDp = 30,
                     )
                 } else {
                     MiniSpinningVinylBadge(
                         thumbnailUrl = snapshot.coverUrl,
                         accentColor = palette.primary,
                         rotationDeg = if (snapshot.isPlaying && vinylSpin) vinylAngle else 0f,
-                        sizeDp = 28,
+                        sizeDp = 30,
                     )
                 }
 
                 if (islandStyle != BitChordDynamicIslandStyle.WAVE_COMPACT) {
                     Spacer(Modifier.width(8.dp))
-                    CollapsedKaraokeTitleBlock(
+                    CollapsedAnimatedLyricsBlock(
                         snapshot = snapshot,
                         islandLines = islandLines,
                         palette = palette,
                         karaokeSweep = karaokeSweep,
                         trackChangeBanner = trackChangeBanner,
-                        maxLines = if (islandStyle == BitChordDynamicIslandStyle.WIDE_KARAOKE) 2 else 1,
-                        modifier = Modifier.weight(1f, fill = false),
+                        showSubtitleLine = islandStyle == BitChordDynamicIslandStyle.WIDE_KARAOKE ||
+                            islandStyle == BitChordDynamicIslandStyle.ONEUI_FROST_GLOW,
+                        modifier = Modifier.weight(1f),
+                    )
+                } else {
+                    Spacer(Modifier.width(8.dp))
+                    SamppleWaveformBars(
+                        isPlaying = snapshot.isPlaying,
+                        levels = visualizer.bands,
+                        palette = palette,
+                        phase = shimmerPhase,
+                        barCount = 4,
+                        modifier = Modifier
+                            .width(20.dp)
+                            .height(16.dp),
                     )
                 }
 
-                Spacer(Modifier.width(8.dp))
-
-                // Right Wing: `sampple-korea` 3-color WaveformGradient + Direct `✕` Close Button
-                SamppleWaveformBars(
-                    isPlaying = snapshot.isPlaying,
-                    levels = visualizer.bands,
-                    palette = palette,
-                    phase = shimmerPhase,
-                    barCount = 4,
-                    modifier = Modifier
-                        .width(18.dp)
-                        .height(16.dp),
-                )
-
                 Spacer(Modifier.width(6.dp))
 
-                IslandDismissXButton(
+                CollapsedMiniTransportCluster(
+                    isPlaying = snapshot.isPlaying,
                     palette = palette,
-                    onClick = dismissIsland,
+                    showPrev = islandStyle != BitChordDynamicIslandStyle.WAVE_COMPACT,
+                    onDismiss = dismissIsland,
                 )
             }
         } else {
-            // EXPANDED FOCUS CARD (`sampple-korea/dynamicisland` `MediaBody` × `HyperIsland` × Color Picker)
             ExpandedLiquidGlassCard(
                 snapshot = snapshot,
                 islandMode = islandMode,
@@ -905,6 +868,8 @@ internal fun BitChordDynamicIslandCapsule(
                 vinylRotation = if (snapshot.isPlaying && vinylSpin) vinylAngle else 0f,
                 visualizerBands = visualizer.bands,
                 shimmerPhase = shimmerPhase,
+                isSystemOverlayWindow = isSystemOverlayWindow,
+                onResetOverlayPosition = onResetOverlayPosition,
                 onCollapse = { expanded = false },
                 onDismissIsland = dismissIsland,
                 onOpenFullPlayer = {
@@ -916,14 +881,93 @@ internal fun BitChordDynamicIslandCapsule(
     }
 }
 
+/**
+ * 1-Tap Mini Transport Cluster right on the Collapsed Dynamic Island (`⏮`, `⏯`, `⏭`, `✕`)
+ * so users can switch songs (`mau ganti lagu juga bisa`) or hide the island without even expanding!
+ */
 @Composable
-private fun CollapsedKaraokeTitleBlock(
+private fun CollapsedMiniTransportCluster(
+    isPlaying: Boolean,
+    palette: LiquidGlassPalette,
+    showPrev: Boolean,
+    onDismiss: () -> Unit,
+) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(3.dp),
+    ) {
+        if (showPrev) {
+            MiniCrystalIconButton(
+                iconRes = R.drawable.skip_previous,
+                contentDesc = "Lagu Sebelumnya",
+                palette = palette,
+                onClick = { FloatingLyricsController.skipPrevious() },
+            )
+        }
+        MiniCrystalIconButton(
+            iconRes = if (isPlaying) R.drawable.pause else R.drawable.play,
+            contentDesc = "Putar / Jeda",
+            palette = palette,
+            highlighted = true,
+            onClick = { FloatingLyricsController.togglePlayPause() },
+        )
+        MiniCrystalIconButton(
+            iconRes = R.drawable.skip_next,
+            contentDesc = "Lagu Berikutnya",
+            palette = palette,
+            onClick = { FloatingLyricsController.skipNext() },
+        )
+        IslandDismissXButton(
+            palette = palette,
+            onClick = onDismiss,
+        )
+    }
+}
+
+@Composable
+private fun MiniCrystalIconButton(
+    iconRes: Int,
+    contentDesc: String,
+    palette: LiquidGlassPalette,
+    highlighted: Boolean = false,
+    onClick: () -> Unit,
+) {
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier = Modifier
+            .size(24.dp)
+            .clip(CircleShape)
+            .background(
+                if (highlighted) palette.primary.copy(alpha = 0.32f)
+                else Color.White.copy(alpha = 0.12f),
+            )
+            .border(
+                width = 0.7.dp,
+                color = if (highlighted) palette.prismRim.copy(alpha = 0.72f) else Color.White.copy(alpha = 0.24f),
+                shape = CircleShape,
+            )
+            .clickable(onClick = onClick),
+    ) {
+        Icon(
+            painter = painterResource(iconRes),
+            contentDescription = contentDesc,
+            tint = Color.White,
+            modifier = Modifier.size(13.dp),
+        )
+    }
+}
+
+/**
+ * Spring-cascading + Horizontal Auto-Panning Karaoke Lyrics Block (`sesuai lirik animasi`)!
+ */
+@Composable
+private fun CollapsedAnimatedLyricsBlock(
     snapshot: FloatingLyricsSnapshot,
     islandLines: BitChordIslandLines,
     palette: LiquidGlassPalette,
     karaokeSweep: Boolean,
     trackChangeBanner: Boolean,
-    maxLines: Int,
+    showSubtitleLine: Boolean,
     modifier: Modifier = Modifier,
 ) {
     val activeText = when {
@@ -931,54 +975,137 @@ private fun CollapsedKaraokeTitleBlock(
         !islandLines.current.isNullOrBlank() -> islandLines.current
         else -> snapshot.title.ifBlank { "Noctyra Music" }
     }
+    val animKey = if (trackChangeBanner) {
+        -999 to snapshot.songId
+    } else {
+        islandLines.activeIndex to activeText
+    }
+
     Column(
         verticalArrangement = Arrangement.Center,
         modifier = modifier,
     ) {
         AnimatedContent(
-            targetState = activeText,
-            transitionSpec = { fadeIn(tween(180)) togetherWith fadeOut(tween(140)) },
-            label = "island_collapsed_lyric",
-        ) { line ->
+            targetState = animKey,
+            transitionSpec = {
+                (fadeIn(tween(170)) + slideInVertically(
+                    animationSpec = spring(dampingRatio = 0.80f, stiffness = 410f),
+                ) { it * 2 / 3 }) togetherWith
+                    (fadeOut(tween(120)) + slideOutVertically(tween(130)) { -it * 2 / 3 }) using
+                    SizeTransform(clip = false)
+            },
+            label = "island_animated_lyric_cascade",
+        ) { (_, lineText) ->
             val sweep = if (karaokeSweep && !trackChangeBanner && !islandLines.current.isNullOrBlank()) {
                 islandLines.sweepFraction.coerceIn(0f, 1f)
             } else {
                 1f
             }
-            val s0 = (sweep - 0.05f).coerceIn(0f, 0.96f)
-            val s1 = (sweep + 0.05f).coerceAtLeast(s0 + 0.02f).coerceAtMost(1f)
-            val karaokeBrush = Brush.horizontalGradient(
-                0.0f to Color.White,
-                s0 to palette.prismRim,
-                s1 to Color.White.copy(alpha = 0.52f),
-                1.0f to Color.White.copy(alpha = 0.48f),
-            )
-            Text(
-                text = line,
-                maxLines = maxLines,
-                overflow = TextOverflow.Ellipsis,
-                style = TextStyle(
-                    brush = karaokeBrush,
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.Bold,
-                ),
+            IslandPanningKaraokeText(
+                text = lineText,
+                sweepFraction = sweep,
+                litColor = palette.prismRim,
+                fontSizeSp = 12.2f,
             )
         }
-        if (maxLines >= 2 && !islandLines.next.isNullOrBlank() && !trackChangeBanner) {
-            Text(
-                text = islandLines.next,
-                color = Color.White.copy(alpha = 0.62f),
-                fontSize = 10.sp,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
+        if (showSubtitleLine) {
+            val sub = when {
+                trackChangeBanner -> snapshot.artist
+                !islandLines.next.isNullOrBlank() -> islandLines.next
+                else -> snapshot.artist
+            }
+            if (sub.isNotBlank()) {
+                Text(
+                    text = sub,
+                    color = Color.White.copy(alpha = 0.64f),
+                    fontSize = 10.sp,
+                    fontWeight = FontWeight.Medium,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
         }
     }
 }
 
 /**
- * Direct `✕` Dismiss button (`bisa dihilangkan bisa di x`) on the Dynamic Island.
+ * Auto-panning single-line karaoke renderer (`SweepKeep = 0.58f`):
+ * Long lyric lines pan smoothly to the left as words are sung so the second half of a long sentence
+ * is NEVER cut off by `...`, while painting a luminous Liquid Glass karaoke glow across sung syllables!
  */
+@Composable
+private fun IslandPanningKaraokeText(
+    text: String,
+    sweepFraction: Float,
+    litColor: Color,
+    fontSizeSp: Float,
+) {
+    val clamped = sweepFraction.coerceIn(0f, 1f)
+    val textMeasurer = rememberTextMeasurer()
+    val style = TextStyle(
+        color = Color.White,
+        fontSize = fontSizeSp.sp,
+        fontWeight = FontWeight.ExtraBold,
+    )
+    BoxWithConstraints(
+        modifier = Modifier
+            .fillMaxWidth()
+            .graphicsLayer { clip = true },
+    ) {
+        val viewportPx = constraints.maxWidth.toFloat().coerceAtLeast(1f)
+        val layoutResult = remember(text, style) {
+            textMeasurer.measure(
+                text = text,
+                style = style,
+                maxLines = 1,
+                softWrap = false,
+            )
+        }
+        val textWidthPx = layoutResult.size.width.toFloat().coerceAtLeast(1f)
+        val overflowPx = (textWidthPx - viewportPx).coerceAtLeast(0f)
+        val sweepPx = textWidthPx * clamped
+        val keepX = viewportPx * 0.58f
+        val targetPanPx = if (overflowPx <= 0f) {
+            0f
+        } else {
+            (sweepPx - keepX).coerceIn(0f, overflowPx)
+        }
+        val animatedPanPx by animateFloatAsState(
+            targetValue = targetPanPx,
+            animationSpec = tween(durationMillis = 110, easing = FastOutSlowInEasing),
+            label = "islandKaraokePan",
+        )
+
+        Canvas(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height((fontSizeSp + 5f).dp)
+                .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen },
+        ) {
+            val topY = ((size.height - layoutResult.size.height) * 0.5f).coerceAtLeast(0f)
+            val drawX = -animatedPanPx
+            drawText(
+                textLayoutResult = layoutResult,
+                color = Color.White,
+                topLeft = Offset(drawX, topY),
+            )
+            val visibleSweepX = (sweepPx - animatedPanPx).coerceIn(0f, size.width.coerceAtLeast(1f))
+            val leadFrac = (visibleSweepX / size.width.coerceAtLeast(1f)).coerceIn(0f, 1f)
+            val s0 = (leadFrac - 0.08f).coerceIn(0f, 0.94f)
+            val s1 = (leadFrac + 0.08f).coerceAtLeast(s0 + 0.02f).coerceAtMost(1f)
+            drawRect(
+                brush = Brush.horizontalGradient(
+                    0.0f to Color.White,
+                    s0 to litColor,
+                    s1 to Color.White.copy(alpha = 0.45f),
+                    1.0f to Color.White.copy(alpha = 0.42f),
+                ),
+                blendMode = BlendMode.SrcIn,
+            )
+        }
+    }
+}
+
 @Composable
 private fun IslandDismissXButton(
     palette: LiquidGlassPalette,
@@ -987,25 +1114,21 @@ private fun IslandDismissXButton(
     Box(
         contentAlignment = Alignment.Center,
         modifier = Modifier
-            .size(22.dp)
+            .size(23.dp)
             .clip(CircleShape)
-            .background(Color.White.copy(alpha = 0.16f))
+            .background(Color(0xFFFF4D6D).copy(alpha = 0.24f))
             .border(0.75.dp, palette.prismRim.copy(alpha = 0.55f), CircleShape)
             .clickable(onClick = onClick),
     ) {
         Icon(
             painter = painterResource(R.drawable.close),
             contentDescription = "Sembunyikan Dynamic Island",
-            tint = Color.White.copy(alpha = 0.92f),
+            tint = Color.White.copy(alpha = 0.94f),
             modifier = Modifier.size(12.dp),
         )
     }
 }
 
-/**
- * Port of `sampple-korea/dynamicisland` `LiquidBridge.java` tangent hourglass Bezier metaball bridge!
- * Connects the detached left vinyl satellite and right lyric pill with refractive liquid surface tension.
- */
 @Composable
 private fun LiquidMetaballBridge(
     palette: LiquidGlassPalette,
@@ -1049,9 +1172,6 @@ private fun LiquidMetaballBridge(
     }
 }
 
-/**
- * Port of `sampple-korea/dynamicisland` `MediaBody.java` One UI 12dp-rounded cover badge with flip transition.
- */
 @Composable
 private fun OneUiRoundedArtBadge(
     thumbnailUrl: String?,
@@ -1091,10 +1211,6 @@ private fun OneUiRoundedArtBadge(
     }
 }
 
-/**
- * Port of `sampple-korea/dynamicisland` `WaveformGradient.java`:
- * Single continuous horizontal 3-color gradient (`primary -> prismRim -> secondary`) spanning all bars!
- */
 @Composable
 private fun SamppleWaveformBars(
     isPlaying: Boolean,
@@ -1152,16 +1268,20 @@ private fun ExpandedLiquidGlassCard(
     vinylRotation: Float,
     visualizerBands: FloatArray,
     shimmerPhase: Float,
+    isSystemOverlayWindow: Boolean,
+    onResetOverlayPosition: (() -> Unit)?,
     onCollapse: () -> Unit,
     onDismissIsland: () -> Unit,
     onOpenFullPlayer: () -> Unit,
 ) {
+    val isGlobal = islandMode == BitChordDynamicIslandMode.SYSTEM_WIDE
+
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 14.dp),
+            .padding(horizontal = 15.dp, vertical = 13.dp),
     ) {
-        // 1. Top Liquid Glass Control Bar: Brand + Collapse + Direct `✕ Tutup` (`bisa dihilangkan bisa di x`)
+        // 1. Top Control Bar: Outside-App Toggle (`🌐 Luar Aplikasi`), Position Reset (`⌖`), Collapse (`⌃`), Close (`✕`)
         Row(
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier.fillMaxWidth(),
@@ -1169,41 +1289,70 @@ private fun ExpandedLiquidGlassCard(
             Box(
                 modifier = Modifier
                     .clip(RoundedCornerShape(999.dp))
-                    .background(palette.primary.copy(alpha = 0.22f))
-                    .border(0.8.dp, palette.prismRim.copy(alpha = 0.55f), RoundedCornerShape(999.dp))
-                    .padding(horizontal = 9.dp, vertical = 3.dp),
+                    .background(
+                        if (isGlobal) Color(0xFF22C55E).copy(alpha = 0.28f)
+                        else palette.primary.copy(alpha = 0.22f),
+                    )
+                    .border(
+                        0.85.dp,
+                        if (isGlobal) Color(0xFF4ADE80) else palette.prismRim.copy(alpha = 0.60f),
+                        RoundedCornerShape(999.dp),
+                    )
+                    .clickable {
+                        onIslandModeChange(
+                            if (isGlobal) BitChordDynamicIslandMode.IN_APP
+                            else BitChordDynamicIslandMode.SYSTEM_WIDE,
+                        )
+                    }
+                    .padding(horizontal = 9.dp, vertical = 4.dp),
             ) {
                 Text(
-                    text = "✦ LIQUID GLASS ISLAND",
-                    color = palette.prismRim,
+                    text = if (isGlobal) "🌐 Luar Aplikasi: ON (Geser Bebas)" else "🌐 Taruh di Luar Aplikasi",
+                    color = Color.White,
                     fontSize = 9.5.sp,
                     fontWeight = FontWeight.ExtraBold,
-                    letterSpacing = 0.6.sp,
                 )
             }
 
             Spacer(Modifier.weight(1f))
 
-            // Collapse back to compact capsule
+            if (isSystemOverlayWindow && onResetOverlayPosition != null) {
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(999.dp))
+                        .background(Color.White.copy(alpha = 0.14f))
+                        .border(0.75.dp, Color.White.copy(alpha = 0.28f), RoundedCornerShape(999.dp))
+                        .clickable(onClick = onResetOverlayPosition)
+                        .padding(horizontal = 8.dp, vertical = 4.dp),
+                ) {
+                    Text(
+                        text = "⌖ Atas",
+                        color = Color.White,
+                        fontSize = 9.5.sp,
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                }
+                Spacer(Modifier.width(5.dp))
+            }
+
             Box(
                 modifier = Modifier
                     .clip(RoundedCornerShape(999.dp))
                     .background(Color.White.copy(alpha = 0.14f))
                     .border(0.75.dp, Color.White.copy(alpha = 0.28f), RoundedCornerShape(999.dp))
                     .clickable(onClick = onCollapse)
-                    .padding(horizontal = 9.dp, vertical = 4.dp),
+                    .padding(horizontal = 8.dp, vertical = 4.dp),
             ) {
                 Text(
                     text = "⌃ Ringkas",
                     color = Color.White,
-                    fontSize = 10.sp,
+                    fontSize = 9.5.sp,
                     fontWeight = FontWeight.SemiBold,
                 )
             }
 
-            Spacer(Modifier.width(6.dp))
+            Spacer(Modifier.width(5.dp))
 
-            // Prominent `✕ Tutup` button to hide Dynamic Island completely
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier
@@ -1211,7 +1360,7 @@ private fun ExpandedLiquidGlassCard(
                     .background(Color(0xFFFF4D6D).copy(alpha = 0.28f))
                     .border(0.8.dp, Color(0xFFFF8FA3).copy(alpha = 0.65f), RoundedCornerShape(999.dp))
                     .clickable(onClick = onDismissIsland)
-                    .padding(horizontal = 9.dp, vertical = 4.dp),
+                    .padding(horizontal = 8.dp, vertical = 4.dp),
             ) {
                 Icon(
                     painter = painterResource(R.drawable.close),
@@ -1223,15 +1372,15 @@ private fun ExpandedLiquidGlassCard(
                 Text(
                     text = "Tutup",
                     color = Color.White,
-                    fontSize = 10.sp,
+                    fontSize = 9.5.sp,
                     fontWeight = FontWeight.Bold,
                 )
             }
         }
 
-        Spacer(Modifier.height(11.dp))
+        Spacer(Modifier.height(10.dp))
 
-        // 2. `sampple-korea/dynamicisland` `MediaBody` Header Row (54dp Cover/Vinyl + Title/Artist + Waveform + Video Studio)
+        // 2. `MediaBody` Header Row (Spinning LP Vinyl + Song Title/Artist + 3-Color Waveform)
         Row(
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier.fillMaxWidth(),
@@ -1240,14 +1389,14 @@ private fun ExpandedLiquidGlassCard(
                 thumbnailUrl = snapshot.coverUrl,
                 accentColor = palette.primary,
                 rotationDeg = vinylRotation,
-                sizeDp = 52,
+                sizeDp = 50,
             )
-            Spacer(Modifier.width(12.dp))
+            Spacer(Modifier.width(11.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = snapshot.title.ifBlank { "Tidak ada lagu" },
                     color = Color.White,
-                    fontSize = 14.5.sp,
+                    fontSize = 14.sp,
                     fontWeight = FontWeight.ExtraBold,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -1273,9 +1422,9 @@ private fun ExpandedLiquidGlassCard(
             )
         }
 
-        Spacer(Modifier.height(10.dp))
+        Spacer(Modifier.height(9.dp))
 
-        // 3. Frosted Crystal 3-Line Karaoke Stage
+        // 3. Spring-Animated 3-Line Karaoke Stage
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
             modifier = Modifier
@@ -1284,7 +1433,7 @@ private fun ExpandedLiquidGlassCard(
                 .background(Color.White.copy(alpha = 0.09f))
                 .border(0.8.dp, palette.prismRim.copy(alpha = 0.30f), RoundedCornerShape(16.dp))
                 .clickable(onClick = onOpenFullPlayer)
-                .padding(horizontal = 12.dp, vertical = 9.dp),
+                .padding(horizontal = 12.dp, vertical = 8.dp),
         ) {
             if (!islandLines.prev.isNullOrBlank()) {
                 Text(
@@ -1296,31 +1445,45 @@ private fun ExpandedLiquidGlassCard(
                     textAlign = TextAlign.Center,
                 )
             }
+
             val mainLine = islandLines.current ?: "♪ Ketuk untuk membuka lirik penuh ♪"
-            val sweep = islandLines.sweepFraction.coerceIn(0f, 1f)
-            val s0 = (sweep - 0.06f).coerceIn(0f, 0.95f)
-            val s1 = (sweep + 0.06f).coerceAtLeast(s0 + 0.02f).coerceAtMost(1f)
-            Text(
-                text = mainLine,
-                style = TextStyle(
-                    brush = Brush.horizontalGradient(
-                        0.0f to Color.White,
-                        s0 to palette.prismRim,
-                        s1 to Color.White.copy(alpha = 0.55f),
-                        1.0f to Color.White.copy(alpha = 0.50f),
+            AnimatedContent(
+                targetState = islandLines.activeIndex to mainLine,
+                transitionSpec = {
+                    (fadeIn(tween(170)) + slideInVertically(
+                        animationSpec = spring(dampingRatio = 0.80f, stiffness = 400f),
+                    ) { it / 2 }) togetherWith
+                        (fadeOut(tween(120)) + slideOutVertically { -it / 2 }) using
+                        SizeTransform(clip = false)
+                },
+                label = "expanded_island_lyric",
+            ) { (_, curTxt) ->
+                val sweep = islandLines.sweepFraction.coerceIn(0f, 1f)
+                val s0 = (sweep - 0.06f).coerceIn(0f, 0.95f)
+                val s1 = (sweep + 0.06f).coerceAtLeast(s0 + 0.02f).coerceAtMost(1f)
+                Text(
+                    text = curTxt,
+                    style = TextStyle(
+                        brush = Brush.horizontalGradient(
+                            0.0f to Color.White,
+                            s0 to palette.prismRim,
+                            s1 to Color.White.copy(alpha = 0.52f),
+                            1.0f to Color.White.copy(alpha = 0.48f),
+                        ),
+                        fontSize = 13.5.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        textAlign = TextAlign.Center,
                     ),
-                    fontSize = 13.5.sp,
-                    fontWeight = FontWeight.ExtraBold,
-                    textAlign = TextAlign.Center,
-                ),
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.padding(vertical = 2.dp),
-            )
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.padding(vertical = 2.dp),
+                )
+            }
+
             if (!islandLines.next.isNullOrBlank()) {
                 Text(
                     text = islandLines.next,
-                    color = Color.White.copy(alpha = 0.62f),
+                    color = Color.White.copy(alpha = 0.64f),
                     fontSize = 11.sp,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -1329,9 +1492,9 @@ private fun ExpandedLiquidGlassCard(
             }
         }
 
-        Spacer(Modifier.height(10.dp))
+        Spacer(Modifier.height(9.dp))
 
-        // 4. `sampple-korea/dynamicisland` `MediaBody` Interactive Glowing Seek Bar (`01:23 ====o---- 03:45`)
+        // 4. Interactive Glowing Seek Bar (`01:23 ====o---- 03:45`)
         val dur = snapshot.durationMs.coerceAtLeast(1L)
         val progress = if (snapshot.durationMs > 0L) {
             (livePosMs.toFloat() / dur.toFloat()).coerceIn(0f, 1f)
@@ -1353,7 +1516,7 @@ private fun ExpandedLiquidGlassCard(
                 contentAlignment = Alignment.CenterStart,
                 modifier = Modifier
                     .weight(1f)
-                    .height(18.dp)
+                    .height(20.dp)
                     .pointerInput(dur) {
                         detectTapGestures { offset ->
                             if (snapshot.durationMs > 0L && size.width > 0) {
@@ -1409,21 +1572,19 @@ private fun ExpandedLiquidGlassCard(
 
         Spacer(Modifier.height(8.dp))
 
-        // 5. `sampple-korea/dynamicisland` `MediaBody` Symmetric 5-Button Transport Row
-        val isGlobal = islandMode == BitChordDynamicIslandMode.SYSTEM_WIDE
+        // 5. Symmetric 5-Button One UI Transport Row (`🌐`, `⏮`, `52dp Play/Pause`, `⏭`, `Studio / Buka App`)
         Row(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween,
             modifier = Modifier.fillMaxWidth(),
         ) {
-            // Slot 1: Global / In-App Overlay toggle
             Box(
                 contentAlignment = Alignment.Center,
                 modifier = Modifier
-                    .size(36.dp)
+                    .size(38.dp)
                     .clip(CircleShape)
-                    .background(if (isGlobal) palette.primary.copy(alpha = 0.32f) else Color.White.copy(alpha = 0.12f))
-                    .border(0.8.dp, if (isGlobal) palette.prismRim else Color.White.copy(alpha = 0.22f), CircleShape)
+                    .background(if (isGlobal) palette.primary.copy(alpha = 0.34f) else Color.White.copy(alpha = 0.12f))
+                    .border(0.8.dp, if (isGlobal) palette.prismRim else Color.White.copy(alpha = 0.24f), CircleShape)
                     .clickable {
                         onIslandModeChange(
                             if (isGlobal) BitChordDynamicIslandMode.IN_APP
@@ -1431,29 +1592,30 @@ private fun ExpandedLiquidGlassCard(
                         )
                     },
             ) {
-                Text(
-                    text = if (isGlobal) "🌐" else "📱",
-                    fontSize = 14.sp,
-                )
+                Text(text = if (isGlobal) "🌐" else "📱", fontSize = 15.sp)
             }
 
-            // Slot 2: Skip Previous
-            Icon(
-                painter = painterResource(R.drawable.skip_previous),
-                contentDescription = "Sebelumnya",
-                tint = Color.White,
-                modifier = Modifier
-                    .size(34.dp)
-                    .clip(CircleShape)
-                    .clickable { FloatingLyricsController.skipPrevious() }
-                    .padding(5.dp),
-            )
-
-            // Slot 3: Center 50dp Translucent Crystal Play/Pause Circle
             Box(
                 contentAlignment = Alignment.Center,
                 modifier = Modifier
-                    .size(50.dp)
+                    .size(40.dp)
+                    .clip(CircleShape)
+                    .background(Color.White.copy(alpha = 0.12f))
+                    .border(0.8.dp, Color.White.copy(alpha = 0.22f), CircleShape)
+                    .clickable { FloatingLyricsController.skipPrevious() },
+            ) {
+                Icon(
+                    painter = painterResource(R.drawable.skip_previous),
+                    contentDescription = "Lagu Sebelumnya",
+                    tint = Color.White,
+                    modifier = Modifier.size(22.dp),
+                )
+            }
+
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier
+                    .size(52.dp)
                     .shadow(10.dp, CircleShape, ambientColor = palette.primary, spotColor = palette.secondary)
                     .clip(CircleShape)
                     .background(
@@ -1472,32 +1634,36 @@ private fun ExpandedLiquidGlassCard(
                     painter = painterResource(if (snapshot.isPlaying) R.drawable.pause else R.drawable.play),
                     contentDescription = "Putar / Jeda",
                     tint = Color(0xFF08101C),
-                    modifier = Modifier.size(24.dp),
+                    modifier = Modifier.size(25.dp),
                 )
             }
 
-            // Slot 4: Skip Next
-            Icon(
-                painter = painterResource(R.drawable.skip_next),
-                contentDescription = "Berikutnya",
-                tint = Color.White,
-                modifier = Modifier
-                    .size(34.dp)
-                    .clip(CircleShape)
-                    .clickable { FloatingLyricsController.skipNext() }
-                    .padding(5.dp),
-            )
-
-            // Slot 5: Launch Beatless / Lyrics Video Studio directly!
             Box(
                 contentAlignment = Alignment.Center,
                 modifier = Modifier
-                    .size(36.dp)
+                    .size(40.dp)
+                    .clip(CircleShape)
+                    .background(Color.White.copy(alpha = 0.12f))
+                    .border(0.8.dp, Color.White.copy(alpha = 0.22f), CircleShape)
+                    .clickable { FloatingLyricsController.skipNext() },
+            ) {
+                Icon(
+                    painter = painterResource(R.drawable.skip_next),
+                    contentDescription = "Lagu Berikutnya",
+                    tint = Color.White,
+                    modifier = Modifier.size(22.dp),
+                )
+            }
+
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier
+                    .size(38.dp)
                     .clip(CircleShape)
                     .background(Color.White.copy(alpha = 0.14f))
                     .border(0.8.dp, palette.prismRim.copy(alpha = 0.45f), CircleShape)
                     .clickable {
-                        if (snapshot.lyrics.isNotEmpty()) {
+                        if (!isSystemOverlayWindow && snapshot.lyrics.isNotEmpty()) {
                             onCollapse()
                             PrismShareStudioController.open(
                                 songId = snapshot.songId,
@@ -1505,7 +1671,7 @@ private fun ExpandedLiquidGlassCard(
                                 artists = snapshot.artist,
                                 coverUrl = snapshot.coverUrl,
                                 lines = snapshot.lyrics,
-                                activeIndex = islandLines.activeIndex,
+                                activeIndex = islandLines.activeIndex.coerceAtLeast(0),
                                 accentColor = palette.primary,
                             )
                         } else {
@@ -1514,17 +1680,19 @@ private fun ExpandedLiquidGlassCard(
                     },
             ) {
                 Icon(
-                    painter = painterResource(R.drawable.share),
-                    contentDescription = "Studio Video Lirik",
+                    painter = painterResource(
+                        if (isSystemOverlayWindow) R.drawable.arrow_upward else R.drawable.share,
+                    ),
+                    contentDescription = if (isSystemOverlayWindow) "Buka Aplikasi" else "Studio Video Lirik",
                     tint = Color.White,
-                    modifier = Modifier.size(16.dp),
+                    modifier = Modifier.size(17.dp),
                 )
             }
         }
 
-        Spacer(Modifier.height(11.dp))
+        Spacer(Modifier.height(10.dp))
 
-        // 6. Live Style Selector Row (HyperIsland Split / One UI Glow / Liquid Dual-Wing / Karaoke / Mini)
+        // 6. Live Style Selector Row
         Row(
             horizontalArrangement = Arrangement.spacedBy(6.dp),
             modifier = Modifier
@@ -1558,9 +1726,9 @@ private fun ExpandedLiquidGlassCard(
             }
         }
 
-        Spacer(Modifier.height(9.dp))
+        Spacer(Modifier.height(8.dp))
 
-        // 7. Live Liquid Glass Color Tint Swatches + Custom Hue Slider!
+        // 7. Live Liquid Glass Color Tint Swatches + Custom Hue Slider
         Row(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(7.dp),
@@ -1690,138 +1858,4 @@ private fun formatIslandTime(ms: Long): String {
     val min = totalSec / 60
     val sec = totalSec % 60
     return "%d:%02d".format(min, sec)
-}
-
-/**
- * Lightweight System-Wide WindowManager host for `BitChordDynamicIslandMode.SYSTEM_WIDE`
- * when Noctyra is in the background!
- */
-internal object BitChordSystemOverlayWindow {
-    private var composeView: ComposeView? = null
-    private var owner: IslandOverlayOwner? = null
-    private var attached = false
-
-    fun show(appContext: Context) {
-        if (attached || !Settings.canDrawOverlays(appContext)) return
-        runCatching {
-            val wm = appContext.getSystemService(Context.WINDOW_SERVICE) as WindowManager
-            val treeOwner = IslandOverlayOwner().apply { onCreate() }
-            val view = ComposeView(appContext).apply {
-                setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnDetachedFromWindow)
-                setViewTreeLifecycleOwner(treeOwner)
-                setViewTreeViewModelStoreOwner(treeOwner)
-                setViewTreeSavedStateRegistryOwner(treeOwner)
-                setContent {
-                    val snap by FloatingLyricsController.snapshot.collectAsState()
-                    val (mode, onMode) = rememberEnumPreference(
-                        BitChordDynamicIslandModeKey,
-                        defaultValue = BitChordDynamicIslandMode.SYSTEM_WIDE,
-                    )
-                    val (style, onStyle) = rememberEnumPreference(
-                        BitChordDynamicIslandStyleKey,
-                        defaultValue = BitChordDynamicIslandStyle.HYPER_SPLIT_GLASS,
-                    )
-                    val (tint, onTint) = rememberEnumPreference(
-                        DynamicIslandGlassTintKey,
-                        defaultValue = DynamicIslandGlassTint.ICE_CYAN,
-                    )
-                    val (hue, onHue) = rememberPreference(
-                        DynamicIslandCustomHueKey,
-                        defaultValue = 195f,
-                    )
-                    val (karaoke) = rememberPreference(BitChordDynamicIslandKaraokeKey, defaultValue = true)
-                    val (spin) = rememberPreference(BitChordDynamicIslandVinylSpinKey, defaultValue = true)
-
-                    if (snap.hasTrack && mode == BitChordDynamicIslandMode.SYSTEM_WIDE) {
-                        Box(
-                            contentAlignment = Alignment.TopCenter,
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
-                        ) {
-                            BitChordDynamicIslandCapsule(
-                                snapshot = snap,
-                                islandMode = mode,
-                                onIslandModeChange = onMode,
-                                islandStyle = style,
-                                onIslandStyleChange = onStyle,
-                                glassTint = tint,
-                                onGlassTintChange = onTint,
-                                customHue = hue,
-                                onCustomHueChange = onHue,
-                                karaokeSweep = karaoke,
-                                vinylSpin = spin,
-                                compactWhenPlayerOpen = false,
-                                onOpenFullPlayer = { FloatingLyricsController.openMainApp(appContext) },
-                            )
-                        }
-                    }
-                }
-            }
-
-            val type = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
-            } else {
-                @Suppress("DEPRECATION")
-                WindowManager.LayoutParams.TYPE_PHONE
-            }
-            val lp = WindowManager.LayoutParams(
-                WindowManager.LayoutParams.WRAP_CONTENT,
-                WindowManager.LayoutParams.WRAP_CONTENT,
-                type,
-                WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
-                    WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or
-                    WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
-                PixelFormat.TRANSLUCENT,
-            ).apply {
-                gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
-                y = (appContext.resources.displayMetrics.density * 6f).toInt()
-            }
-
-            wm.addView(view, lp)
-            treeOwner.onResume()
-            composeView = view
-            owner = treeOwner
-            attached = true
-        }
-    }
-
-    fun hide(appContext: Context) {
-        if (!attached) return
-        runCatching {
-            val wm = appContext.getSystemService(Context.WINDOW_SERVICE) as WindowManager
-            composeView?.let { wm.removeViewImmediate(it) }
-        }
-        runCatching { owner?.onDestroy() }
-        composeView = null
-        owner = null
-        attached = false
-    }
-}
-
-private class IslandOverlayOwner :
-    LifecycleOwner,
-    ViewModelStoreOwner,
-    SavedStateRegistryOwner {
-    private val lifecycleRegistry = LifecycleRegistry(this)
-    private val store = ViewModelStore()
-    private val savedStateController = SavedStateRegistryController.create(this)
-
-    override val lifecycle: Lifecycle get() = lifecycleRegistry
-    override val viewModelStore: ViewModelStore get() = store
-    override val savedStateRegistry: SavedStateRegistry get() = savedStateController.savedStateRegistry
-
-    fun onCreate() {
-        savedStateController.performAttach()
-        savedStateController.performRestore(Bundle())
-        lifecycleRegistry.handleLifecycleEvent(Lifecycle.Event.ON_CREATE)
-        lifecycleRegistry.handleLifecycleEvent(Lifecycle.Event.ON_START)
-    }
-
-    fun onResume() {
-        lifecycleRegistry.handleLifecycleEvent(Lifecycle.Event.ON_RESUME)
-    }
-
-    fun onDestroy() {
-        lifecycleRegistry.handleLifecycleEvent(Lifecycle.Event.ON_DESTROY)
-        store.clear()
-    }
 }

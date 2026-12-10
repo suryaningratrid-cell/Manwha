@@ -101,6 +101,31 @@ internal fun MusicService.resolvePlaybackDataSpec(
     val authFingerprint = YouTube.currentPlaybackAuthState().fingerprint
     val currentSource = currentPlaybackSource
 
+    // Check local disk cache (`downloadCache` + `playerCache`) FIRST so cached songs play with ZERO quota & ZERO network!
+    val cacheProbeStart = android.os.SystemClock.elapsedRealtime()
+    val diskShortCircuit = probeDiskCacheShortCircuit(
+        dataSpec = dataSpec,
+        mediaId = mediaId,
+        currentSource = currentSource,
+        storedFormat = null,
+        allowCacheShortCircuit = allowCacheShortCircuit,
+    )
+    val cacheProbeDuration = android.os.SystemClock.elapsedRealtime() - cacheProbeStart
+
+    if (diskShortCircuit != null) {
+        val actual = when {
+            diskShortCircuit.key?.startsWith(STREAM_V2_FLAC_PREFIX) == true || diskShortCircuit.key?.startsWith(LEGACY_FLAC_CACHE_KEY_PREFIX) == true -> PlaybackSource.FLAC
+            else -> PlaybackSource.YT_MUSIC
+        }
+        setActualPlaybackSource(mediaId, actual)
+        Timber.tag("PlaybackTiming").i(
+            "[$mediaId] DISK CACHE HIT! Short-circuit in ${cacheProbeDuration}ms (Total: ${android.os.SystemClock.elapsedRealtime() - startTime}ms)"
+        )
+        return diskShortCircuit
+    } else {
+        Timber.tag("PlaybackTiming").d("[$mediaId] DISK CACHE MISS (checked in ${cacheProbeDuration}ms)")
+    }
+
     val memProbeStart = android.os.SystemClock.elapsedRealtime()
     val memoryUrl = resolveFromMemoryUrlPolicy(
         dataSpec = dataSpec,
@@ -124,30 +149,6 @@ internal fun MusicService.resolvePlaybackDataSpec(
         return memoryUrl
     } else {
         Timber.tag("PlaybackTiming").d("[$mediaId] MEMORY URL MISS (checked in ${memProbeDuration}ms)")
-    }
-
-    val cacheProbeStart = android.os.SystemClock.elapsedRealtime()
-    val diskShortCircuit = probeDiskCacheShortCircuit(
-        dataSpec = dataSpec,
-        mediaId = mediaId,
-        currentSource = currentSource,
-        storedFormat = null,
-        allowCacheShortCircuit = allowCacheShortCircuit,
-    )
-    val cacheProbeDuration = android.os.SystemClock.elapsedRealtime() - cacheProbeStart
-
-    if (diskShortCircuit != null) {
-        val actual = when {
-            diskShortCircuit.key?.startsWith(STREAM_V2_FLAC_PREFIX) == true || diskShortCircuit.key?.startsWith(LEGACY_FLAC_CACHE_KEY_PREFIX) == true -> PlaybackSource.FLAC
-            else -> PlaybackSource.YT_MUSIC
-        }
-        setActualPlaybackSource(mediaId, actual)
-        Timber.tag("PlaybackTiming").i(
-            "[$mediaId] DISK CACHE HIT! Short-circuit in ${cacheProbeDuration}ms (Total: ${android.os.SystemClock.elapsedRealtime() - startTime}ms)"
-        )
-        return diskShortCircuit
-    } else {
-        Timber.tag("PlaybackTiming").d("[$mediaId] DISK CACHE MISS (checked in ${cacheProbeDuration}ms)")
     }
 
     if (preferredStreamClient == PlayerStreamClient.ARCHIVETUNE_EXTRACTOR) {

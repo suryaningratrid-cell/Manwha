@@ -19,9 +19,11 @@ import androidx.media3.datasource.cache.CacheDataSource.FLAG_IGNORE_CACHE_ON_ERR
 import androidx.media3.datasource.okhttp.OkHttpDataSource
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.extractor.DefaultExtractorsFactory
+import moe.rukamori.archivetune.constants.MaxSongCacheSizeKey
 import moe.rukamori.archivetune.playback.engine.ResolvedUrlRoutingDataSource
 import moe.rukamori.archivetune.playback.engine.SchemeRoutingDataSource
-import moe.rukamori.archivetune.utils.isLowDataModeActive
+import moe.rukamori.archivetune.utils.dataStore
+import moe.rukamori.archivetune.utils.get
 import java.util.Locale
 
 internal fun MusicService.createPlayerCacheDataSourceFactory(cacheWriteEnabled: Boolean): CacheDataSource.Factory =
@@ -41,8 +43,9 @@ internal fun MusicService.createCacheDataSource(): CacheDataSource.Factory =
         .setCache(downloadCache)
         .setUpstreamDataSourceFactory(
             DataSource.Factory {
+                val songCacheConfigured = applicationContext.dataStore.get(MaxSongCacheSizeKey, 2048) != 0
                 createPlayerCacheDataSourceFactory(
-                    cacheWriteEnabled = !applicationContext.isLowDataModeActive(),
+                    cacheWriteEnabled = songCacheConfigured,
                 ).createDataSource()
             },
         ).setCacheWriteDataSinkFactory(null)

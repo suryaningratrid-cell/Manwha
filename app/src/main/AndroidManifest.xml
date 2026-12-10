@@ -269,6 +269,10 @@
             android:name=".floating.FloatingLyricsService"
             android:exported="false" />
 
+        <service
+            android:name=".ui.island.DynamicIslandOverlayService"
+            android:exported="false" />
+
         <receiver
             android:name="androidx.media3.session.MediaButtonReceiver"
             android:exported="true">

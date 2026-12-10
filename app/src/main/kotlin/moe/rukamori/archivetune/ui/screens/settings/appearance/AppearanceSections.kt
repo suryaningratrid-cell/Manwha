@@ -383,7 +383,8 @@ private fun NoctyraVisualsSection() {
         }
 
         item {
-            val (islandMode, onIslandModeChange) = rememberEnumPreference(
+            val ctx = androidx.compose.ui.platform.LocalContext.current
+            val (islandMode, _) = rememberEnumPreference(
                 moe.rukamori.archivetune.constants.BitChordDynamicIslandModeKey,
                 defaultValue = moe.rukamori.archivetune.constants.BitChordDynamicIslandMode.IN_APP,
             )
@@ -393,7 +394,9 @@ private fun NoctyraVisualsSection() {
                 selectedValue = islandMode,
                 values = moe.rukamori.archivetune.constants.BitChordDynamicIslandMode.entries,
                 valueText = { it.label },
-                onValueSelected = onIslandModeChange,
+                onValueSelected = { nextMode ->
+                    moe.rukamori.archivetune.floating.FloatingLyricsController.setDynamicIslandMode(ctx, nextMode)
+                },
             )
         }
 

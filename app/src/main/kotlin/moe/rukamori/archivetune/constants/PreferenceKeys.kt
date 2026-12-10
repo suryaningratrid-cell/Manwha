@@ -1229,8 +1229,8 @@ val LyricsBackgroundAnimationKey = stringPreferencesKey("noctyra_lyrics_bg_anima
  * Fused Liquid Glass × HyperIsland (1812z) × One UI Dynamic Island (sampple-korea) × BitChord preferences.
  */
 enum class BitChordDynamicIslandMode(val label: String) {
-    IN_APP("Aktif di Aplikasi"),
-    SYSTEM_WIDE("Selalu Tampil (Luar Aplikasi)"),
+    IN_APP("Di Dalam Aplikasi"),
+    SYSTEM_WIDE("Luar & Dalam Aplikasi (Bebas Geser)"),
     OFF("Nonaktif"),
 }
 
@@ -1257,6 +1257,8 @@ val BitChordDynamicIslandModeKey = stringPreferencesKey("bitchord_dynamic_island
 val BitChordDynamicIslandStyleKey = stringPreferencesKey("bitchord_dynamic_island_style_v2")
 val DynamicIslandGlassTintKey = stringPreferencesKey("dynamic_island_glass_tint_v1")
 val DynamicIslandCustomHueKey = floatPreferencesKey("dynamic_island_custom_hue_v1")
+val DynamicIslandPosXKey = intPreferencesKey("dynamic_island_pos_x_v1")
+val DynamicIslandPosYKey = intPreferencesKey("dynamic_island_pos_y_v1")
 val BitChordDynamicIslandKaraokeKey = booleanPreferencesKey("bitchord_dynamic_island_karaoke_v1")
 val BitChordDynamicIslandVinylSpinKey = booleanPreferencesKey("bitchord_dynamic_island_vinyl_spin_v1")
 

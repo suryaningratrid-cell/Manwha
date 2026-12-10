@@ -288,7 +288,13 @@ internal fun FloatingLyricsOverlayContent(
     val snap by FloatingLyricsController.snapshot.collectAsState()
 
     var livePosMs by remember { mutableLongStateOf(snap.currentPositionMs()) }
-    LaunchedEffect(snap.isPlaying, snap.anchorPositionMs, snap.anchorElapsedRealtimeMs, snap.playbackSpeed) {
+    LaunchedEffect(
+        snap.songId,
+        snap.isPlaying,
+        snap.anchorPositionMs,
+        snap.anchorElapsedRealtimeMs,
+        snap.playbackSpeed,
+    ) {
         livePosMs = snap.currentPositionMs()
         while (snap.isPlaying) {
             livePosMs = snap.currentPositionMs()
@@ -309,10 +315,10 @@ internal fun FloatingLyricsOverlayContent(
         }
     }
 
-    // Mochy `AutoCollapseMs = 4_500L`: OPEN controls auto-collapse smoothly back to PILL
+    // Extended `10_000L` auto-collapse so song switching never races against a 4.5s timer
     LaunchedEffect(pillState, interactionNonce, isDragging) {
         if (pillState == MochyPillState.OPEN && !isDragging) {
-            delay(MochyAutoCollapseMs)
+            delay(10_000L)
             pillState = MochyPillState.PILL
         }
     }
@@ -320,7 +326,7 @@ internal fun FloatingLyricsOverlayContent(
     val isCinemaGlass = snap.style == FloatingLyricsStyle.CINEMA_GLASS
     val (bubbleFill, inkColor) = remember(snap.vibrantColor, isCinemaGlass) {
         if (isCinemaGlass) {
-            Color(0xDD131316) to Color(0xFFF4F4F7)
+            Color(0xDF101B2B) to Color(0xFFF4FAFF)
         } else {
             resolveFloatingBubbleColors(snap.vibrantColor)
         }
@@ -545,11 +551,16 @@ internal fun FloatingLyricsOverlayContent(
             val density = LocalDensity.current
             val slideSign = if (dockEnd) 1f else -1f
             val tuckPx = with(density) { MochyTuckSlide.toPx() } * (1f - bubbleTuckAlpha) * slideSign
+            val targetBubbleH by animateDpAsState(
+                targetValue = if (pillState == MochyPillState.OPEN) 114.dp else 64.dp,
+                animationSpec = spring(dampingRatio = 0.80f, stiffness = 380f),
+                label = "UpgradedBubbleHeight",
+            )
 
             Box(
                 modifier = Modifier
-                    .widthIn(min = 178.dp, max = 282.dp)
-                    .height(bubbleHeight)
+                    .widthIn(min = 210.dp, max = 308.dp)
+                    .height(targetBubbleH)
                     .graphicsLayer {
                         alpha = bubbleTuckAlpha
                         scaleX = bubbleTuckScale
@@ -557,12 +568,22 @@ internal fun FloatingLyricsOverlayContent(
                         translationX = tuckPx
                         transformOrigin = TransformOrigin(if (dockEnd) 1f else 0f, 0.5f)
                     }
-                    .shadow(10.dp, bubbleShape)
+                    .shadow(12.dp, bubbleShape)
                     .clip(bubbleShape)
                     .background(bubbleFill)
                     .then(
                         if (isCinemaGlass) {
-                            Modifier.border(0.8.dp, Color.White.copy(alpha = 0.14f), bubbleShape)
+                            Modifier.border(
+                                1.dp,
+                                Brush.linearGradient(
+                                    listOf(
+                                        Color(0xFF67E8F9).copy(alpha = 0.58f),
+                                        Color.White.copy(alpha = 0.35f),
+                                        Color(0xFFA78BFA).copy(alpha = 0.52f),
+                                    ),
+                                ),
+                                bubbleShape,
+                            )
                         } else {
                             Modifier
                         },
@@ -576,49 +597,116 @@ internal fun FloatingLyricsOverlayContent(
                         },
                     )
                     .padding(
-                        start = if (dockEnd) 14.dp else (14.dp + MochyTailWidth),
-                        end = if (dockEnd) (14.dp + MochyTailWidth) else 14.dp,
-                        top = 8.dp,
-                        bottom = 8.dp,
+                        start = if (dockEnd) 12.dp else (12.dp + MochyTailWidth),
+                        end = if (dockEnd) (10.dp + MochyTailWidth) else 10.dp,
+                        top = 7.dp,
+                        bottom = 7.dp,
                     ),
             ) {
                 Column(
                     verticalArrangement = Arrangement.SpaceBetween,
                     modifier = Modifier.fillMaxSize(),
                 ) {
-                    // Mochy `PillLyrics.kt` 2-slot cascade + `SweepKeep = 0.62f` live karaoke fill
-                    AnimatedContent(
-                        targetState = lyricFrame.index to lyricFrame.currentText,
-                        transitionSpec = {
-                            (fadeIn(tween(180)) + slideInVertically(
-                                animationSpec = spring(dampingRatio = 0.78f, stiffness = 380f),
-                            ) { it / 2 }) togetherWith
-                                (fadeOut(tween(130)) + slideOutVertically { -it / 2 }) using
-                                SizeTransform(clip = false)
-                        },
-                        label = "MochyPillLyrics",
-                    ) { (_, currentLine) ->
-                        Column(verticalArrangement = Arrangement.spacedBy(1.5.dp)) {
-                            MochyKaraokeSweepText(
-                                text = currentLine,
-                                sweepFraction = lyricFrame.sweepFraction,
-                                inkColor = inkColor,
-                                fontScale = snap.fontScale,
-                            )
-                            if (lyricFrame.nextText.isNotBlank()) {
-                                Text(
-                                    text = lyricFrame.nextText,
-                                    color = inkColor.copy(alpha = 0.58f),
-                                    fontSize = (11.5f * snap.fontScale).sp,
-                                    fontWeight = FontWeight.Medium,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
+                    // Top Row: Animated Panning Karaoke Lyrics + Direct 1-Tap `⏮ ⏯ ⏭` (in PILL mode)
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        AnimatedContent(
+                            targetState = lyricFrame.index to lyricFrame.currentText,
+                            transitionSpec = {
+                                (fadeIn(tween(180)) + slideInVertically(
+                                    animationSpec = spring(dampingRatio = 0.78f, stiffness = 380f),
+                                ) { it / 2 }) togetherWith
+                                    (fadeOut(tween(130)) + slideOutVertically { -it / 2 }) using
+                                    SizeTransform(clip = false)
+                            },
+                            label = "MochyPillLyrics",
+                            modifier = Modifier.weight(1f),
+                        ) { (_, currentLine) ->
+                            Column(verticalArrangement = Arrangement.spacedBy(1.5.dp)) {
+                                MochyKaraokeSweepText(
+                                    text = currentLine,
+                                    sweepFraction = lyricFrame.sweepFraction,
+                                    inkColor = inkColor,
+                                    fontScale = snap.fontScale,
                                 )
+                                if (lyricFrame.nextText.isNotBlank()) {
+                                    Text(
+                                        text = lyricFrame.nextText,
+                                        color = inkColor.copy(alpha = 0.62f),
+                                        fontSize = (11.2f * snap.fontScale).sp,
+                                        fontWeight = FontWeight.Medium,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                }
+                            }
+                        }
+
+                        // Always-available 1-tap `⏮` / `⏭` / `✕` right on PILL state so user can switch tracks immediately!
+                        if (pillState == MochyPillState.PILL) {
+                            Spacer(Modifier.width(6.dp))
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(3.dp),
+                            ) {
+                                Box(
+                                    contentAlignment = Alignment.Center,
+                                    modifier = Modifier
+                                        .size(22.dp)
+                                        .clip(CircleShape)
+                                        .background(inkColor.copy(alpha = 0.14f))
+                                        .clickable {
+                                            interactionNonce++
+                                            FloatingLyricsController.skipPrevious()
+                                        },
+                                ) {
+                                    Icon(
+                                        painter = painterResource(R.drawable.skip_previous),
+                                        contentDescription = "Sebelumnya",
+                                        tint = inkColor,
+                                        modifier = Modifier.size(13.dp),
+                                    )
+                                }
+                                Box(
+                                    contentAlignment = Alignment.Center,
+                                    modifier = Modifier
+                                        .size(22.dp)
+                                        .clip(CircleShape)
+                                        .background(inkColor.copy(alpha = 0.14f))
+                                        .clickable {
+                                            interactionNonce++
+                                            FloatingLyricsController.skipNext()
+                                        },
+                                ) {
+                                    Icon(
+                                        painter = painterResource(R.drawable.skip_next),
+                                        contentDescription = "Berikutnya",
+                                        tint = inkColor,
+                                        modifier = Modifier.size(13.dp),
+                                    )
+                                }
+                                Box(
+                                    contentAlignment = Alignment.Center,
+                                    modifier = Modifier
+                                        .size(21.dp)
+                                        .clip(CircleShape)
+                                        .background(inkColor.copy(alpha = 0.16f))
+                                        .clickable(onClick = onCloseRequested),
+                                ) {
+                                    Icon(
+                                        painter = painterResource(R.drawable.close),
+                                        contentDescription = "Tutup",
+                                        tint = inkColor,
+                                        modifier = Modifier.size(11.dp),
+                                    )
+                                }
                             }
                         }
                     }
 
-                    // Expanded `OPEN` Seek Bar + Timestamps + Prev / Next / Open App / Close
+                    // Expanded `OPEN` Seek Bar + Timestamps + Crisp `26.dp` Prev / Play-Pause / Next / Open App / Close
                     if (pillState == MochyPillState.OPEN) {
                         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                             MochyPillSeekBar(
@@ -636,55 +724,51 @@ internal fun FloatingLyricsOverlayContent(
                             ) {
                                 Text(
                                     text = "${formatPillTime(livePosMs)} / ${formatPillTime(snap.durationMs)}",
-                                    color = inkColor.copy(alpha = 0.62f),
+                                    color = inkColor.copy(alpha = 0.68f),
                                     fontFamily = FontFamily.Monospace,
                                     fontSize = 9.5.sp,
                                     fontWeight = FontWeight.Bold,
                                 )
                                 Row(
                                     verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                    horizontalArrangement = Arrangement.spacedBy(5.dp),
                                 ) {
-                                    Icon(
-                                        painter = painterResource(R.drawable.skip_previous),
-                                        contentDescription = null,
-                                        tint = inkColor.copy(alpha = 0.85f),
-                                        modifier = Modifier
-                                            .size(16.dp)
-                                            .clickable {
-                                                interactionNonce++
-                                                FloatingLyricsController.skipPrevious()
-                                            },
-                                    )
-                                    Icon(
-                                        painter = painterResource(R.drawable.skip_next),
-                                        contentDescription = null,
-                                        tint = inkColor.copy(alpha = 0.85f),
-                                        modifier = Modifier
-                                            .size(16.dp)
-                                            .clickable {
-                                                interactionNonce++
-                                                FloatingLyricsController.skipNext()
-                                            },
-                                    )
-                                    Icon(
-                                        painter = painterResource(R.drawable.arrow_upward),
-                                        contentDescription = null,
-                                        tint = inkColor.copy(alpha = 0.75f),
-                                        modifier = Modifier
-                                            .size(14.dp)
-                                            .clickable {
-                                                FloatingLyricsController.openMainApp(context)
-                                            },
-                                    )
-                                    Icon(
-                                        painter = painterResource(R.drawable.close),
-                                        contentDescription = null,
-                                        tint = inkColor.copy(alpha = 0.75f),
-                                        modifier = Modifier
-                                            .size(14.dp)
-                                            .clickable(onClick = onCloseRequested),
-                                    )
+                                    listOf(
+                                        Triple(R.drawable.skip_previous, "Sebelumnya") {
+                                            interactionNonce++
+                                            FloatingLyricsController.skipPrevious()
+                                        },
+                                        Triple(if (snap.isPlaying) R.drawable.pause else R.drawable.play, "Putar/Jeda") {
+                                            interactionNonce++
+                                            FloatingLyricsController.togglePlayPause()
+                                        },
+                                        Triple(R.drawable.skip_next, "Berikutnya") {
+                                            interactionNonce++
+                                            FloatingLyricsController.skipNext()
+                                        },
+                                        Triple(R.drawable.arrow_upward, "Buka Aplikasi") {
+                                            FloatingLyricsController.openMainApp(context)
+                                        },
+                                        Triple(R.drawable.close, "Tutup") {
+                                            onCloseRequested()
+                                        },
+                                    ).forEach { (iconRes, desc, action) ->
+                                        Box(
+                                            contentAlignment = Alignment.Center,
+                                            modifier = Modifier
+                                                .size(25.dp)
+                                                .clip(CircleShape)
+                                                .background(inkColor.copy(alpha = 0.15f))
+                                                .clickable(onClick = action),
+                                        ) {
+                                            Icon(
+                                                painter = painterResource(iconRes),
+                                                contentDescription = desc,
+                                                tint = inkColor,
+                                                modifier = Modifier.size(14.dp),
+                                            )
+                                        }
+                                    }
                                 }
                             }
                         }
