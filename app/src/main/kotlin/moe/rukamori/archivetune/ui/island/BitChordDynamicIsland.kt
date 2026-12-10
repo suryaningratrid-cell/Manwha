@@ -1245,7 +1245,7 @@ private fun ExpandedLiquidGlassCard(
             Spacer(Modifier.width(12.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                     = snapshot.title.ifBlank { "Tidak ada lagu" },
+                    text = snapshot.title.ifBlank { "Tidak ada lagu" },
                     color = Color.White,
                     fontSize = 14.5.sp,
                     fontWeight = FontWeight.ExtraBold,
@@ -1823,8 +1823,5 @@ private class IslandOverlayOwner :
     fun onDestroy() {
         lifecycleRegistry.handleLifecycleEvent(Lifecycle.Event.ON_DESTROY)
         store.clear()
-    }
-}
-)
     }
 }
