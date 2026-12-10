@@ -1237,7 +1237,7 @@ private fun ExpandedLiquidGlassCard(
             modifier = Modifier.fillMaxWidth(),
         ) {
             MiniSpinningVinylBadge(
-                thumbnailUrl = snapshot.thumbnailUrl,
+                thumbnailUrl = snapshot.coverUrl,
                 accentColor = palette.primary,
                 rotationDeg = vinylRotation,
                 sizeDp = 52,
@@ -1359,7 +1359,7 @@ private fun ExpandedLiquidGlassCard(
                             if (snapshot.durationMs > 0L && size.width > 0) {
                                 val frac = (offset.x / size.width.toFloat()).coerceIn(0f, 1f)
                                 val target = (frac * snapshot.durationMs).toLong()
-                                FloatingLyricsController.seekTo(target)
+                                FloatingLyricsController.seekToFraction(frac)
                                 onSeekLocal(target)
                             }
                         }
@@ -1497,14 +1497,14 @@ private fun ExpandedLiquidGlassCard(
                     .background(Color.White.copy(alpha = 0.14f))
                     .border(0.8.dp, palette.prismRim.copy(alpha = 0.45f), CircleShape)
                     .clickable {
-                        if (snapshot.entries.isNotEmpty()) {
+                        if (snapshot.lyrics.isNotEmpty()) {
                             onCollapse()
                             PrismShareStudioController.open(
                                 songId = snapshot.songId,
                                 songTitle = snapshot.title,
                                 artists = snapshot.artist,
-                                coverUrl = snapshot.thumbnailUrl,
-                                lines = snapshot.entries,
+                                coverUrl = snapshot.coverUrl,
+                                lines = snapshot.lyrics,
                                 activeIndex = islandLines.activeIndex,
                                 accentColor = palette.primary,
                             )
