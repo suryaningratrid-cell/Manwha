@@ -238,5 +238,3 @@ private fun ArchivistIndexLegend(
         }
     }
 }
-
-@OptIn(ExperimentalLayoutApi::class)
