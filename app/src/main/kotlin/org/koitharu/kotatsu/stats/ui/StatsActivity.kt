@@ -58,8 +58,13 @@ class StatsActivity : BaseActivity<ActivityStatsBinding>() {
 				val selectedCategories by viewModel.selectedCategories.collectAsState()
 				val categories by viewModel.favoriteCategories.collectAsState(emptyList())
 
+				val passport by viewModel.passport.collectAsState()
+				val gridFavourites by viewModel.gridFavourites.collectAsState()
+
 				StatsScreen(
 					stats = stats,
+					passport = passport,
+					gridFavourites = gridFavourites,
 					isLoading = isLoading,
 					period = period,
 					categories = categories,

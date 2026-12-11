@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mochiku_tools">Studio bacaan</string>
+    <string name="grid_studio">Studio Sampul 3×3</string>
+    <string name="grid_default_title">Komik favoritku</string>
+    <string name="grid_slot">Slot sampul %1$d</string>
+    <string name="grid_empty">Tambahkan favorit atau baca komik dengan statistik aktif untuk memulai.</string>
+    <string name="grid_hint">Ketuk slot untuk memilih sampul. Gunakan Tukar posisi untuk mengubah urutan.</string>
+    <string name="grid_swap_hint">Ketuk dua slot untuk menukarnya, lalu matikan Tukar posisi untuk menyimpan.</string>
+    <string name="grid_title_label">Judul poster</string>
+    <string name="grid_classic">Klasik</string>
+    <string name="grid_index">Indeks judul</string>
+    <string name="grid_dark">Tinta gelap</string>
+    <string name="grid_paper">Kertas krem</string>
+    <string name="grid_ranks">Tampilkan nomor</string>
+    <string name="grid_swap">Tukar posisi</string>
+    <string name="grid_search">Cari judul</string>
+    <string name="grid_no_results">Tidak ada judul yang cocok. Sampul yang sudah dipakai di slot lain disembunyikan.</string>
+    <string name="grid_remove">Kosongkan slot</string>
+    <string name="grid_saving">Menyimpan…</string>
+    <string name="grid_saved">Grid sampul disimpan sebagai PNG.</string>
+    <string name="grid_error">PNG tidak berhasil disimpan. Kembali ke pratinjau dan coba lokasi lain.</string>
+    <string name="passport_title">Paspor Baca</string>
+    <string name="passport_summary">%1$d dari %2$d stempel diperoleh</string>
+    <string name="passport_hint">Berdasarkan statistik baca dan seri favorit. Stempel yang sudah diperoleh disimpan di perangkat ini.</string>
+    <string name="passport_first_page">Halaman pertama</string>
+    <string name="passport_bookworm_100">100 bab</string>
+    <string name="passport_bookworm_1000">1.000 bab</string>
+    <string name="passport_streak_7">Baca 7 hari berturut-turut</string>
+    <string name="passport_streak_30">Baca 30 hari berturut-turut</string>
+    <string name="passport_night_owl">Pembaca malam</string>
+    <string name="passport_marathon">Maraton</string>
+    <string name="passport_finisher">Penamat seri</string>
+    <string name="passport_night_hint">Tamatkan 20 bab dalam sesi yang dimulai pukul 00.00–04.59.</string>
+    <string name="passport_marathon_hint">Tamatkan 30 bab dalam satu hari.</string>
+    <string name="passport_finisher_hint">Tamatkan seri favorit dengan minimal lima bab dan status publikasi selesai.</string>
+    <string name="passport_earned">Diperoleh</string>
+    <string name="passport_progress">%1$d / %2$d</string>
+</resources>

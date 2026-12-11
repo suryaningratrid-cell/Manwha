@@ -33,6 +33,14 @@ abstract class StatsDao {
 	@Query("SELECT started_at, duration FROM stats WHERE started_at + duration >= :fromDate ORDER BY started_at")
 	abstract suspend fun getDurationEntriesIntersecting(fromDate: Long): List<DurationEntry>
 
+	@Query("""
+		SELECT history.percent FROM history
+		JOIN manga ON manga.manga_id = history.manga_id
+		WHERE history.deleted_at = 0 AND history.chapters >= 5 AND manga.state = :finishedState
+		AND EXISTS (SELECT 1 FROM favourites WHERE favourites.manga_id = history.manga_id AND favourites.deleted_at = 0)
+	""")
+	abstract suspend fun getFinishedSeriesProgress(finishedState: String): List<Float>
+
 	@Query("DELETE FROM stats")
 	abstract suspend fun clear()
 

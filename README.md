@@ -7,6 +7,8 @@ Pembaca manhwa, manga, dan webtoon untuk **Android 8.0+**. Manwha memakai kode s
 - **Baca dan kelola koleksi:** pewarisan dari DropSauce, termasuk mode Webtoon gulir vertikal, mode halaman, unduhan, favorit, riwayat, lanjut baca, bookmark, statistik, impor CBZ/PDF, dan dukungan ekstensi Mihon. Tidak ada komik atau repositori ekstensi yang dipaketkan. Pilih file atau sumber yang boleh kamu gunakan.
 - **Pindai halaman → bahasa Indonesia:** OCR ML Kit untuk teks Korea, Inggris, Jepang, atau Mandarin. Terjemahan ditampilkan di atas kotak teks di layar **Alat halaman**. Bisa beralih ke gambar asli atau melihat transkrip lengkap (terjemahan + asli).
 - **Potong panel ala Mochiku:** pilih bagian dari gambar asli dan simpan sebagai PNG melalui pemilih file Android. Tidak mengubah halaman sumber.
+- **Studio Sampul 3×3 (port kode Mochiku):** pilih dan tukar sampul dari favorit atau statistik, atur format dan tema, lalu simpan poster PNG.
+- **Paspor Baca (port kode Mochiku):** delapan stempel lokal, termasuk target bab, streak, pembaca malam, dan penamat seri. Stempel yang sudah tersimpan tidak ikut terhapus saat statistik dikosongkan.
 - **Rekap bacaan ala Mochiku:** pratinjau dan bagikan ringkasan periode statistik yang dipilih. Nama judul disembunyikan kecuali kamu memilih untuk menyertakannya.
 
 ## Cara pakai
@@ -16,7 +18,7 @@ Pembaca manhwa, manga, dan webtoon untuk **Android 8.0+**. Manwha memakai kode s
 3. Pilih bahasa **asli** pada gambar (bawaan: Korea), lalu ketuk **Pindai ke Indonesia**. Pengunduhan awal model terjemahan membutuhkan internet. Setelah model bahasa yang dipilih tersedia, OCR dan terjemahan berjalan di perangkat, tanpa mengirim gambar halaman ke API terjemahan cloud.
 4. Ketuk **Asli** / **Terjemahan** untuk berganti tampilan, atau **Baca teks** jika hasilnya terlalu kecil. Untuk potongan panel, gulir ke panel dulu, pilih **Potong panel**, seret kotak, lalu **Simpan PNG**. Geser bilah tombol ke samping bila tombol tidak muat di layar.
 
-Fitur pindai bekerja **per halaman**, bukan otomatis untuk seluruh bab. Untuk halaman webtoon yang sangat tinggi, gambar dapat diperkecil dahulu agar penggunaan memori tetap terbatas; hasil OCR pada teks kecil, tulisan dekoratif, atau teks vertikal bisa kurang akurat. Overlay bukan penghapusan teks atau typesetting balon dialog. EPUB yang berupa teks tetap memakai pembaca novel. Pembuatan profil Passport, Library Spotlight, dan studio grid Mochiku belum diport. Integrasi akun warisan yang bergantung pada identitas aplikasi upstream belum diverifikasi dengan ID paket Manwha yang baru.
+Fitur pindai bekerja **per halaman**, bukan otomatis untuk seluruh bab. Untuk halaman webtoon yang sangat tinggi, gambar dapat diperkecil dahulu agar penggunaan memori tetap terbatas; hasil OCR pada teks kecil, tulisan dekoratif, atau teks vertikal bisa kurang akurat. Overlay bukan penghapusan teks atau typesetting balon dialog. EPUB yang berupa teks tetap memakai pembaca novel. Studio Sampul dan Paspor Baca tersedia di **Statistik → Studio bacaan**. Kartu profil 3D, Library Spotlight, dan beberapa gaya grid Mochiku belum diport. Integrasi akun warisan yang bergantung pada identitas aplikasi upstream belum diverifikasi dengan ID paket Manwha yang baru.
 
 ## Build APK debug
 
@@ -40,6 +42,6 @@ APK ada di `app/build/outputs/apk/github/debug/` (`id.manwha.reader.debug`). Wor
 
 - [DropSauce](https://github.com/HuzaifaKhalid1311/DropSauce) (berbasis Kotatsu), sumber basis pada commit `c4e65751e70e96279d093a9c920c209e7e98b656`. Riwayat rilis upstream tetap di `CHANGELOG.md`.
 - [Kototoro](https://github.com/Kototoro-app/Kototoro) dan [Tachiyomi AT](https://github.com/LegendZ69/TachiyomiAT) sebagai referensi perilaku OCR dan overlay; implementasi ML Kit disesuaikan dengan pemuat halaman DropSauce.
-- [Mochiku](https://github.com/sky4302/mochiku) sebagai inspirasi Potong Panel dan Rekap Bacaan; implementasi ini menggunakan gambar dan statistik DropSauce, bukan kode engine Mochiku.
+- [Mochiku](https://github.com/sky4302/mochiku): sumber kode Studio Sampul dan aturan stempel Paspor Baca, serta inspirasi Potong Panel dan Rekap Bacaan. Lihat [catatan port](docs/mochiku-port.md) untuk sumber dan lisensi.
 
 Kode mengikuti [GNU GPL v3](LICENSE), dengan lisensi dependensi masing-masing. Ini bukan rilis resmi proyek-proyek di atas.

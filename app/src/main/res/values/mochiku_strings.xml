@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mochiku_tools">Reading studio</string>
+    <string name="grid_studio">3×3 Cover Studio</string>
+    <string name="grid_default_title">My favorite comics</string>
+    <string name="grid_slot">Cover slot %1$d</string>
+    <string name="grid_empty">Add favorites or read a comic with statistics enabled to get started.</string>
+    <string name="grid_hint">Tap a slot to choose a cover. Use Swap slots to change the order.</string>
+    <string name="grid_swap_hint">Tap two slots to swap them, then turn off Swap slots to save.</string>
+    <string name="grid_title_label">Poster title</string>
+    <string name="grid_classic">Classic</string>
+    <string name="grid_index">Title index</string>
+    <string name="grid_dark">Dark ink</string>
+    <string name="grid_paper">Cream paper</string>
+    <string name="grid_ranks">Show ranks</string>
+    <string name="grid_swap">Swap slots</string>
+    <string name="grid_search">Search titles</string>
+    <string name="grid_no_results">No matching titles. Covers already in another slot are hidden.</string>
+    <string name="grid_remove">Clear slot</string>
+    <string name="grid_saving">Saving…</string>
+    <string name="grid_saved">Cover grid saved as PNG.</string>
+    <string name="grid_error">Could not save the PNG. Return to the preview and try another location.</string>
+    <string name="passport_title">Reading Passport</string>
+    <string name="passport_summary">%1$d of %2$d stamps earned</string>
+    <string name="passport_hint">Based on reading statistics and favorite series. Earned stamps are saved on this device.</string>
+    <string name="passport_first_page">First page</string>
+    <string name="passport_bookworm_100">100 chapters</string>
+    <string name="passport_bookworm_1000">1,000 chapters</string>
+    <string name="passport_streak_7">7-day streak</string>
+    <string name="passport_streak_30">30-day streak</string>
+    <string name="passport_night_owl">Night owl</string>
+    <string name="passport_marathon">Marathon</string>
+    <string name="passport_finisher">Finisher</string>
+    <string name="passport_night_hint">Finish 20 chapters in sessions started between midnight and 04:59.</string>
+    <string name="passport_marathon_hint">Finish 30 chapters on one day.</string>
+    <string name="passport_finisher_hint">Finish a favorite series with at least five chapters and a completed publication status.</string>
+    <string name="passport_earned">Earned</string>
+    <string name="passport_progress">%1$d / %2$d</string>
+</resources>

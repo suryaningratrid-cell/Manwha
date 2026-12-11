@@ -35,6 +35,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -63,6 +64,8 @@ import org.koitharu.kotatsu.parsers.model.Manga
 import org.koitharu.kotatsu.parsers.util.format
 import org.koitharu.kotatsu.settings.compose.asHero
 import org.koitharu.kotatsu.stats.domain.ReadingStats
+import org.koitharu.kotatsu.stats.domain.StampState
+import org.koitharu.kotatsu.stats.ui.grid.MangaGridStudio
 import org.koitharu.kotatsu.stats.domain.StatsPeriod
 import org.koitharu.kotatsu.stats.domain.StatsRecord
 import java.time.ZoneId
@@ -79,6 +82,8 @@ import androidx.compose.material3.SheetValue
 @Composable
 fun StatsScreen(
 	stats: ReadingStats,
+	passport: List<StampState>?,
+	gridFavourites: List<Manga>?,
 	isLoading: Boolean,
 	period: StatsPeriod,
 	categories: List<FavouriteCategory>,
@@ -97,6 +102,15 @@ fun StatsScreen(
 	var selectedBucket by remember(stats) { mutableIntStateOf(-1) }
 	var showRecap by remember(stats) { mutableStateOf(false) }
 	if (showRecap) ReadingRecapDialog(stats) { showRecap = false }
+	var showGrid by rememberSaveable { mutableStateOf(false) }
+	var showPassport by rememberSaveable { mutableStateOf(false) }
+	if (showPassport && passport != null) ReadingPassport(passport) { showPassport = false }
+	if (showGrid && gridFavourites != null) {
+		val candidates = remember(gridFavourites, stats.records, stats.otherRecords) {
+			((stats.records + stats.otherRecords).mapNotNull { it.manga } + gridFavourites).distinctBy { it.id }
+		}
+		MangaGridStudio(candidates, imageLoader) { showGrid = false }
+	}
 
 	Box(
 		modifier = Modifier
@@ -152,6 +166,18 @@ fun StatsScreen(
 							onClick = { onPeriodChange(entry) },
 							label = { Text(stringResource(entry.titleResId)) },
 						)
+					}
+				}
+			}
+
+			item("mochiku-tools") {
+				StatsCard {
+					Text(stringResource(R.string.mochiku_tools), style = MaterialTheme.typography.titleMedium)
+					TextButton(enabled = gridFavourites != null, onClick = { showGrid = true }) {
+						Text(stringResource(R.string.grid_studio))
+					}
+					TextButton(enabled = passport != null, onClick = { showPassport = true }) {
+						Text(stringResource(R.string.passport_title))
 					}
 				}
 			}
