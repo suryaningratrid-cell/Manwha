@@ -2,6 +2,15 @@
 
 Pembaca manhwa, manga, dan webtoon untuk **Android 8.0+**. Manwha memakai kode sumber **DropSauce** sebagai basis, bukan menggabungkan empat aplikasi Android menjadi satu APK.
 
+**[Unduh APK debug](https://github.com/suryaningratrid-cell/Manwha/actions/runs/48782846047/artifacts/16522082471)** · **[Sumber kode dan fitur yang diport](docs/sumber-kode.md)** · **[Status build](https://github.com/suryaningratrid-cell/Manwha/actions/runs/48782846047)**
+
+## Unduh dan pasang
+
+1. Masuk ke GitHub, buka tautan APK, lalu unduh artefak `Manwha-Android-debug`. Jika tautan unduhan tidak langsung terbuka, buka halaman build → **Artifacts**.
+2. Ekstrak ZIP dan buka file `.apk` di perangkat Android. Jika Android menolak pembaruan karena tanda tangan build debug berbeda, cadangkan koleksi dan riwayat sebelum menghapus versi lama.
+
+APK tersebut sudah lulus build dan uji unit GitHub Actions. Uji manual pemindaian pada perangkat tetap disarankan.
+
 ## Fitur
 
 - **Baca dan kelola koleksi:** pewarisan dari DropSauce, termasuk mode Webtoon gulir vertikal, mode halaman, unduhan, favorit, riwayat, lanjut baca, bookmark, statistik, impor CBZ/PDF, dan dukungan ekstensi Mihon. Tidak ada komik atau repositori ekstensi yang dipaketkan. Pilih file atau sumber yang boleh kamu gunakan.
@@ -41,7 +50,7 @@ APK ada di `app/build/outputs/apk/github/debug/` (`id.manwha.reader.debug`). Wor
 ## Kredit dan lisensi
 
 - [DropSauce](https://github.com/HuzaifaKhalid1311/DropSauce) (berbasis Kotatsu), sumber basis pada commit `c4e65751e70e96279d093a9c920c209e7e98b656`. Riwayat rilis upstream tetap di `CHANGELOG.md`.
-- [Kototoro](https://github.com/Kototoro-app/Kototoro) dan [Tachiyomi AT](https://github.com/LegendZ69/TachiyomiAT) sebagai referensi perilaku OCR dan overlay; implementasi ML Kit disesuaikan dengan pemuat halaman DropSauce.
+- [Kototoro](https://github.com/Kototoro-app/Kototoro) dan [Tachiyomi AT](https://github.com/LegendZ69/TachiyomiAT) adalah **referensi cara kerja, bukan sumber kode yang diimpor**. Pemindaian dan terjemahan ML Kit ditulis sendiri untuk pembaca DropSauce.
 - [Mochiku](https://github.com/sky4302/mochiku): sumber kode Studio Sampul dan aturan stempel Paspor Baca, serta inspirasi Potong Panel dan Rekap Bacaan. Lihat [catatan port](docs/mochiku-port.md) untuk sumber dan lisensi.
 
-Kode mengikuti [GNU GPL v3](LICENSE), dengan lisensi dependensi masing-masing. Ini bukan rilis resmi proyek-proyek di atas.
+Lihat [peta sumber kode](docs/sumber-kode.md) untuk daftar lengkap yang diwarisi, diport, ditulis ulang, dan belum tersedia. Kode mengikuti [GNU GPL v3](LICENSE), dengan lisensi dependensi masing-masing. Ini bukan rilis resmi proyek-proyek di atas.
