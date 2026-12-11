@@ -6,12 +6,12 @@ import android.graphics.Bitmap
 import android.graphics.Rect
 import android.net.Uri
 import android.os.Bundle
+import android.view.View
 import android.widget.ArrayAdapter
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.net.toUri
 import androidx.core.os.BundleCompat
-import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.isVisible
 import androidx.lifecycle.lifecycleScope
@@ -48,11 +48,6 @@ class ScanPageActivity : BaseActivity<ActivityScanPageBinding>() {
 		exportRegion = savedInstanceState?.let { BundleCompat.getParcelable(it, STATE_EXPORT, Rect::class.java) }
 		val binding = ActivityScanPageBinding.inflate(layoutInflater)
 		setContentView(binding)
-		ViewCompat.setOnApplyWindowInsetsListener(binding.root) { view, insets ->
-			val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
-			view.setPadding(bars.left, bars.top, bars.right, bars.bottom)
-			insets
-		}
 		binding.closeScan.setOnClickListener { finish() }
 		binding.sourceLanguage.adapter = ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item,
 			languages.map { getString(it.label) })
@@ -90,6 +85,12 @@ class ScanPageActivity : BaseActivity<ActivityScanPageBinding>() {
 				binding.scanProgress.isVisible = false
 			}
 		}
+	}
+
+	override fun onApplyWindowInsets(v: View, insets: WindowInsetsCompat): WindowInsetsCompat {
+		val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
+		v.setPadding(bars.left, bars.top, bars.right, bars.bottom)
+		return insets
 	}
 
 	override fun onSaveInstanceState(outState: Bundle) {

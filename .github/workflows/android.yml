@@ -31,20 +31,23 @@ jobs:
       # along with the NDK and CMake versions pinned in app/build.gradle.
       - name: Fetch pinned JPEG XL source
         run: ./scripts/fetch-libjxl.sh
-      - name: Test and build
-        run: ./gradlew :app:testGithubDebugUnitTest :app:assembleGithubDebug --no-daemon --console=plain 2>&1 | tee gradle-build.log
+      - name: Build debug APK
+        run: ./gradlew :app:assembleGithubDebug --no-daemon --console=plain 2>&1 | tee gradle-build.log
         shell: bash
-      - name: Report build errors
-        if: failure()
-        shell: bash
-        run: |
-          for log in gradle-build.log; do
-            [[ -s "$log" ]] || continue
-            grep -Ei '^(e: |error:|warning: failed|[[:space:]]*> (Could not|SDK|Failed|Cannot|Execution))' "$log" \
-              | head -n 8 | sed -E 's/^/::error::/' || true
-          done
       - uses: actions/upload-artifact@v6
         with:
           name: Manwha-Android-debug
           path: app/build/outputs/apk/github/debug/*.apk
           if-no-files-found: error
+      - name: Run unit tests
+        run: ./gradlew :app:testGithubDebugUnitTest --no-daemon --console=plain 2>&1 | tee gradle-test.log
+        shell: bash
+      - name: Report build errors
+        if: failure()
+        shell: bash
+        run: |
+          for log in gradle-build.log gradle-test.log; do
+            [[ -s "$log" ]] || continue
+            grep -Ei -A 1 '^(e: |error:|warning: failed|[[:space:]]*> (Could not|SDK|Failed|Cannot|Execution))' "$log" \
+              | head -n 12 | sed -E '/^--$/d; s/^/::error::/' || true
+          done
