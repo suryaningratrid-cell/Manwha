@@ -46,4 +46,17 @@
     <string name="scan_chapter_export">Export chapter text</string>
     <string name="scan_chapter_export_saved">Chapter text saved as JSON.</string>
     <string name="scan_chapter_export_failed">Could not save chapter text.</string>
+    <string name="scan_language_auto">Automatic</string>
+    <string name="scan_detecting">Checking Korean, Japanese, Chinese and Latin text…</string>
+    <string name="scan_detected">Detected: %1$s · %2$d translated blocks</string>
+    <string name="scan_auto_no_text">Could not detect a language. Choose the source language manually and try again.</string>
+    <string name="scan_clean_text">Clean original text</string>
+    <string name="scan_end_cleanup">Exit cleanup</string>
+    <string name="scan_cleanup_save">Save cleaned PNG</string>
+    <string name="scan_cleaning">Cleaning text on flat backgrounds…</string>
+    <string name="scan_cleanup_closed">Cleanup preview closed. The original file has not changed.</string>
+    <string name="scan_cleanup_no_flat">No suitable flat backgrounds found. Nothing was erased.</string>
+    <string name="scan_cleanup_count">Cleaned %1$d of %2$d detected areas. The original is unchanged.</string>
+    <string name="scan_cleanup_saved">Cleaned copy saved as PNG.</string>
+    <string name="scan_cleanup_save_failed">Could not save the cleaned copy.</string>
 </resources>

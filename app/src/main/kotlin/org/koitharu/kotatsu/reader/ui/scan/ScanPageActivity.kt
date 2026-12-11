@@ -2,6 +2,7 @@ package org.koitharu.kotatsu.reader.ui.scan
 
 import android.content.Context
 import android.content.Intent
+import android.graphics.Canvas
 import android.graphics.Bitmap
 import android.graphics.Rect
 import android.net.Uri
@@ -63,6 +64,10 @@ class ScanPageActivity : BaseActivity<ActivityScanPageBinding>() {
 		if (uri != null && region != null) export(uri, region, imageReady)
 	}
 
+	private val createCleanPng = registerForActivityResult(ActivityResultContracts.CreateDocument("image/png")) { uri ->
+		if (uri != null) saveCleanPage(uri)
+	}
+
 	private val createChapterJson = registerForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
 		if (uri != null) exportChapter(uri)
 	}
@@ -78,7 +83,7 @@ class ScanPageActivity : BaseActivity<ActivityScanPageBinding>() {
 		binding.closeScan.setOnClickListener { finish() }
 		binding.sourceLanguage.adapter = ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item,
 			languages.map { getString(it.label) })
-		val selected = preferences.getString(LAST_LANGUAGE, ScanLanguage.KOREAN.code)
+		val selected = preferences.getString(LAST_LANGUAGE, ScanLanguage.AUTO.code)
 		binding.sourceLanguage.setSelection(languages.indexOfFirst { it.code == selected }.coerceAtLeast(0))
 		binding.sourceLanguage.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
 			override fun onItemSelected(parent: AdapterView<*>?, view: View?, position: Int, id: Long) {
@@ -98,6 +103,8 @@ class ScanPageActivity : BaseActivity<ActivityScanPageBinding>() {
 		binding.scanPrev.setOnClickListener { openPage(pageIndex - 1) }
 		binding.scanNext.setOnClickListener { openPage(pageIndex + 1) }
 		binding.scanRetry.setOnClickListener { openPage(pageIndex) }
+		binding.cleanScanText.setOnClickListener { toggleCleanup() }
+		binding.saveCleanScan.setOnClickListener { createCleanPng.launch("Manwha-bersih-${System.currentTimeMillis()}.png") }
 		binding.toggleScan.setOnClickListener {
 			binding.scanImage.showTranslation = !binding.scanImage.showTranslation
 			binding.toggleScan.setText(if (binding.scanImage.showTranslation) R.string.scan_original else R.string.scan_overlay)
@@ -177,11 +184,13 @@ class ScanPageActivity : BaseActivity<ActivityScanPageBinding>() {
 	private fun applyResults(result: List<ScanTranslation>?) {
 		translations = result.orEmpty()
 		viewBinding.scanImage.showBlocks(translations)
+		viewBinding.scanImage.cleanupPatches = emptyList()
 		viewBinding.scanImage.showTranslation = true
 		viewBinding.toggleScan.setText(R.string.scan_original)
 		viewBinding.scanStatus.text = when {
 			result == null -> getString(R.string.scan_hint)
-			result.isEmpty() -> getString(R.string.scan_no_text)
+			result.isEmpty() -> getString(if (language() == ScanLanguage.AUTO) R.string.scan_auto_no_text else R.string.scan_no_text)
+			language() == ScanLanguage.AUTO -> getString(R.string.scan_detected, getString(result.first().sourceLanguage.label), result.size)
 			else -> resources.getQuantityString(R.plurals.scan_result_count, result.size, result.size)
 		}
 		updateControls()
@@ -255,6 +264,54 @@ class ScanPageActivity : BaseActivity<ActivityScanPageBinding>() {
 		}
 	}
 
+	private fun toggleCleanup() {
+		val view = viewBinding.scanImage
+		val image = view.page ?: return
+		if (view.cleanupPatches.isNotEmpty()) {
+			view.cleanupPatches = emptyList()
+			viewBinding.scanStatus.setText(R.string.scan_cleanup_closed)
+			updateControls()
+			return
+		}
+		val result = translations
+		if (result.isEmpty()) return
+		runScan {
+			viewBinding.scanStatus.setText(R.string.scan_cleaning)
+			val patches = withContext(Dispatchers.Default) { makeTextPatches(image, result) }
+			view.cleanupPatches = patches
+			viewBinding.scanStatus.text = if (patches.isEmpty()) getString(R.string.scan_cleanup_no_flat)
+			else getString(R.string.scan_cleanup_count, patches.size, result.size)
+		}
+	}
+
+	private fun saveCleanPage(uri: Uri) {
+		val view = viewBinding.scanImage
+		val image = view.page
+		val patches = view.cleanupPatches
+		if (image == null || patches.isEmpty()) {
+			Toast.makeText(this, R.string.scan_cleanup_save_failed, Toast.LENGTH_LONG).show()
+			return
+		}
+		lifecycleScope.launch {
+			try {
+				withContext(Dispatchers.IO) {
+					val bitmap = image.crop(Rect(0, 0, image.width, image.height))
+					try {
+						val canvas = Canvas(bitmap)
+						for ((box, patch) in patches) canvas.drawBitmap(patch, null, box, null)
+						val output = contentResolver.openOutputStream(uri) ?: throw IOException("Cannot open destination")
+						output.use { if (!bitmap.compress(Bitmap.CompressFormat.PNG, 100, it)) throw IOException("PNG export failed") }
+					} finally { bitmap.recycle() }
+				}
+				Toast.makeText(this@ScanPageActivity, R.string.scan_cleanup_saved, Toast.LENGTH_SHORT).show()
+			} catch (e: CancellationException) {
+				throw e
+			} catch (_: Exception) {
+				Toast.makeText(this@ScanPageActivity, R.string.scan_cleanup_save_failed, Toast.LENGTH_LONG).show()
+			}
+		}
+	}
+
 	private fun showTranscript() {
 		val message = translations.joinToString("\n\n") { "${it.translated}\n${it.original}" }
 		MaterialAlertDialogBuilder(this).setTitle(R.string.scan_transcript).setMessage(message)
@@ -290,8 +347,12 @@ class ScanPageActivity : BaseActivity<ActivityScanPageBinding>() {
 		saveScanCrop.isEnabled = !busy && hasSelection
 		scanRegion.isVisible = crop
 		scanRegion.isEnabled = !busy && hasSelection
-		toggleScan.isVisible = !busy && !crop && translations.isNotEmpty()
-		showScanText.isVisible = toggleScan.isVisible
+		val cleaned = scanImage.cleanupPatches.isNotEmpty()
+		cleanScanText.isVisible = !busy && !crop && translations.isNotEmpty()
+		cleanScanText.setText(if (cleaned) R.string.scan_end_cleanup else R.string.scan_clean_text)
+		saveCleanScan.isVisible = !busy && !crop && cleaned
+		toggleScan.isVisible = cleanScanText.isVisible && !cleaned
+		showScanText.isVisible = cleanScanText.isVisible
 	}
 
 	override fun onApplyWindowInsets(v: View, insets: WindowInsetsCompat): WindowInsetsCompat {
@@ -323,7 +384,9 @@ class ScanPageActivity : BaseActivity<ActivityScanPageBinding>() {
 						for (block in blocks) {
 							text.put(JSONObject().put("original", block.original).put("translated", block.translated))
 						}
-						pages.put(JSONObject().put("page", index + 1).put("text", text))
+						val jsonPage = JSONObject().put("page", index + 1).put("text", text)
+						blocks.firstOrNull()?.let { jsonPage.put("detectedLanguage", it.sourceLanguage.code) }
+						pages.put(jsonPage)
 					}
 					val document = JSONObject().put("formatVersion", 1).put("sourceLanguage", source)
 						.put("targetLanguage", "id").put("chapterPageCount", pageCount).put("pages", pages)

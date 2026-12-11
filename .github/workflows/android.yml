@@ -54,7 +54,7 @@ jobs:
 
   publish-manwha:
     needs: build
-    if: github.event_name == 'push' && github.ref == 'refs/heads/arena/af890c0c-manwha' && contains(github.event.head_commit.message, '[publish-manwha-0.3.0]')
+    if: github.event_name == 'push' && github.ref == 'refs/heads/arena/af890c0c-manwha' && contains(github.event.head_commit.message, '[publish-manwha-0.3.1]')
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -75,9 +75,9 @@ jobs:
             echo '::error::Expected one debug APK from this run.'
             exit 1
           fi
-          asset='Manwha-v0.3.0-debug.apk'
+          asset='Manwha-v0.3.1-debug.apk'
           cp "${apks[0]}" "$asset"
           sha256sum "$asset" > "$asset.sha256"
-          gh release create manwha-v0.3.0 "$asset" "$asset.sha256" \
-            --target "$GITHUB_SHA" --title 'Manwha v0.3.0 — Terjemahan Bab' \
-            --notes-file docs/release-0.3.0.md --prerelease --latest=false
+          gh release create manwha-v0.3.1 "$asset" "$asset.sha256" \
+            --target "$GITHUB_SHA" --title 'Manwha v0.3.1 — Deteksi Bahasa dan Bersihkan Teks' \
+            --notes-file docs/release-0.3.1.md --prerelease --latest=false

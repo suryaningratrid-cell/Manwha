@@ -29,6 +29,8 @@ internal class ScanPageView @JvmOverloads constructor(
 		}
 	var showTranslation = true
 		set(value) { field = value; invalidate() }
+	var cleanupPatches: List<CleanedTextPatch> = emptyList()
+		set(value) { field = value; invalidate() }
 	var cropMode = false
 		set(value) {
 			field = value
@@ -90,7 +92,12 @@ internal class ScanPageView @JvmOverloads constructor(
 		canvas.save()
 		canvas.scale(scale, scale)
 		image.draw(canvas, Rect(0, 0, image.width, image.height))
-		if (showTranslation && !cropMode) {
+		if (cleanupPatches.isNotEmpty() && !cropMode) {
+			val clip = canvas.clipBounds
+			for ((box, bitmap) in cleanupPatches) {
+				if (Rect.intersects(clip, box)) canvas.drawBitmap(bitmap, null, box, null)
+			}
+		} else if (showTranslation && !cropMode) {
 			val clip = RectF(canvas.clipBounds)
 			for ((box, layout, padding, background) in overlays) {
 				if (!RectF.intersects(clip, box)) continue

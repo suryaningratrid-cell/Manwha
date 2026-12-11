@@ -45,4 +45,17 @@
     <string name="scan_chapter_export">Ekspor teks bab</string>
     <string name="scan_chapter_export_saved">Teks bab disimpan sebagai JSON.</string>
     <string name="scan_chapter_export_failed">Teks bab tidak berhasil disimpan.</string>
+    <string name="scan_language_auto">Otomatis</string>
+    <string name="scan_detecting">Memeriksa aksara Korea, Jepang, Tionghoa, dan Latin…</string>
+    <string name="scan_detected">Terdeteksi: %1$s · %2$d blok diterjemahkan</string>
+    <string name="scan_auto_no_text">Bahasa tidak terdeteksi. Pilih bahasa sumber secara manual lalu coba lagi.</string>
+    <string name="scan_clean_text">Bersihkan teks asli</string>
+    <string name="scan_end_cleanup">Keluar dari mode bersih</string>
+    <string name="scan_cleanup_save">Simpan PNG bersih</string>
+    <string name="scan_cleaning">Membersihkan teks pada latar polos…</string>
+    <string name="scan_cleanup_closed">Pratinjau pembersihan ditutup. File asli tidak berubah.</string>
+    <string name="scan_cleanup_no_flat">Tidak ditemukan latar polos yang cocok. Tidak ada teks yang dihapus.</string>
+    <string name="scan_cleanup_count">%1$d dari %2$d area dibersihkan. File asli tetap utuh.</string>
+    <string name="scan_cleanup_saved">Salinan bersih disimpan sebagai PNG.</string>
+    <string name="scan_cleanup_save_failed">Salinan bersih tidak berhasil disimpan.</string>
 </resources>
