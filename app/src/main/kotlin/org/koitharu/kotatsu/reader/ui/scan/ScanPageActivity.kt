@@ -6,16 +6,20 @@ import android.graphics.Bitmap
 import android.graphics.Rect
 import android.net.Uri
 import android.os.Bundle
+import android.os.Parcel
 import android.view.View
+import android.widget.AdapterView
 import android.widget.ArrayAdapter
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.content.IntentCompat
 import androidx.core.net.toUri
 import androidx.core.os.BundleCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.isVisible
 import androidx.lifecycle.lifecycleScope
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
@@ -23,28 +27,51 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import org.json.JSONArray
+import org.json.JSONObject
 import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.core.ui.BaseActivity
 import org.koitharu.kotatsu.databinding.ActivityScanPageBinding
+import org.koitharu.kotatsu.reader.domain.PageLoader
+import org.koitharu.kotatsu.reader.ui.pager.ReaderPage
 import java.io.IOException
+import javax.inject.Inject
 
+@AndroidEntryPoint
 class ScanPageActivity : BaseActivity<ActivityScanPageBinding>() {
-	private val decodedPage = CompletableDeferred<ScanPageImage>()
+	@Inject lateinit var pageLoader: PageLoader
+
+	private var chapter = emptyList<ReaderPage>()
+	private var pageIndex = 0
+	private var initialIndex = 0
+	private lateinit var initialUri: Uri
+	private var imageReady = CompletableDeferred<ScanPageImage>()
 	private val languages = ScanLanguage.entries
+	private val chapterResults = mutableMapOf<Int, List<ScanTranslation>>()
+	private var cacheLanguage: ScanLanguage? = null
 	private var translations = emptyList<ScanTranslation>()
+	private var loadJob: Job? = null
 	private var scanJob: Job? = null
+	private var loading = false
+	private var scanning = false
 	private var exportRegion: Rect? = null
 	private val preferences by lazy { getSharedPreferences("page_scan", Context.MODE_PRIVATE) }
 
 	private val createPng = registerForActivityResult(ActivityResultContracts.CreateDocument("image/png")) { uri ->
 		val region = exportRegion
 		exportRegion = null
-		if (uri != null && region != null) export(uri, region)
+		if (uri != null && region != null) export(uri, region, imageReady)
+	}
+
+	private val createChapterJson = registerForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
+		if (uri != null) exportChapter(uri)
 	}
 
 	override fun onCreate(savedInstanceState: Bundle?) {
 		super.onCreate(savedInstanceState)
-		val uri = intent.getStringExtra(EXTRA_IMAGE)?.toUri() ?: return finish()
+		initialUri = intent.getStringExtra(EXTRA_IMAGE)?.toUri() ?: return finish()
+		chapter = IntentCompat.getParcelableArrayListExtra(intent, EXTRA_CHAPTER, ReaderPage::class.java).orEmpty()
+		initialIndex = intent.getIntExtra(EXTRA_INDEX, 0).coerceIn(0, chapter.lastIndex.coerceAtLeast(0))
 		exportRegion = savedInstanceState?.let { BundleCompat.getParcelable(it, STATE_EXPORT, Rect::class.java) }
 		val binding = ActivityScanPageBinding.inflate(layoutInflater)
 		setContentView(binding)
@@ -53,14 +80,35 @@ class ScanPageActivity : BaseActivity<ActivityScanPageBinding>() {
 			languages.map { getString(it.label) })
 		val selected = preferences.getString(LAST_LANGUAGE, ScanLanguage.KOREAN.code)
 		binding.sourceLanguage.setSelection(languages.indexOfFirst { it.code == selected }.coerceAtLeast(0))
+		binding.sourceLanguage.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
+			override fun onItemSelected(parent: AdapterView<*>?, view: View?, position: Int, id: Long) {
+				if (!scanning && !loading && !binding.scanImage.cropMode && binding.scanImage.page != null) showCached()
+			}
+			override fun onNothingSelected(parent: AdapterView<*>?) = Unit
+		}
 		binding.startScan.setOnClickListener { startScan() }
+		binding.startChapterScan.setOnClickListener {
+			MaterialAlertDialogBuilder(this).setTitle(R.string.scan_chapter)
+				.setMessage(getString(R.string.scan_chapter_confirm, chapter.size))
+				.setPositiveButton(R.string.scan_chapter) { _, _ -> startChapter() }
+				.setNegativeButton(android.R.string.cancel, null).show()
+		}
+		binding.exportScanChapter.setOnClickListener { createChapterJson.launch("manwha-terjemahan-${System.currentTimeMillis()}.json") }
+		binding.cancelScanWork.setOnClickListener { scanJob?.cancel() }
+		binding.scanPrev.setOnClickListener { openPage(pageIndex - 1) }
+		binding.scanNext.setOnClickListener { openPage(pageIndex + 1) }
+		binding.scanRetry.setOnClickListener { openPage(pageIndex) }
 		binding.toggleScan.setOnClickListener {
 			binding.scanImage.showTranslation = !binding.scanImage.showTranslation
 			binding.toggleScan.setText(if (binding.scanImage.showTranslation) R.string.scan_original else R.string.scan_overlay)
 		}
 		binding.showScanText.setOnClickListener { showTranscript() }
 		binding.startCrop.setOnClickListener { setCropMode(!binding.scanImage.cropMode) }
-		binding.scanImage.onSelectionChanged = { binding.saveScanCrop.isEnabled = it != null }
+		binding.scanImage.onSelectionChanged = { updateControls() }
+		binding.scanRegion.setOnClickListener {
+			val region = binding.scanImage.selection ?: return@setOnClickListener
+			startScan(Rect(region))
+		}
 		binding.saveScanCrop.setOnClickListener {
 			val region = binding.scanImage.selection ?: return@setOnClickListener
 			if (exportRegion == null) {
@@ -68,72 +116,141 @@ class ScanPageActivity : BaseActivity<ActivityScanPageBinding>() {
 				createPng.launch("Manwha-panel-${System.currentTimeMillis()}.png")
 			}
 		}
-		lifecycleScope.launch {
+		openPage(savedInstanceState?.getInt(STATE_PAGE, initialIndex) ?: initialIndex)
+	}
+
+	private fun openPage(index: Int) {
+		if (scanning || index !in 0..chapter.lastIndex.coerceAtLeast(0)) return
+		loadJob?.cancel()
+		imageReady.cancel()
+		val result = CompletableDeferred<ScanPageImage>()
+		imageReady = result
+		pageIndex = index
+		loading = true
+		viewBinding.scanImage.page = null
+		setCropMode(false)
+		applyResults(null)
+		viewBinding.scanStatus.setText(R.string.scan_loading_page)
+		viewBinding.scanPageLabel.text = getString(R.string.scan_page_number, index + 1, chapter.size)
+		updateControls()
+		loadJob = lifecycleScope.launch {
 			try {
-				val page = withContext(Dispatchers.IO) { ScanPageImage.decode(this@ScanPageActivity, uri) }
-				decodedPage.complete(page)
-				binding.scanImage.page = page
-				binding.startScan.isEnabled = true
-				binding.startCrop.isEnabled = true
-				binding.scanStatus.setText(R.string.scan_hint)
+				val image = loadImage(index)
+				result.complete(image)
+				viewBinding.scanImage.page = image
+				viewBinding.scanScroll.scrollTo(0, 0)
+				showCached()
 			} catch (e: CancellationException) {
+				result.cancel(e)
 				throw e
 			} catch (e: Exception) {
-				decodedPage.completeExceptionally(e)
-				binding.scanStatus.setText(R.string.scan_image_failed)
+				result.completeExceptionally(e)
+				viewBinding.scanStatus.setText(R.string.scan_image_failed)
 			} finally {
-				binding.scanProgress.isVisible = false
+				if (imageReady === result) {
+					loading = false
+					updateControls()
+				}
 			}
 		}
 	}
 
-	override fun onApplyWindowInsets(v: View, insets: WindowInsetsCompat): WindowInsetsCompat {
-		val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
-		v.setPadding(bars.left, bars.top, bars.right, bars.bottom)
-		return insets
+	private suspend fun loadImage(index: Int): ScanPageImage {
+		val imageUri = if (index == initialIndex) initialUri else pageLoader.loadPageImage(chapter[index].toMangaPage())
+		return withContext(Dispatchers.IO) { ScanPageImage.decode(this@ScanPageActivity, imageUri) }
 	}
 
-	override fun onSaveInstanceState(outState: Bundle) {
-		super.onSaveInstanceState(outState)
-		outState.putParcelable(STATE_EXPORT, exportRegion)
+	private fun language() = languages[viewBinding.sourceLanguage.selectedItemPosition.coerceIn(languages.indices)]
+
+	private fun prepareLanguage(): ScanLanguage = language().also { selected ->
+		preferences.edit().putString(LAST_LANGUAGE, selected.code).apply()
+		if (cacheLanguage != selected) {
+			chapterResults.clear()
+			cacheLanguage = selected
+		}
 	}
 
-	private fun startScan() {
-		if (scanJob?.isActive == true) return
-		val binding = viewBinding
-		val image = binding.scanImage.page ?: return
-		val language = languages[binding.sourceLanguage.selectedItemPosition.coerceAtLeast(0)]
-		preferences.edit().putString(LAST_LANGUAGE, language.code).apply()
+	private fun showCached() {
+		applyResults(chapterResults[pageIndex].takeIf { language() == cacheLanguage })
+	}
+
+	private fun applyResults(result: List<ScanTranslation>?) {
+		translations = result.orEmpty()
+		viewBinding.scanImage.showBlocks(translations)
+		viewBinding.scanImage.showTranslation = true
+		viewBinding.toggleScan.setText(R.string.scan_original)
+		viewBinding.scanStatus.text = when {
+			result == null -> getString(R.string.scan_hint)
+			result.isEmpty() -> getString(R.string.scan_no_text)
+			else -> resources.getQuantityString(R.plurals.scan_result_count, result.size, result.size)
+		}
+		updateControls()
+	}
+
+	private fun startScan(region: Rect? = null) {
+		val image = viewBinding.scanImage.page ?: return
+		val language = prepareLanguage()
+		runScan {
+			val result = OnDevicePageTranslation(language).use { session ->
+				session.scan(image, region) { status -> withContext(Dispatchers.Main) { viewBinding.scanStatus.setText(status) } }
+			}
+			if (region == null) chapterResults[pageIndex] = result
+			applyResults(result)
+		}
+	}
+
+	private fun startChapter() {
+		if (chapter.size < 2) return
+		val language = prepareLanguage()
+		runScan {
+			var position = 0
+			val summary = OnDevicePageTranslation(language).use { session ->
+				translateChapterPages(
+					pageCount = chapter.size,
+					cached = chapterResults::containsKey,
+					onPageStarted = { done, total ->
+						position = done
+						viewBinding.scanStatus.text = getString(R.string.scan_chapter_progress, done, total)
+					},
+					translate = { index ->
+						val visible = viewBinding.scanImage.page.takeIf { index == pageIndex }
+						val image = visible ?: loadImage(index)
+						try {
+							session.scan(image) { status ->
+								withContext(Dispatchers.Main) {
+									viewBinding.scanStatus.text = getString(R.string.scan_chapter_stage, position, chapter.size, getString(status))
+								}
+							}
+						} finally {
+							if (visible == null) image.recycle()
+						}
+					},
+					onResult = { index, blocks -> chapterResults[index] = blocks },
+				)
+			}
+			showCached()
+			viewBinding.scanStatus.text = getString(R.string.scan_chapter_done, summary.succeeded, summary.failed)
+		}
+	}
+
+	private fun runScan(block: suspend () -> Unit) {
+		if (scanning || loading) return
+		scanning = true
 		setCropMode(false)
-		translations = emptyList()
-		binding.scanImage.showBlocks(emptyList())
-		binding.toggleScan.isVisible = false
-		binding.showScanText.isVisible = false
-		binding.startScan.isEnabled = false
-		binding.startCrop.isEnabled = false
-		binding.sourceLanguage.isEnabled = false
-		binding.scanProgress.isVisible = true
+		updateControls()
 		scanJob = lifecycleScope.launch {
 			try {
-				translations = OnDevicePageTranslation().scan(image, language) { status ->
-					withContext(Dispatchers.Main) { binding.scanStatus.setText(status) }
-				}
-				binding.scanImage.showBlocks(translations)
-				binding.scanImage.showTranslation = true
-				binding.toggleScan.setText(R.string.scan_original)
-				binding.scanStatus.text = if (translations.isEmpty()) getString(R.string.scan_no_text)
-				else resources.getQuantityString(R.plurals.scan_result_count, translations.size, translations.size)
+				block()
 			} catch (e: CancellationException) {
+				showCached()
+				viewBinding.scanStatus.setText(R.string.scan_cancelled)
 				throw e
-			} catch (e: Exception) {
-				binding.scanStatus.setText(R.string.scan_failed)
+			} catch (_: Exception) {
+				showCached()
+				viewBinding.scanStatus.setText(R.string.scan_failed)
 			} finally {
-				binding.toggleScan.isVisible = translations.isNotEmpty()
-				binding.showScanText.isVisible = translations.isNotEmpty()
-				binding.startScan.isEnabled = true
-				binding.startCrop.isEnabled = true
-				binding.sourceLanguage.isEnabled = true
-				binding.scanProgress.isVisible = false
+				scanning = false
+				updateControls()
 			}
 		}
 	}
@@ -147,32 +264,96 @@ class ScanPageActivity : BaseActivity<ActivityScanPageBinding>() {
 	private fun setCropMode(enabled: Boolean) {
 		viewBinding.scanImage.cropMode = enabled
 		viewBinding.startCrop.setText(if (enabled) R.string.scan_exit_crop else R.string.scan_crop)
-		viewBinding.saveScanCrop.isVisible = enabled
-		viewBinding.saveScanCrop.isEnabled = false
-		viewBinding.toggleScan.isVisible = !enabled && translations.isNotEmpty()
-		viewBinding.showScanText.isVisible = !enabled && translations.isNotEmpty()
 		if (enabled) viewBinding.scanStatus.setText(R.string.scan_crop_hint)
 		else if (translations.isEmpty()) viewBinding.scanStatus.setText(R.string.scan_hint)
-		else viewBinding.scanStatus.text = resources.getQuantityString(R.plurals.scan_result_count, translations.size, translations.size)
+		updateControls()
 	}
 
-	private fun export(uri: Uri, region: Rect) {
+	private fun updateControls() = with(viewBinding) {
+		val hasImage = scanImage.page != null
+		val busy = loading || scanning
+		val crop = scanImage.cropMode
+		val hasSelection = scanImage.selection != null
+		scanProgress.isVisible = busy
+		scanNavigation.isVisible = chapter.size > 1
+		scanPrev.isEnabled = !busy && pageIndex > 0
+		scanNext.isEnabled = !busy && pageIndex < chapter.lastIndex
+		scanRetry.isVisible = !busy && !hasImage
+		cancelScanWork.isVisible = scanning
+		startChapterScan.isVisible = chapter.size > 1
+		startChapterScan.isEnabled = !busy && !crop
+		exportScanChapter.isVisible = !busy && !crop && chapter.size > 1 && chapterResults.isNotEmpty() && cacheLanguage == language()
+		sourceLanguage.isEnabled = !busy
+		startScan.isEnabled = !busy && hasImage && !crop
+		startCrop.isEnabled = !busy && hasImage
+		saveScanCrop.isVisible = crop
+		saveScanCrop.isEnabled = !busy && hasSelection
+		scanRegion.isVisible = crop
+		scanRegion.isEnabled = !busy && hasSelection
+		toggleScan.isVisible = !busy && !crop && translations.isNotEmpty()
+		showScanText.isVisible = toggleScan.isVisible
+	}
+
+	override fun onApplyWindowInsets(v: View, insets: WindowInsetsCompat): WindowInsetsCompat {
+		val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
+		v.setPadding(bars.left, bars.top, bars.right, bars.bottom)
+		return insets
+	}
+
+	override fun onSaveInstanceState(outState: Bundle) {
+		super.onSaveInstanceState(outState)
+		outState.putParcelable(STATE_EXPORT, exportRegion)
+		outState.putInt(STATE_PAGE, pageIndex)
+	}
+
+	private fun exportChapter(uri: Uri) {
+		val results = chapterResults.toSortedMap()
+		val source = cacheLanguage?.code
+		val pageCount = chapter.size
+		if (source == null || results.isEmpty()) {
+			Toast.makeText(this, R.string.scan_chapter_export_failed, Toast.LENGTH_LONG).show()
+			return
+		}
 		lifecycleScope.launch {
 			try {
-				val page = decodedPage.await()
+				withContext(Dispatchers.IO) {
+					val pages = JSONArray()
+					for ((index, blocks) in results) {
+						val text = JSONArray()
+						for (block in blocks) {
+							text.put(JSONObject().put("original", block.original).put("translated", block.translated))
+						}
+						pages.put(JSONObject().put("page", index + 1).put("text", text))
+					}
+					val document = JSONObject().put("formatVersion", 1).put("sourceLanguage", source)
+						.put("targetLanguage", "id").put("chapterPageCount", pageCount).put("pages", pages)
+					val stream = contentResolver.openOutputStream(uri) ?: throw IOException("Cannot open destination")
+					stream.bufferedWriter().use { it.write(document.toString(2)) }
+				}
+				Toast.makeText(this@ScanPageActivity, R.string.scan_chapter_export_saved, Toast.LENGTH_SHORT).show()
+			} catch (e: CancellationException) {
+				throw e
+			} catch (_: Exception) {
+				Toast.makeText(this@ScanPageActivity, R.string.scan_chapter_export_failed, Toast.LENGTH_LONG).show()
+			}
+		}
+	}
+
+	private fun export(uri: Uri, region: Rect, source: CompletableDeferred<ScanPageImage>) {
+		lifecycleScope.launch {
+			try {
+				val page = source.await()
 				withContext(Dispatchers.IO) {
 					val bitmap = page.crop(region)
 					try {
 						val output = contentResolver.openOutputStream(uri) ?: throw IOException("Cannot open destination")
 						output.use { if (!bitmap.compress(Bitmap.CompressFormat.PNG, 100, it)) throw IOException("PNG export failed") }
-					} finally {
-						bitmap.recycle()
-					}
+					} finally { bitmap.recycle() }
 				}
 				Toast.makeText(this@ScanPageActivity, R.string.scan_crop_saved, Toast.LENGTH_SHORT).show()
 			} catch (e: CancellationException) {
 				throw e
-			} catch (e: Exception) {
+			} catch (_: Exception) {
 				Toast.makeText(this@ScanPageActivity, R.string.scan_crop_failed, Toast.LENGTH_LONG).show()
 			}
 		}
@@ -183,12 +364,26 @@ class ScanPageActivity : BaseActivity<ActivityScanPageBinding>() {
 	internal companion object {
 		private const val EXTRA_IMAGE = "scan_image"
 		private const val EXTRA_NSFW = "scan_nsfw"
-
-		fun intent(context: Context, image: Uri, isNsfw: Boolean): Intent = Intent(context, ScanPageActivity::class.java)
-			.putExtra(EXTRA_IMAGE, image.toString())
-			.putExtra(EXTRA_NSFW, isNsfw)
-
+		private const val EXTRA_CHAPTER = "scan_chapter"
+		private const val EXTRA_INDEX = "scan_index"
 		private const val LAST_LANGUAGE = "source_language"
 		private const val STATE_EXPORT = "export_region"
+		private const val STATE_PAGE = "current_page"
+
+		fun intent(context: Context, image: Uri, isNsfw: Boolean, chapter: List<ReaderPage>, index: Int): Intent {
+			val intent = Intent(context, ScanPageActivity::class.java).putExtra(EXTRA_IMAGE, image.toString())
+				.putExtra(EXTRA_NSFW, isNsfw)
+			if (chapter.size in 2..500 && index in chapter.indices) {
+				// Keep chapter navigation below Binder's transaction limit; the single page remains usable.
+				val parcel = Parcel.obtain()
+				try {
+					parcel.writeTypedList(chapter)
+					if (parcel.dataSize() < 350_000) {
+						intent.putParcelableArrayListExtra(EXTRA_CHAPTER, ArrayList(chapter)).putExtra(EXTRA_INDEX, index)
+					}
+				} finally { parcel.recycle() }
+			}
+			return intent
+		}
 	}
 }

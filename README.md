@@ -2,19 +2,19 @@
 
 Pembaca manhwa, manga, dan webtoon untuk **Android 8.0+**. Manwha memakai kode sumber **DropSauce** sebagai basis, bukan menggabungkan empat aplikasi Android menjadi satu APK.
 
-**[Unduh APK debug](https://github.com/suryaningratrid-cell/Manwha/actions/runs/48782846047/artifacts/16522082471)** · **[Sumber kode dan fitur yang diport](docs/sumber-kode.md)** · **[Status build](https://github.com/suryaningratrid-cell/Manwha/actions/runs/48782846047)**
+**[Unduh Manwha 0.3.0 di GitHub Releases](https://github.com/suryaningratrid-cell/Manwha/releases/tag/manwha-v0.3.0)** · **[Sumber kode dan fitur yang diport](docs/sumber-kode.md)**
 
 ## Unduh dan pasang
 
-1. Masuk ke GitHub, buka tautan APK, lalu unduh artefak `Manwha-Android-debug`. Jika tautan unduhan tidak langsung terbuka, buka halaman build → **Artifacts**.
-2. Ekstrak ZIP dan buka file `.apk` di perangkat Android. Jika Android menolak pembaruan karena tanda tangan build debug berbeda, cadangkan koleksi dan riwayat sebelum menghapus versi lama.
+1. Buka GitHub Releases, lalu unduh `Manwha-v0.3.0-debug.apk` dari **Assets**. File ini berupa APK langsung, bukan ZIP.
+2. Buka APK di perangkat Android. Jika Android menolak pembaruan karena tanda tangan build debug berbeda, cadangkan koleksi dan riwayat sebelum menghapus versi lama.
 
-APK tersebut sudah lulus build dan uji unit GitHub Actions. Uji manual pemindaian pada perangkat tetap disarankan.
+Ini prarilis debug. Workflow penerbitan hanya berjalan setelah APK dan uji unit berhasil. Uji manual pemindaian pada perangkat tetap disarankan.
 
 ## Fitur
 
 - **Baca dan kelola koleksi:** pewarisan dari DropSauce, termasuk mode Webtoon gulir vertikal, mode halaman, unduhan, favorit, riwayat, lanjut baca, bookmark, statistik, impor CBZ/PDF, dan dukungan ekstensi Mihon. Tidak ada komik atau repositori ekstensi yang dipaketkan. Pilih file atau sumber yang boleh kamu gunakan.
-- **Pindai halaman → bahasa Indonesia:** OCR ML Kit untuk teks Korea, Inggris, Jepang, atau Mandarin. Terjemahan ditampilkan di atas kotak teks di layar **Alat halaman**. Bisa beralih ke gambar asli atau melihat transkrip lengkap (terjemahan + asli).
+- **Pindai halaman, panel, atau bab → bahasa Indonesia:** OCR ML Kit untuk teks Korea, Inggris, Jepang, atau Mandarin. Terjemahan ditampilkan di atas kotak teks di layar **Alat halaman**. Bisa beralih ke gambar asli atau melihat transkrip lengkap (terjemahan + asli).
 - **Potong panel ala Mochiku:** pilih bagian dari gambar asli dan simpan sebagai PNG melalui pemilih file Android. Tidak mengubah halaman sumber.
 - **Studio Sampul 3×3 (port kode Mochiku):** pilih dan tukar sampul dari favorit atau statistik, atur format dan tema, lalu simpan poster PNG.
 - **Paspor Baca (port kode Mochiku):** delapan stempel lokal, termasuk target bab, streak, pembaca malam, dan penamat seri. Stempel yang sudah tersimpan tidak ikut terhapus saat statistik dikosongkan.
@@ -27,7 +27,7 @@ APK tersebut sudah lulus build dan uji unit GitHub Actions. Uji manual pemindaia
 3. Pilih bahasa **asli** pada gambar (bawaan: Korea), lalu ketuk **Pindai ke Indonesia**. Pengunduhan awal model terjemahan membutuhkan internet. Setelah model bahasa yang dipilih tersedia, OCR dan terjemahan berjalan di perangkat, tanpa mengirim gambar halaman ke API terjemahan cloud.
 4. Ketuk **Asli** / **Terjemahan** untuk berganti tampilan, atau **Baca teks** jika hasilnya terlalu kecil. Untuk potongan panel, gulir ke panel dulu, pilih **Potong panel**, seret kotak, lalu **Simpan PNG**. Geser bilah tombol ke samping bila tombol tidak muat di layar.
 
-Fitur pindai bekerja **per halaman**, bukan otomatis untuk seluruh bab. Untuk halaman webtoon yang sangat tinggi, gambar dapat diperkecil dahulu agar penggunaan memori tetap terbatas; hasil OCR pada teks kecil, tulisan dekoratif, atau teks vertikal bisa kurang akurat. Overlay bukan penghapusan teks atau typesetting balon dialog. EPUB yang berupa teks tetap memakai pembaca novel. Studio Sampul dan Paspor Baca tersedia di **Statistik → Studio bacaan**. Kartu profil 3D, Library Spotlight, dan beberapa gaya grid Mochiku belum diport. Integrasi akun warisan yang bergantung pada identitas aplikasi upstream belum diverifikasi dengan ID paket Manwha yang baru.
+Pilih **Pindai satu bab** untuk menjalankan pemindaian berurutan, lalu gunakan **Sebelumnya/Berikutnya** untuk melihat hasil. Hasil overlay tersedia selama layar pemindaian tetap terbuka; **Ekspor teks bab** menyimpan transkrip JSON jika diperlukan. Pada **Potong panel**, tombol **Pindai area pilihan** menerjemahkan area yang dibingkai. Untuk halaman webtoon yang sangat tinggi, gambar dapat diperkecil dahulu agar penggunaan memori tetap terbatas; hasil OCR pada teks kecil, tulisan dekoratif, atau teks vertikal bisa kurang akurat. Overlay bukan penghapusan teks atau typesetting balon dialog. EPUB yang berupa teks tetap memakai pembaca novel. Studio Sampul dan Paspor Baca tersedia di **Statistik → Studio bacaan**. Kartu profil 3D, Library Spotlight, dan beberapa gaya grid Mochiku belum diport. Integrasi akun warisan yang bergantung pada identitas aplikasi upstream belum diverifikasi dengan ID paket Manwha yang baru.
 
 ## Build APK debug
 
@@ -50,7 +50,7 @@ APK ada di `app/build/outputs/apk/github/debug/` (`id.manwha.reader.debug`). Wor
 ## Kredit dan lisensi
 
 - [DropSauce](https://github.com/HuzaifaKhalid1311/DropSauce) (berbasis Kotatsu), sumber basis pada commit `c4e65751e70e96279d093a9c920c209e7e98b656`. Riwayat rilis upstream tetap di `CHANGELOG.md`.
-- [Kototoro](https://github.com/Kototoro-app/Kototoro) dan [Tachiyomi AT](https://github.com/LegendZ69/TachiyomiAT) adalah **referensi cara kerja, bukan sumber kode yang diimpor**. Pemindaian dan terjemahan ML Kit ditulis sendiri untuk pembaca DropSauce.
+- [Kototoro](https://github.com/Kototoro-app/Kototoro): bagian kode pemilihan model OCR dan koordinat hasil diadaptasi. [Tachiyomi AT](https://github.com/LegendZ69/TachiyomiAT): bagian kode antrean terjemahan bab, klien ML Kit, penggabungan blok, dan ukuran teks overlay diadaptasi. Keduanya memakai pemuat halaman DropSauce di Manwha.
 - [Mochiku](https://github.com/sky4302/mochiku): sumber kode Studio Sampul dan aturan stempel Paspor Baca, serta inspirasi Potong Panel dan Rekap Bacaan. Lihat [catatan port](docs/mochiku-port.md) untuk sumber dan lisensi.
 
 Lihat [peta sumber kode](docs/sumber-kode.md) untuk daftar lengkap yang diwarisi, diport, ditulis ulang, dan belum tersedia. Kode mengikuti [GNU GPL v3](LICENSE), dengan lisensi dependensi masing-masing. Ini bukan rilis resmi proyek-proyek di atas.

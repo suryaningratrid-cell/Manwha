@@ -51,3 +51,33 @@ jobs:
             grep -Ei -A 1 '^(e: |error:|warning: failed|[[:space:]]*> (Could not|SDK|Failed|Cannot|Execution))' "$log" \
               | head -n 12 | sed -E '/^--$/d; s/^/::error::/' || true
           done
+
+  publish-manwha:
+    needs: build
+    if: github.event_name == 'push' && github.ref == 'refs/heads/arena/af890c0c-manwha' && contains(github.event.head_commit.message, '[publish-manwha-0.3.0]')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/download-artifact@v6
+        with:
+          name: Manwha-Android-debug
+          path: release-apk
+      - name: Publish the tested APK on GitHub Releases
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          shopt -s nullglob
+          apks=(release-apk/*.apk)
+          if [[ "${#apks[@]}" != 1 ]]; then
+            echo '::error::Expected one debug APK from this run.'
+            exit 1
+          fi
+          asset='Manwha-v0.3.0-debug.apk'
+          cp "${apks[0]}" "$asset"
+          sha256sum "$asset" > "$asset.sha256"
+          gh release create manwha-v0.3.0 "$asset" "$asset.sha256" \
+            --target "$GITHUB_SHA" --title 'Manwha v0.3.0 — Terjemahan Bab' \
+            --notes-file docs/release-0.3.0.md --prerelease --latest=false

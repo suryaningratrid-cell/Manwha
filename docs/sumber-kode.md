@@ -7,8 +7,8 @@ Manwha adalah fork pembaca Android **DropSauce**. Dokumen ini membedakan kode ya
 | [DropSauce · `c4e6575`](https://github.com/HuzaifaKhalid1311/DropSauce/tree/c4e65751e70e96279d093a9c920c209e7e98b656) | **Basis kode langsung** | Proyek Android, pembaca halaman dan webtoon, pemuat/cache gambar, basis data, koleksi, riwayat, bookmark, statistik, unduhan, impor lokal, dan dukungan ekstensi. |
 | [Kotatsu](https://github.com/KotatsuApp/Kotatsu) | **Asal kode tidak langsung** melalui DropSauce | Fondasi reader dan sejumlah paket `org.koitharu.kotatsu` yang masih digunakan DropSauce. Bukan impor Kotatsu yang terpisah. |
 | [Mochiku · `90623c1`](https://github.com/sky4302/mochiku/tree/90623c138e89abf72936bd647ca614f4f10e0f82) | **Port sebagian kode** | Logika dan tampilan utama Studio Sampul 3×3, ekspor gambar resolusi tinggi, dan aturan stempel Paspor Baca. Potong Panel dan Rekap Bacaan terinspirasi Mochiku tetapi ditulis ulang. |
-| [Kototoro](https://github.com/Kototoro-app/Kototoro) | **Referensi fitur; tidak ada file/modul kode yang diimpor** | Alur OCR pada gambar halaman dan penggunaan kotak hasil OCR untuk menempatkan hasil. |
-| [Tachiyomi AT](https://github.com/LegendZ69/TachiyomiAT) | **Referensi fitur; tidak ada file/modul kode yang diimpor** | Alur memindai, menyiapkan model terjemahan ML Kit, menerjemahkan teks, lalu menampilkan terjemahan dalam konteks halaman. |
+| [Kototoro · `21b3f63`](https://github.com/Kototoro-app/Kototoro/tree/21b3f63a32aa7da0d8de33d1e3d48aa3146c7495) | **Port sebagian kode** | Pemilihan pengenal aksara dan pemetaan koordinat blok OCR dari gambar atau potongan. |
+| [Tachiyomi AT · `99f8457`](https://github.com/LegendZ69/TachiyomiAT/tree/99f8457feee7ad173e418576d256ddbbe4efeee8) | **Port sebagian kode** | Klien terjemahan ML Kit, pemrosesan bab berurutan, penggabungan blok teks, dan pencarian ukuran teks overlay. |
 | [Google ML Kit](https://developers.google.com/ml-kit) | **Dependensi SDK langsung** | Text Recognition untuk aksara Latin, Hangul, Jepang, dan Tionghoa; Translation untuk target bahasa Indonesia. Versi artefak dicantumkan di [`gradle/libs.versions.toml`](../gradle/libs.versions.toml). |
 
 ## DropSauce: basis yang dipertahankan
@@ -29,18 +29,18 @@ Manwha adalah fork pembaca Android **DropSauce**. Dokumen ini membedakan kode ya
 
 **Yang berbeda:** Manwha memakai pemuat sampul Coil dan data lokal DropSauce, bukan engine Mochiku. Kartu identitas 3D, pengumuman stempel, Library Spotlight, tata letak Hero 1+8, dan tema warna otomatis dari sampul belum dipindahkan. Lihat juga [catatan port Mochiku](mochiku-port.md).
 
-## Kototoro dan Tachiyomi AT: apa yang sudah ada?
+## Kototoro dan Tachiyomi AT: bagian kode yang diport
 
-**Fitur setara versi dasar sudah ada, tetapi kode upstream kedua proyek itu belum diport langsung.** Manwha punya implementasi tersendiri:
+| Berkas sumber | Adaptasi di Manwha |
+| --- | --- |
+| Kototoro `MlKitReaderOcrEngine.kt` | [`MlKitReaderOcrEngine.kt`](../app/src/main/kotlin/org/koitharu/kotatsu/reader/ui/scan/MlKitReaderOcrEngine.kt): pengenal Korea, Jepang, Tionghoa dan Latin; posisi blok dari area pilihan dikembalikan ke koordinat halaman. |
+| Tachiyomi AT `MLKitTranslator.kt` | [`MLKitTranslator.kt`](../app/src/main/kotlin/org/koitharu/kotatsu/reader/ui/scan/MLKitTranslator.kt): klien ML Kit lokal dengan target Indonesia dan model yang dipakai ulang selama satu pemindaian. |
+| Tachiyomi AT `ChapterTranslator.kt` | [`ChapterTranslation.kt`](../app/src/main/kotlin/org/koitharu/kotatsu/reader/ui/scan/ChapterTranslation.kt): loop halaman yang dapat dibatalkan. Manwha memakai `PageLoader` DropSauce; hasil sesi dipakai ulang dan transkrip bisa diekspor manual sebagai JSON. |
+| Tachiyomi AT `PageTranslationHelper.kt` dan `SmartTranslationBlock.kt` | [`PageTranslationHelper.kt`](../app/src/main/kotlin/org/koitharu/kotatsu/reader/ui/scan/PageTranslationHelper.kt) dan [`ScanPageView.kt`](../app/src/main/kotlin/org/koitharu/kotatsu/reader/ui/scan/ScanPageView.kt): penggabungan blok berdekatan dan pencarian ukuran teks yang muat. |
 
-1. [`ReaderViewModel.kt`](../app/src/main/kotlin/org/koitharu/kotatsu/reader/ui/ReaderViewModel.kt) memuat gambar halaman yang dipilih memakai pemuat DropSauce.
-2. [`ScanPageImage.kt`](../app/src/main/kotlin/org/koitharu/kotatsu/reader/ui/scan/ScanPageImage.kt) dan [`ScanGeometry.kt`](../app/src/main/kotlin/org/koitharu/kotatsu/reader/ui/scan/ScanGeometry.kt) membatasi ukuran gambar dan membagi halaman panjang menjadi beberapa area OCR dengan bagian bertumpang tindih.
-3. [`OnDevicePageTranslation.kt`](../app/src/main/kotlin/org/koitharu/kotatsu/reader/ui/scan/OnDevicePageTranslation.kt) menjalankan OCR dan menerjemahkan blok teks ke Indonesia dengan ML Kit. Internet diperlukan untuk pengunduhan awal model untuk bahasa yang dipilih. Aplikasi tidak mengirim gambar ke API terjemahan cloud dalam alur ini.
-4. [`ScanPageView.kt`](../app/src/main/kotlin/org/koitharu/kotatsu/reader/ui/scan/ScanPageView.kt) dan [`ScanPageActivity.kt`](../app/src/main/kotlin/org/koitharu/kotatsu/reader/ui/scan/ScanPageActivity.kt) menampilkan overlay, pilihan gambar asli, transkrip lengkap, dan ekspor potongan PNG.
-
-**Belum ada:** pemindaian otomatis satu bab, deteksi bahasa otomatis, penghapusan teks asli dari balon, penataan teks mengikuti bentuk balon, atau penyedia terjemahan alternatif seperti Gemini dan OpenRouter. Overlay tampil di layar **Alat halaman** dan tidak menulis ulang gambar asli.
+Ini tetap **port selektif**, bukan perpindahan semua modul atau layanan. Pengguna memilih bahasa sumber secara manual. Overlay hanya tampil di layar **Alat halaman**, memakai kotak dengan warna dari sekitar teks, dan tidak mengubah gambar sumber. Tidak ada inpainting, deteksi bahasa otomatis, detektor balon penuh, atau penyedia cloud seperti Gemini/OpenRouter. Model bahasa diunduh pertama kali; gambar tidak dikirim ke API terjemahan cloud oleh alur ML Kit.
 
 ## Lisensi dan build
 
-- Basis DropSauce dan proyek Manwha mengikuti [GPL v3](../LICENSE). Bagian kode yang berasal dari Mochiku menyertakan [lisensi Apache 2.0](../licenses/Mochiku-Apache-2.0). SDK ML Kit dan dependensi lain mengikuti ketentuan masing-masing. Manwha bukan rilis resmi proyek-proyek tersebut.
-- Workflow [`Android debug APK`](../.github/workflows/android.yml) membangun APK debug dan menjalankan uji unit. Lihat [build APK terakhir yang diverifikasi di GitHub Actions](https://github.com/suryaningratrid-cell/Manwha/actions/runs/48782846047) dan [artefaknya](https://github.com/suryaningratrid-cell/Manwha/actions/runs/48782846047/artifacts/16522082471). Lulus build dan uji unit tidak berarti semua fitur telah diuji manual di HP.
+- Basis DropSauce dan proyek Manwha mengikuti [GPL v3](../LICENSE). Bagian yang diadaptasi menyertakan salinan Apache 2.0 dari [Mochiku](../licenses/Mochiku-Apache-2.0), [Kototoro](../licenses/Kototoro-Apache-2.0), dan [Tachiyomi AT](../licenses/TachiyomiAT-Apache-2.0). SDK ML Kit dan dependensi lain mengikuti ketentuan masing-masing. Manwha bukan rilis resmi proyek-proyek tersebut.
+- Workflow [`Android debug APK`](../.github/workflows/android.yml) membangun APK dan menjalankan uji unit. Push penerbitan menerbitkan [prarilis Manwha](https://github.com/suryaningratrid-cell/Manwha/releases/tag/manwha-v0.3.0) hanya setelah kedua langkah itu lulus. Kelulusan tersebut tidak sama dengan pengujian manual di perangkat.

@@ -31,4 +31,19 @@
         <item quantity="one">%d translated text block</item>
         <item quantity="other">%d translated text blocks</item>
     </plurals>
+    <string name="scan_prev">Previous</string>
+    <string name="scan_next">Next</string>
+    <string name="scan_page_number">Page %1$d / %2$d</string>
+    <string name="scan_chapter">Scan chapter</string>
+    <string name="scan_chapter_confirm">Scan %1$d pages in order using the selected language? Pages not yet cached may be downloaded from your comic source. Results stay in this screen until you close it.</string>
+    <string name="scan_chapter_progress">Loading page %1$d of %2$d…</string>
+    <string name="scan_chapter_stage">Page %1$d of %2$d · %3$s</string>
+    <string name="scan_chapter_done">%1$d pages processed, %2$d failed. Use Previous or Next to see the results.</string>
+    <string name="scan_cancel_work">Stop scan</string>
+    <string name="scan_cancelled">Scan stopped. Completed pages are still available in this session.</string>
+    <string name="scan_retry">Reload page</string>
+    <string name="scan_region">Scan selection</string>
+    <string name="scan_chapter_export">Export chapter text</string>
+    <string name="scan_chapter_export_saved">Chapter text saved as JSON.</string>
+    <string name="scan_chapter_export_failed">Could not save chapter text.</string>
 </resources>

@@ -3,6 +3,7 @@ package org.koitharu.kotatsu.reader.ui.scan
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.graphics.Color
 import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.Rect
@@ -35,6 +36,22 @@ internal class ScanPageImage private constructor(val width: Int, val height: Int
 		draw(canvas, region)
 		return bitmap
 	}
+
+	fun maskColor(box: Rect): Int {
+		val points = listOf(box.left - 2 to box.top - 2, box.right + 2 to box.top - 2,
+			box.left - 2 to box.bottom + 2, box.right + 2 to box.bottom + 2)
+		val colors = points.map { (x, y) ->
+			val px = x.coerceIn(0, width - 1)
+			val py = y.coerceIn(0, height - 1)
+			val tile = tiles.first { it.bounds.contains(px, py) }
+			tile.bitmap.getPixel(px - tile.bounds.left, py - tile.bounds.top).takeIf { Color.alpha(it) >= 200 } ?: Color.WHITE
+		}
+		return Color.rgb(colors.map { Color.red(it) }.average().toInt(), colors.map { Color.green(it) }.average().toInt(),
+			colors.map { Color.blue(it) }.average().toInt())
+	}
+
+	/** Only used for background pages that were never attached to a preview view. */
+	fun recycle() = tiles.forEach { it.bitmap.recycle() }
 
 	companion object {
 		fun decode(context: Context, uri: Uri): ScanPageImage {

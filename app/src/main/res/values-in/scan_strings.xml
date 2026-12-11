@@ -30,4 +30,19 @@
     <plurals name="scan_result_count">
         <item quantity="other">%d blok teks diterjemahkan</item>
     </plurals>
+    <string name="scan_prev">Sebelumnya</string>
+    <string name="scan_next">Berikutnya</string>
+    <string name="scan_page_number">Halaman %1$d / %2$d</string>
+    <string name="scan_chapter">Pindai satu bab</string>
+    <string name="scan_chapter_confirm">Pindai %1$d halaman berurutan dengan bahasa yang dipilih? Halaman yang belum tersimpan bisa diunduh dari sumber komik. Hasil tersedia sampai layar ini ditutup.</string>
+    <string name="scan_chapter_progress">Memuat halaman %1$d dari %2$d…</string>
+    <string name="scan_chapter_stage">Halaman %1$d dari %2$d · %3$s</string>
+    <string name="scan_chapter_done">%1$d halaman diproses, %2$d gagal. Gunakan Sebelumnya atau Berikutnya untuk melihat hasil.</string>
+    <string name="scan_cancel_work">Hentikan pemindaian</string>
+    <string name="scan_cancelled">Pemindaian dihentikan. Hasil halaman yang sudah selesai tetap tersedia di sesi ini.</string>
+    <string name="scan_retry">Muat ulang halaman</string>
+    <string name="scan_region">Pindai area pilihan</string>
+    <string name="scan_chapter_export">Ekspor teks bab</string>
+    <string name="scan_chapter_export_saved">Teks bab disimpan sebagai JSON.</string>
+    <string name="scan_chapter_export_failed">Teks bab tidak berhasil disimpan.</string>
 </resources>

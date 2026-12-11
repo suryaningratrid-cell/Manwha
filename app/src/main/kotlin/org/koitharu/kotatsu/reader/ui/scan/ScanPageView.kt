@@ -13,6 +13,7 @@ import android.text.TextUtils
 import android.util.AttributeSet
 import android.view.MotionEvent
 import android.view.View
+import androidx.core.graphics.ColorUtils
 import kotlin.math.ceil
 import kotlin.math.roundToInt
 
@@ -50,21 +51,29 @@ internal class ScanPageView @JvmOverloads constructor(
 			val padding = (box.height() / 12).coerceIn(1f, 6f)
 			val w = (box.width() - padding * 2).roundToInt().coerceAtLeast(1)
 			val h = (box.height() - padding * 2).coerceAtLeast(1f)
-			val text = TextPaint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.BLACK }
-			var size = (h / 1.2f).coerceIn(5f, 30f)
-			var layout: StaticLayout
-			do {
-				text.textSize = size
-				layout = StaticLayout.Builder.obtain(item.translated, 0, item.translated.length, text, w)
+			val foreground = if (ColorUtils.calculateLuminance(item.background) >= 0.18) Color.BLACK else Color.WHITE
+			// Binary-search text fitting adapted from Tachiyomi AT's SmartTranslationBlock.
+			fun layoutAt(size: Float): StaticLayout {
+				val text = TextPaint(Paint.ANTI_ALIAS_FLAG).apply { color = foreground; textSize = size }
+				return StaticLayout.Builder.obtain(item.translated, 0, item.translated.length, text, w)
 					.setAlignment(Layout.Alignment.ALIGN_CENTER)
 					.setIncludePad(false)
 					.setMaxLines((h / (text.fontMetrics.descent - text.fontMetrics.ascent)).toInt().coerceAtLeast(1))
 					.setEllipsize(TextUtils.TruncateAt.END)
 					.build()
-				if (layout.lineCount == 0 || (layout.getEllipsisCount(layout.lineCount - 1) == 0 && layout.height <= h)) break
-				size -= 1f
-			} while (size >= 5f)
-			Overlay(box, layout, padding)
+			}
+			var low = 5
+			var high = (h / 1.2f).toInt().coerceIn(low, 44)
+			var layout = layoutAt(low.toFloat())
+			while (low <= high) {
+				val mid = (low + high) / 2
+				val candidate = layoutAt(mid.toFloat())
+				if (candidate.lineCount > 0 && candidate.getEllipsisCount(candidate.lineCount - 1) == 0 && candidate.height <= h) {
+					layout = candidate
+					low = mid + 1
+				} else high = mid - 1
+			}
+			Overlay(box, layout, padding, item.background)
 		}
 		invalidate()
 	}
@@ -83,9 +92,9 @@ internal class ScanPageView @JvmOverloads constructor(
 		image.draw(canvas, Rect(0, 0, image.width, image.height))
 		if (showTranslation && !cropMode) {
 			val clip = RectF(canvas.clipBounds)
-			for ((box, layout, padding) in overlays) {
+			for ((box, layout, padding, background) in overlays) {
 				if (!RectF.intersects(clip, box)) continue
-				paint.color = Color.WHITE
+				paint.color = background
 				paint.style = Paint.Style.FILL
 				canvas.drawRect(box, paint)
 				canvas.save()
@@ -146,5 +155,5 @@ internal class ScanPageView @JvmOverloads constructor(
 		invalidate()
 	}
 
-	private data class Overlay(val bounds: RectF, val layout: StaticLayout, val padding: Float)
+	private data class Overlay(val bounds: RectF, val layout: StaticLayout, val padding: Float, val background: Int)
 }

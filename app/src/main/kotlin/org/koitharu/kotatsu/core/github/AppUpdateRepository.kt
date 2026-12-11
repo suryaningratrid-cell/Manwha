@@ -51,13 +51,18 @@ class AppUpdateRepository @Inject constructor(
 			.url(releasesUrl)
 		val jsonArray = okHttpProvider.get().newCall(request.build()).await().parseJsonArray()
 		return jsonArray.mapJSONNotNull { json ->
+			// This repository can host releases for other apps. Only offer compatible Manwha assets.
+			val tag = json.optString("tag_name").takeIf { it.startsWith("manwha-v") }
+				?: return@mapJSONNotNull null
+			if (json.optBoolean("prerelease")) return@mapJSONNotNull null
+			val version = tag.removePrefix("manwha-v")
 			val asset = json.optJSONArray("assets")?.find { jo ->
-				jo.optString("content_type") == CONTENT_TYPE_APK
+				jo.optString("content_type") == CONTENT_TYPE_APK && jo.optString("name") == "Manwha-v$version.apk"
 			} ?: return@mapJSONNotNull null
 			AppVersion(
 				id = json.getLong("id"),
 				url = json.getString("html_url"),
-				name = json.getString("name").removePrefix("v"),
+				name = version,
 				apkSize = asset.getLong("size"),
 				apkUrl = asset.getString("browser_download_url"),
 				description = json.getString("body"),
@@ -85,8 +90,8 @@ class AppUpdateRepository @Inject constructor(
 		}.getOrNull()
 	}
 
-	// The F-Droid version is updated by F-Droid only (F-Droid policy).
-	fun isUpdateSupported(): Boolean = BuildConfig.FLAVOR != "fdroid"
+	// Store builds only; debug and preview signatures are not compatible with release APKs.
+	fun isUpdateSupported(): Boolean = BuildConfig.FLAVOR == "github" && BuildConfig.BUILD_TYPE == "release"
 
 	private inline fun JSONArray.find(predicate: (JSONObject) -> Boolean): JSONObject? {
 		val size = length()

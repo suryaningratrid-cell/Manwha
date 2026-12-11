@@ -960,12 +960,19 @@ class ReaderActivity :
             Toast.makeText(this, R.string.scan_page_unavailable, Toast.LENGTH_SHORT).show()
             return
         }
+        val state = viewModel.getCurrentState()
+        val chapter = state?.let { current ->
+            viewModel.getCurrentChapterPages().orEmpty().mapIndexed { index, item ->
+                ReaderPage(item, index, current.chapterId).copy(preview = null)
+            }
+        }.orEmpty()
+        val initialIndex = state?.epubPage?.takeIf { chapter.getOrNull(it)?.id == page.id } ?: -1
         openScanJob = lifecycleScope.launch {
             try {
                 val isNsfw = viewModel.isMangaNsfw.first()
                 val uri = viewModel.loadImageForScan(page)
                 if (lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) {
-                    startActivity(ScanPageActivity.intent(this@ReaderActivity, uri, isNsfw))
+                    startActivity(ScanPageActivity.intent(this@ReaderActivity, uri, isNsfw, chapter, initialIndex))
                 }
             } catch (e: CancellationException) {
                 throw e
