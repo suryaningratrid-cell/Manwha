@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="scan_title">Page tools</string>
+    <string name="scan_open">Scan or crop page</string>
+    <string name="scan_start">Scan to Indonesian</string>
+    <string name="scan_source">Original text language</string>
+    <string name="scan_back">Back</string>
+    <string name="scan_original">Original</string>
+    <string name="scan_overlay">Translation</string>
+    <string name="scan_transcript">Read text</string>
+    <string name="scan_crop">Crop panel</string>
+    <string name="scan_exit_crop">Cancel crop</string>
+    <string name="scan_save_crop">Save PNG</string>
+    <string name="scan_crop_hint">Drag a box around the panel. Cancel cropping to scroll again.</string>
+    <string name="scan_crop_saved">Panel saved.</string>
+    <string name="scan_crop_failed">Could not save the panel.</string>
+    <string name="scan_loading_page">Loading page…</string>
+    <string name="scan_hint">Choose the language in the image and scan. The first model download needs internet.</string>
+    <string name="scan_recognizing">Scanning text on the page…</string>
+    <string name="scan_downloading">Checking or downloading the translation model…</string>
+    <string name="scan_translating">Translating into Indonesian on this device…</string>
+    <string name="scan_no_text">No text found. Check the source language or try a clearer page.</string>
+    <string name="scan_failed">Scan failed. Check your connection if the model is not downloaded, then try again.</string>
+    <string name="scan_image_failed">Could not open this image. Try a smaller JPG, PNG or WebP page.</string>
+    <string name="scan_page_unavailable">Wait until the page has loaded, then try again.</string>
+    <string name="scan_korean">Korean</string>
+    <string name="scan_english">English</string>
+    <string name="scan_japanese">Japanese</string>
+    <string name="scan_chinese">Chinese</string>
+    <plurals name="scan_result_count">
+        <item quantity="one">%d translated text block</item>
+        <item quantity="other">%d translated text blocks</item>
+    </plurals>
+</resources>

@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="scan_title">Alat halaman</string>
+    <string name="scan_open">Pindai atau potong halaman</string>
+    <string name="scan_start">Pindai ke Indonesia</string>
+    <string name="scan_source">Bahasa teks asli</string>
+    <string name="scan_back">Kembali</string>
+    <string name="scan_original">Asli</string>
+    <string name="scan_overlay">Terjemahan</string>
+    <string name="scan_transcript">Baca teks</string>
+    <string name="scan_crop">Potong panel</string>
+    <string name="scan_exit_crop">Batalkan potong</string>
+    <string name="scan_save_crop">Simpan PNG</string>
+    <string name="scan_crop_hint">Seret untuk membingkai panel. Batalkan potongan untuk menggulir lagi.</string>
+    <string name="scan_crop_saved">Panel disimpan.</string>
+    <string name="scan_crop_failed">Panel tidak berhasil disimpan.</string>
+    <string name="scan_loading_page">Memuat halaman…</string>
+    <string name="scan_hint">Pilih bahasa pada gambar, lalu pindai. Unduhan model pertama memerlukan internet.</string>
+    <string name="scan_recognizing">Memindai teks pada halaman…</string>
+    <string name="scan_downloading">Memeriksa atau mengunduh model terjemahan…</string>
+    <string name="scan_translating">Menerjemahkan ke bahasa Indonesia di perangkat ini…</string>
+    <string name="scan_no_text">Teks tidak ditemukan. Periksa bahasa sumber atau coba gambar yang lebih jelas.</string>
+    <string name="scan_failed">Pemindaian gagal. Periksa koneksi jika model belum terunduh, lalu coba lagi.</string>
+    <string name="scan_image_failed">Gambar ini tidak bisa dibuka. Coba halaman JPG, PNG, atau WebP yang lebih kecil.</string>
+    <string name="scan_page_unavailable">Tunggu halaman selesai dimuat, lalu coba lagi.</string>
+    <string name="scan_korean">Korea</string>
+    <string name="scan_english">Inggris</string>
+    <string name="scan_japanese">Jepang</string>
+    <string name="scan_chinese">Mandarin</string>
+    <plurals name="scan_result_count">
+        <item quantity="other">%d blok teks diterjemahkan</item>
+    </plurals>
+</resources>

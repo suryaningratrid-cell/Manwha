@@ -1,1 +1,45 @@
 # Manwha
+
+Pembaca manhwa, manga, dan webtoon untuk **Android 8.0+**. Manwha memakai kode sumber **DropSauce** sebagai basis, bukan menggabungkan empat aplikasi Android menjadi satu APK.
+
+## Fitur
+
+- **Baca dan kelola koleksi:** pewarisan dari DropSauce, termasuk mode Webtoon gulir vertikal, mode halaman, unduhan, favorit, riwayat, lanjut baca, bookmark, statistik, impor CBZ/PDF, dan dukungan ekstensi Mihon. Tidak ada komik atau repositori ekstensi yang dipaketkan. Pilih file atau sumber yang boleh kamu gunakan.
+- **Pindai halaman → bahasa Indonesia:** OCR ML Kit untuk teks Korea, Inggris, Jepang, atau Mandarin. Terjemahan ditampilkan di atas kotak teks di layar **Alat halaman**. Bisa beralih ke gambar asli atau melihat transkrip lengkap (terjemahan + asli).
+- **Potong panel ala Mochiku:** pilih bagian dari gambar asli dan simpan sebagai PNG melalui pemilih file Android. Tidak mengubah halaman sumber.
+- **Rekap bacaan ala Mochiku:** pratinjau dan bagikan ringkasan periode statistik yang dipilih. Nama judul disembunyikan kecuali kamu memilih untuk menyertakannya.
+
+## Cara pakai
+
+1. Impor CBZ atau folder gambar dari menu impor DropSauce, atau tambahkan ekstensi Mihon tepercaya. Buka bab dan tunggu halaman tampil.
+2. Ketuk layar untuk membuka kontrol pembaca. Pilih ikon pindai atau buka menu ⋮ → **Pindai atau potong halaman**.
+3. Pilih bahasa **asli** pada gambar (bawaan: Korea), lalu ketuk **Pindai ke Indonesia**. Pengunduhan awal model terjemahan membutuhkan internet. Setelah model bahasa yang dipilih tersedia, OCR dan terjemahan berjalan di perangkat, tanpa mengirim gambar halaman ke API terjemahan cloud.
+4. Ketuk **Asli** / **Terjemahan** untuk berganti tampilan, atau **Baca teks** jika hasilnya terlalu kecil. Untuk potongan panel, gulir ke panel dulu, pilih **Potong panel**, seret kotak, lalu **Simpan PNG**. Geser bilah tombol ke samping bila tombol tidak muat di layar.
+
+Fitur pindai bekerja **per halaman**, bukan otomatis untuk seluruh bab. Untuk halaman webtoon yang sangat tinggi, gambar dapat diperkecil dahulu agar penggunaan memori tetap terbatas; hasil OCR pada teks kecil, tulisan dekoratif, atau teks vertikal bisa kurang akurat. Overlay bukan penghapusan teks atau typesetting balon dialog. EPUB yang berupa teks tetap memakai pembaca novel. Pembuatan profil Passport, Library Spotlight, dan studio grid Mochiku belum diport. Integrasi akun warisan yang bergantung pada identitas aplikasi upstream belum diverifikasi dengan ID paket Manwha yang baru.
+
+## Build APK debug
+
+Siapkan JDK 17+, Android SDK Platform 37, NDK `28.2.13676358`, dan CMake `3.31.6`. Build memerlukan akses ke Gradle, Google Maven, Maven Central, JitPack, dan GitHub. Penerjemahan memakai SDK ML Kit; varian bernama `fdroid` bukan build bebas ML Kit atau klaim kompatibilitas F-Droid.
+
+```sh
+./scripts/fetch-libjxl.sh
+./gradlew :app:testGithubDebugUnitTest :app:assembleGithubDebug
+```
+
+APK ada di `app/build/outputs/apk/github/debug/` (`id.manwha.reader.debug`). Workflow **Android debug APK** juga menjalankan build ini dan mengunggah artefak bila berhasil. Untuk uji emulator/perangkat yang terhubung, jalankan `./gradlew :app:connectedGithubDebugAndroidTest`.
+
+### Cek di perangkat
+
+- Impor CBZ berisi dua halaman berbeda. Pindai halaman dengan teks Korea lalu halaman berbahasa Inggris; periksa overlay dan transkrip tidak tertukar antarhalaman.
+- Selesai mengunduh model, matikan internet dan ulangi pada halaman lokal dengan pasangan bahasa yang sama. Buka gambar kosong juga untuk menguji pesan “Teks tidak ditemukan”.
+- Di halaman webtoon panjang, gulir ke tengah, potong panel, pilih lokasi simpan, dan buka PNG hasilnya. Pastikan gambar asli tidak berubah.
+- Buka **Statistik → Rekap bacaan** dan periksa isi yang dibagikan tidak menyertakan judul sebelum opsi tersebut diaktifkan.
+
+## Kredit dan lisensi
+
+- [DropSauce](https://github.com/HuzaifaKhalid1311/DropSauce) (berbasis Kotatsu), sumber basis pada commit `c4e65751e70e96279d093a9c920c209e7e98b656`. Riwayat rilis upstream tetap di `CHANGELOG.md`.
+- [Kototoro](https://github.com/Kototoro-app/Kototoro) dan [Tachiyomi AT](https://github.com/LegendZ69/TachiyomiAT) sebagai referensi perilaku OCR dan overlay; implementasi ML Kit disesuaikan dengan pemuat halaman DropSauce.
+- [Mochiku](https://github.com/sky4302/mochiku) sebagai inspirasi Potong Panel dan Rekap Bacaan; implementasi ini menggunakan gambar dan statistik DropSauce, bukan kode engine Mochiku.
+
+Kode mengikuti [GNU GPL v3](LICENSE), dengan lisensi dependensi masing-masing. Ini bukan rilis resmi proyek-proyek di atas.

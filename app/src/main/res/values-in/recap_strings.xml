@@ -1,0 +1,7 @@
+<resources>
+    <string name="reading_recap">Rekap bacaan</string>
+    <string name="reading_recap_open">Pratinjau rekap</string>
+    <string name="reading_recap_top">Judul yang paling sering dibaca</string>
+    <string name="reading_recap_include_titles">Sertakan judul komik</string>
+    <string name="reading_recap_totals">Waktu baca: %1$s\nBab: %2$d\nHalaman: %3$d\nHari membaca: %4$d</string>
+</resources>

@@ -1,0 +1,7 @@
+<resources>
+    <string name="reading_recap">Reading recap</string>
+    <string name="reading_recap_open">Preview recap</string>
+    <string name="reading_recap_top">Most-read titles</string>
+    <string name="reading_recap_include_titles">Include series titles</string>
+    <string name="reading_recap_totals">Reading time: %1$s\nChapters: %2$d\nPages: %3$d\nReading days: %4$d</string>
+</resources>
