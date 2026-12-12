@@ -5,6 +5,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -61,15 +62,77 @@ internal fun MangaGridPoster(
     Column(modifier.background(bg).padding(12.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
         Text(title.uppercase(), color = ink, fontSize = 14.sp, fontWeight = FontWeight.ExtraBold,
             maxLines = 1, overflow = TextOverflow.Ellipsis)
-        Matrix3x3Section(
-            slots = slots, showRanks = showRanks, roundedCorners = true, selectedSwapIndex = selectedSwapIndex,
-            inkColor = ink, imageLoader = imageLoader, onTileTap = onTileTap,
-            modifier = Modifier.weight(1f).fillMaxWidth(),
-        )
+        if (layout == GridLayoutMode.HERO_1_PLUS_8) {
+            HeroOnePlusEightSection(
+                slots, showRanks, selectedSwapIndex, ink, muted, imageLoader, onTileTap,
+                Modifier.weight(1f).fillMaxWidth(),
+            )
+        } else {
+            Matrix3x3Section(
+                slots = slots, showRanks = showRanks, roundedCorners = true, selectedSwapIndex = selectedSwapIndex,
+                inkColor = ink, imageLoader = imageLoader, onTileTap = onTileTap,
+                modifier = Modifier.weight(1f).fillMaxWidth(),
+            )
+        }
         if (layout == GridLayoutMode.ARCHIVIST_INDEX) ArchivistIndexLegend(slots, ink, muted)
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             Text("MANWHA", color = muted, fontFamily = FontFamily.Monospace, fontSize = 9.sp)
             Text(ratio.label, color = muted, fontFamily = FontFamily.Monospace, fontSize = 9.sp)
+        }
+    }
+}
+
+/** Mochiku's Hero 1+8 composition, adapted to nullable DropSauce manga slots. */
+@Composable
+private fun HeroOnePlusEightSection(
+    slots: List<Manga?>,
+    showRanks: Boolean,
+    selectedSwapIndex: Int?,
+    inkColor: Color,
+    mutedColor: Color,
+    imageLoader: ImageLoader,
+    onTileTap: (Int) -> Unit,
+    modifier: Modifier,
+) {
+    val shape = RoundedCornerShape(9.dp)
+    val hero = slots.firstOrNull()
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(5.dp)) {
+        Row(
+            modifier = Modifier.weight(1.1f).fillMaxWidth()
+                .clip(shape)
+                .background(inkColor.copy(alpha = 0.06f))
+                .border(if (selectedSwapIndex == 0) 2.dp else 1.dp,
+                    if (selectedSwapIndex == 0) MaterialTheme.colorScheme.primary else inkColor.copy(alpha = 0.16f), shape)
+                .clickable(onClickLabel = stringResource(R.string.grid_slot, 1)) { onTileTap(0) }
+                .padding(7.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            GridTileCell(
+                hero, 0, showRanks, true, false, inkColor, imageLoader, { onTileTap(0) },
+                Modifier.fillMaxHeight().aspectRatio(2f / 3f, matchHeightConstraintsFirst = true),
+                tileClickable = false,
+            )
+            Column(Modifier.weight(1f)) {
+                Text(stringResource(R.string.grid_hero_pick), fontFamily = FontFamily.Monospace,
+                    fontSize = 9.sp, fontWeight = FontWeight.Bold, color = mutedColor, maxLines = 1)
+                Text(hero?.title ?: stringResource(R.string.grid_slot, 1), fontSize = 13.sp,
+                    fontWeight = FontWeight.Bold, color = inkColor, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                hero?.author?.takeIf { it.isNotBlank() }?.let {
+                    Text(it, fontSize = 10.sp, color = mutedColor, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+            }
+        }
+        repeat(2) { row ->
+            Row(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                repeat(4) { col ->
+                    val index = 1 + row * 4 + col
+                    GridTileCell(
+                        slots.getOrNull(index), index, showRanks, true, selectedSwapIndex == index,
+                        inkColor, imageLoader, { onTileTap(index) }, Modifier.weight(1f).fillMaxHeight(),
+                    )
+                }
+            }
         }
     }
 }
@@ -128,6 +191,7 @@ private fun GridTileCell(
     imageLoader: ImageLoader,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    tileClickable: Boolean = true,
 ) {
     val context = LocalContext.current
     val shape = RoundedCornerShape(if (roundedCorners) 7.dp else 2.dp)
@@ -142,7 +206,9 @@ private fun GridTileCell(
             .clip(shape)
             .background(inkColor.copy(alpha = 0.08f))
             .border(if (isSelectedForSwap) 2.dp else 1.dp, borderColor, shape)
-            .clickable(onClickLabel = stringResource(R.string.grid_slot, index + 1), onClick = onClick),
+            .then(if (tileClickable) {
+                Modifier.clickable(onClickLabel = stringResource(R.string.grid_slot, index + 1), onClick = onClick)
+            } else Modifier),
     ) {
         if (slot != null) {
             Text(

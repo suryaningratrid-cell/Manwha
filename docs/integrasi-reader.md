@@ -5,7 +5,7 @@ Manwha tetap menggunakan DropSauce untuk perpustakaan, sumber, histori, pembaca,
 | Proyek | Ada di Manwha | Belum dipindah atau berbeda |
 |---|---|---|
 | DropSauce | Mode Webtoon (termasuk deteksi berdasarkan dimensi halaman), CBZ/PDF, ekstensi, unduhan, favorit, riwayat, tombol Lanjut Baca, feed pembaruan pustaka, related titles dari sumber yang mendukung | Tetap basis utama |
-| Mochiku | Kode model/fitur Studio Sampul 3×3 dan Paspor Baca diadaptasi. Tombol Lanjut Baca juga sudah ada di DropSauce | Pipeline Library Spotlight, kartu profil 3D, gaya grid tambahan tidak ikut |
+| Mochiku | Kode model/fitur Studio Sampul 3×3 (termasuk Hero 1+8) dan Paspor Baca diadaptasi. Tombol Lanjut Baca juga sudah ada di DropSauce | Pipeline Library Spotlight, kartu profil 3D, gaya grid tambahan tidak ikut |
 | Kototoro, Tachiyomi AT | Kode pengenal OCR, penggabungan blok, scan bab, dan terjemahan diadaptasi; deteksi aksara otomatis dan pembersih teks latar polos milik Manwha | Tidak memindahkan platform video, pipeline AI/cloud, atau semua antarmuka terjemahan |
 | Moon Reader | Port `ContinueReadingWidget.kt`: heuristik jumlah slot dan deretan sampul yang bisa diketuk, dihubungkan ke riwayat dan posisi pembaca Manwha. Widget menyembunyikan judul saat kunci aktif | Tidak membawa database Moon, UI reader penuh, atau dukungan 7z baru |
 | Komikku | Webtoon otomatis sudah tersedia dari basis. Manwha juga punya feed pembaruan koleksi dan judul terkait | Feed pencarian tersimpan lintas sumber, saran komik dari tracker, dan penggabungan entri belum dipindah |

@@ -27,7 +27,7 @@ Manwha adalah fork pembaca Android **DropSauce**. Dokumen ini membedakan kode ya
 | `MochikuExportHelper.kt` | [`GridExportLayer.kt`](../app/src/main/kotlin/org/koitharu/kotatsu/stats/ui/grid/GridExportLayer.kt): tangkap kisi melalui Compose GraphicsLayer untuk PNG resolusi tinggi. |
 | `PassportStamp.kt` dan `ComputePassportStats.kt` | [`PassportStamp.kt`](../app/src/main/kotlin/org/koitharu/kotatsu/stats/domain/PassportStamp.kt) dan [`ComputePassportStats.kt`](../app/src/main/kotlin/org/koitharu/kotatsu/stats/domain/ComputePassportStats.kt): delapan stempel, ambang pencapaian, streak, dan waktu buka. Data dibaca dari statistik lokal DropSauce. |
 
-**Yang berbeda:** Manwha memakai pemuat sampul Coil dan data lokal DropSauce, bukan engine Mochiku. Kartu identitas 3D, pengumuman stempel, Library Spotlight, tata letak Hero 1+8, dan tema warna otomatis dari sampul belum dipindahkan. Lihat juga [catatan port Mochiku](mochiku-port.md).
+**Yang berbeda:** Manwha memakai pemuat sampul Coil dan data lokal DropSauce, bukan engine Mochiku. Kartu identitas 3D, pengumuman stempel, Library Spotlight, dan tema warna otomatis dari sampul belum dipindahkan. Lihat juga [catatan port Mochiku](mochiku-port.md).
 
 ## Kototoro dan Tachiyomi AT: bagian kode yang diport
 

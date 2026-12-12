@@ -36,4 +36,6 @@
     <string name="passport_finisher_hint">Tamatkan seri favorit dengan minimal lima bab dan status publikasi selesai.</string>
     <string name="passport_earned">Diperoleh</string>
     <string name="passport_progress">%1$d / %2$d</string>
+	<string name="grid_hero_eight">Hero 1+8</string>
+	<string name="grid_hero_pick">Pilihan utama</string>
 </resources>

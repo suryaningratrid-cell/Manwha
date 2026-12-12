@@ -36,4 +36,6 @@
     <string name="passport_finisher_hint">Finish a favorite series with at least five chapters and a completed publication status.</string>
     <string name="passport_earned">Earned</string>
     <string name="passport_progress">%1$d / %2$d</string>
+	<string name="grid_hero_eight">Hero 1+8</string>
+	<string name="grid_hero_pick">Top pick</string>
 </resources>

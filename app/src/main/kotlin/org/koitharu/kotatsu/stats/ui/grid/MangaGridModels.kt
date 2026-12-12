@@ -3,7 +3,7 @@ package org.koitharu.kotatsu.stats.ui.grid
 
 internal const val MANGA_GRID_SLOT_COUNT = 9
 
-internal enum class GridLayoutMode { CLASSIC_3X3, ARCHIVIST_INDEX }
+internal enum class GridLayoutMode { CLASSIC_3X3, ARCHIVIST_INDEX, HERO_1_PLUS_8 }
 internal enum class GridFinish { INK_DARK, PAPER_CREAM }
 
 internal enum class GridAspectRatio(

@@ -147,7 +147,11 @@ internal fun MangaGridStudio(candidates: List<Manga>, imageLoader: ImageLoader, 
 					FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
 						for (entry in GridLayoutMode.entries) {
 							FilterChip(layout == entry, { layout = entry }, enabled = !isSaving, label = {
-								Text(stringResource(if (entry == GridLayoutMode.CLASSIC_3X3) R.string.grid_classic else R.string.grid_index))
+								Text(stringResource(when (entry) {
+									GridLayoutMode.CLASSIC_3X3 -> R.string.grid_classic
+									GridLayoutMode.ARCHIVIST_INDEX -> R.string.grid_index
+									GridLayoutMode.HERO_1_PLUS_8 -> R.string.grid_hero_eight
+								}))
 							})
 						}
 						for (entry in GridAspectRatio.entries) {
