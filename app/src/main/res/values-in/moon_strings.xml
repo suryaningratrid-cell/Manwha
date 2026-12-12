@@ -1,0 +1,5 @@
+<resources>
+	<string name="moon_widget_locked">Widget disembunyikan saat kunci aplikasi aktif</string>
+	<string name="moon_widget_empty">Belum ada bacaan yang sedang berlangsung</string>
+	<string name="widget_continue_reading_description">Lanjutkan hingga empat judul yang belum tamat</string>
+</resources>

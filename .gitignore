@@ -45,3 +45,6 @@ CLAUDE.md
 
 # Optional upstream JPEG XL source, fetched at the pinned revisions by scripts/fetch-libjxl.sh.
 /app/src/main/cpp/libjxl/
+
+# Staged Android release files
+/release-apk/

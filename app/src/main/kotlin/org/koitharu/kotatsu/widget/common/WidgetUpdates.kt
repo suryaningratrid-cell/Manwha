@@ -49,6 +49,9 @@ fun nudgeAllWidgets(context: Context) {
 class WidgetThemeWatcher(private val context: Context) : SharedPreferences.OnSharedPreferenceChangeListener {
 
 	override fun onSharedPreferenceChanged(preferences: SharedPreferences?, key: String?) {
+		if (key == AppSettings.KEY_PROTECT_APP) {
+			ContinueReadingWidget.nudgeAll(context)
+		}
 		if (key == AppSettings.KEY_THEME || key == AppSettings.KEY_COLOR_THEME || key == AppSettings.KEY_THEME_AMOLED) {
 			WidgetTheme.invalidate()
 			nudgeAllWidgets(context)

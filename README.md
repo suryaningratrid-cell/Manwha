@@ -2,11 +2,11 @@
 
 Pembaca manhwa, manga, dan webtoon untuk **Android 8.0+**. Manwha memakai kode sumber **DropSauce** sebagai basis, bukan menggabungkan empat aplikasi Android menjadi satu APK.
 
-**[Unduh Manwha 0.3.1 di GitHub Releases](https://github.com/suryaningratrid-cell/Manwha/releases/tag/manwha-v0.3.1)** · **[Sumber kode dan fitur yang diport](docs/sumber-kode.md)**
+**[Unduh Manwha 0.3.2 di GitHub Releases](https://github.com/suryaningratrid-cell/Manwha/releases/tag/manwha-v0.3.2)** · **[Sumber kode dan fitur yang diport](docs/sumber-kode.md)** · [Integrasi Moon Reader dan ukuran APK](docs/integrasi-reader.md)
 
 ## Unduh dan pasang
 
-1. Buka GitHub Releases, lalu unduh `Manwha-v0.3.1-debug.apk` dari **Assets**. File ini berupa APK langsung, bukan ZIP.
+1. Buka GitHub Releases, lalu unduh `Manwha-v0.3.2-debug-arm64-v8a.apk` (HP ARM 64-bit) atau `Manwha-v0.3.2-debug-universal.apk` (jika ragu) dari **Assets**. File ini berupa APK langsung, bukan ZIP.
 2. Buka APK di perangkat Android. Jika Android menolak pembaruan karena tanda tangan build debug berbeda, cadangkan koleksi dan riwayat sebelum menghapus versi lama.
 
 Ini prarilis debug. Workflow penerbitan hanya berjalan setelah APK dan uji unit berhasil. Uji manual pemindaian pada perangkat tetap disarankan.

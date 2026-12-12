@@ -1,4 +1,4 @@
-name: Android debug APK
+name: Android APK packages
 
 on:
   push:
@@ -32,12 +32,16 @@ jobs:
       - name: Fetch pinned JPEG XL source
         run: ./scripts/fetch-libjxl.sh
       - name: Build debug APK
-        run: ./gradlew :app:assembleGithubDebug --no-daemon --console=plain 2>&1 | tee gradle-build.log
+        run: ./gradlew :app:assembleGithubDebug -PmanwhaAbiApks=true --no-daemon --console=plain 2>&1 | tee gradle-build.log
+        shell: bash
+      - name: Check standalone APKs and report download sizes
+        run: |
+          python3 scripts/stage-android-apks.py app/build/outputs/apk/github/debug/output-metadata.json release-apk | tee -a "$GITHUB_STEP_SUMMARY"
         shell: bash
       - uses: actions/upload-artifact@v6
         with:
           name: Manwha-Android-debug
-          path: app/build/outputs/apk/github/debug/*.apk
+          path: release-apk/
           if-no-files-found: error
       - name: Run unit tests
         run: ./gradlew :app:testGithubDebugUnitTest --no-daemon --console=plain 2>&1 | tee gradle-test.log
@@ -54,7 +58,7 @@ jobs:
 
   publish-manwha:
     needs: build
-    if: github.event_name == 'push' && github.ref == 'refs/heads/arena/af890c0c-manwha' && contains(github.event.head_commit.message, '[publish-manwha-0.3.1]')
+    if: github.event_name == 'push' && github.ref == 'refs/heads/arena/af890c0c-manwha' && contains(github.event.head_commit.message, '[publish-manwha-0.3.2]')
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -64,20 +68,13 @@ jobs:
         with:
           name: Manwha-Android-debug
           path: release-apk
-      - name: Publish the tested APK on GitHub Releases
+      - name: Publish tested APKs on GitHub Releases
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          shopt -s nullglob
-          apks=(release-apk/*.apk)
-          if [[ "${#apks[@]}" != 1 ]]; then
-            echo '::error::Expected one debug APK from this run.'
-            exit 1
-          fi
-          asset='Manwha-v0.3.1-debug.apk'
-          cp "${apks[0]}" "$asset"
-          sha256sum "$asset" > "$asset.sha256"
-          gh release create manwha-v0.3.1 "$asset" "$asset.sha256" \
-            --target "$GITHUB_SHA" --title 'Manwha v0.3.1 — Deteksi Bahasa dan Bersihkan Teks' \
-            --notes-file docs/release-0.3.1.md --prerelease --latest=false
+          cd release-apk
+          sha256sum -c SHA256SUMS.txt
+          gh release create manwha-v0.3.2 ./*.apk SHA256SUMS.txt apk-sizes.md \
+            --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title 'Manwha v0.3.2 — Moon Reader dan APK per prosesor' \
+            --notes-file ../docs/release-0.3.2.md --prerelease --latest=false

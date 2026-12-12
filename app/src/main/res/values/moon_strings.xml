@@ -1,0 +1,4 @@
+<resources>
+	<string name="moon_widget_locked">Widget hidden while app lock is on</string>
+	<string name="moon_widget_empty">No unfinished titles yet</string>
+</resources>

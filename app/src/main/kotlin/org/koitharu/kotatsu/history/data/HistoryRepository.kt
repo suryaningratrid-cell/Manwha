@@ -69,6 +69,14 @@ class HistoryRepository @Inject constructor(
 		return entities.map { it.toManga() }
 	}
 
+	internal suspend fun getForResumeWidget(limit: Int): List<MangaWithHistory> =
+		db.getHistoryDao().findAll(0, 48).asSequence()
+			.filterNot { ReadingProgress.isCompleted(it.history.percent) }
+			.map { MangaWithHistory(it.toManga(), it.history.toMangaHistory()) }
+			.filterNot { it.manga.isNsfw() }
+			.take(limit)
+			.toList()
+
 	suspend fun search(query: String, kind: SearchKind, limit: Int): List<Manga> {
 		val dao = db.getHistoryDao()
 		val q = "%$query%"

@@ -43,4 +43,6 @@ Ini tetap **port selektif**, bukan perpindahan semua modul atau layanan. Pilihan
 ## Lisensi dan build
 
 - Basis DropSauce dan proyek Manwha mengikuti [GPL v3](../LICENSE). Bagian yang diadaptasi menyertakan salinan Apache 2.0 dari [Mochiku](../licenses/Mochiku-Apache-2.0), [Kototoro](../licenses/Kototoro-Apache-2.0), dan [Tachiyomi AT](../licenses/TachiyomiAT-Apache-2.0). SDK ML Kit dan dependensi lain mengikuti ketentuan masing-masing. Manwha bukan rilis resmi proyek-proyek tersebut.
-- Workflow [`Android debug APK`](../.github/workflows/android.yml) membangun APK dan menjalankan uji unit. Push penerbitan menerbitkan [prarilis Manwha](https://github.com/suryaningratrid-cell/Manwha/releases/tag/manwha-v0.3.1) hanya setelah kedua langkah itu lulus. Kelulusan tersebut tidak sama dengan pengujian manual di perangkat.
+- Workflow [`Android debug APK`](../.github/workflows/android.yml) membangun APK dan menjalankan uji unit. Push penerbitan menerbitkan [prarilis Manwha](https://github.com/suryaningratrid-cell/Manwha/releases/tag/manwha-v0.3.2) hanya setelah kedua langkah itu lulus. Kelulusan tersebut tidak sama dengan pengujian manual di perangkat.
+
+- [Port Moon Reader dan peta integrasi lintas aplikasi](integrasi-reader.md).
