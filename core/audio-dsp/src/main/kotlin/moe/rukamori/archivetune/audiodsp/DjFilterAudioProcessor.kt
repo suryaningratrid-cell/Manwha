@@ -124,17 +124,17 @@ object NoctyraLiveAudioDspBus {
         _state.value = Snapshot(aurisVocalGateOnMix = aurisVocalGateOnMix)
     }
 
-    internal fun manualLowPassHz(): Double {
+    fun manualLowPassHz(): Double {
         val k = manualFilterKnob
-        if (k >= -0.02f) return DjFilterAudioProcessor.BYPASS_CUTOFF_HZ
+        if (k >= -0.02f) return 20_000.0
         // Map -0.02 .. -1.0 exponentially from 18,000 Hz down to 220 Hz
         val t = ((-k - 0.02f) / 0.98f).coerceIn(0f, 1f).toDouble()
         return 18_000.0 * (220.0 / 18_000.0).pow(t)
     }
 
-    internal fun manualHighPassHz(): Double {
+    fun manualHighPassHz(): Double {
         val k = manualFilterKnob
-        if (k <= 0.02f) return DjFilterAudioProcessor.BYPASS_HIGH_PASS_HZ
+        if (k <= 0.02f) return 20.0
         // Map +0.02 .. +1.0 exponentially from 30 Hz up to 2,800 Hz
         val t = ((k - 0.02f) / 0.98f).coerceIn(0f, 1f).toDouble()
         return 30.0 * (2_800.0 / 30.0).pow(t)

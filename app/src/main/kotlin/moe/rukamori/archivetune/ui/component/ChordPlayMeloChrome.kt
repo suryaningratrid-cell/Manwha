@@ -392,7 +392,7 @@ private fun CompactStudioChip(
 @Composable
 fun ChordPlayMeloFusionMiniPlayerCard(
     state: PlayerUiState,
-    coverImageRequest: ImageRequest,
+    coverImageRequest: ImageRequest?,
     isAudible: Boolean,
     progressFraction: Float,
     progressMs: Long,
@@ -457,7 +457,7 @@ fun ChordPlayMeloFusionMiniPlayerCard(
                     drawCircle(accent.copy(alpha = 0.45f), radius = size.minDimension * 0.47f, style = Stroke(1.2.dp.toPx()))
                 }
                 AsyncImage(
-                    model = coverImageRequest,
+                    model = coverImageRequest ?: state.coverUrl,
                     contentDescription = state.title,
                     contentScale = ContentScale.Crop,
                     modifier = Modifier
@@ -581,7 +581,7 @@ fun ChordPlayMeloFusionMiniPlayerCard(
 @Composable
 fun VinylTurntableDockMiniPlayerCard(
     state: PlayerUiState,
-    coverImageRequest: ImageRequest,
+    coverImageRequest: ImageRequest?,
     isAudible: Boolean,
     progressFraction: Float,
     activeLyricLine: String?,
@@ -638,7 +638,7 @@ fun VinylTurntableDockMiniPlayerCard(
                     drawCircle(accent, radius = r * 0.38f)
                 }
                 AsyncImage(
-                    model = coverImageRequest,
+                    model = coverImageRequest ?: state.coverUrl,
                     contentDescription = state.title,
                     contentScale = ContentScale.Crop,
                     modifier = Modifier
