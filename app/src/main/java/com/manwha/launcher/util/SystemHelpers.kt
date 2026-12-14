@@ -58,7 +58,7 @@ fun isNotificationAccessGranted(context: Context): Boolean {
     return try {
         val enabled = Settings.Secure.getString(
             context.contentResolver,
-            Settings.Secure.ENABLED_NOTIFICATION_LISTENERS
+            "enabled_notification_listeners"
         )
         enabled != null && enabled.contains(context.packageName)
     } catch (_: Exception) {

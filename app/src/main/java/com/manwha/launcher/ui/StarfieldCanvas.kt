@@ -38,7 +38,8 @@ fun StarfieldCanvas(modifier: Modifier = Modifier, enabled: Boolean = true) {
     LaunchedEffect(enabled) {
         if (!enabled) return@LaunchedEffect
         while (true) {
-            withFrameMillis { frame -> timeMillis = frame }
+            timeMillis = System.currentTimeMillis()
+            kotlinx.coroutines.delay(16)
         }
     }
 
