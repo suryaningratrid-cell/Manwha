@@ -112,8 +112,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import coil3.imageLoader
+import coil3.ImageLoader
 import coil3.request.ImageRequest
+import coil3.request.SuccessResult
 import coil3.request.allowHardware
 import coil3.toBitmap
 import kotlinx.coroutines.Dispatchers
@@ -1091,7 +1092,7 @@ private fun FlowSliderVerbatim(
 @Composable
 private fun ChordPlayPlayAlongSheetVerbatim(playerConnection: PlayerConnection?) {
     val cs = MaterialTheme.colorScheme
-    val meta by (playerConnection?.metadata ?: remember { MutableStateFlow(null) }).collectAsState()
+    val meta = playerConnection?.mediaMetadata?.collectAsState()?.value
     var livePosMs by remember { mutableLongStateOf(playerConnection?.player?.currentPosition ?: 0L) }
     LaunchedEffect(playerConnection) {
         while (true) {
@@ -1346,7 +1347,7 @@ private fun ChordPlayPianoDiagramCanvas(
 private fun AurisDeviceCodecsSheetVerbatim(playerConnection: PlayerConnection?) {
     val context = LocalContext.current
     val cs = MaterialTheme.colorScheme
-    val fmt = playerConnection?.player?.audioFormat
+    val activeFormat = playerConnection?.audioFormat?.collectAsState()?.value
 
     val outputRoute = remember(context) {
         val am = context.getSystemService(Context.AUDIO_SERVICE) as? AudioManager
@@ -1400,9 +1401,9 @@ private fun AurisDeviceCodecsSheetVerbatim(playerConnection: PlayerConnection?) 
             modifier = Modifier.fillMaxWidth(),
         ) {
             Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text("Active Stream: ${fmt?.sampleMimeType ?: "audio/mp4a-latm"}", fontWeight = FontWeight.SemiBold)
+                Text("Active Stream: ${activeFormat ?: "PCM 48.0 kHz · Stereo"}", fontWeight = FontWeight.SemiBold)
                 Text(
-                    "Sample Rate: ${(fmt?.sampleRate ?: 48000) / 1000.0} kHz · Channels: ${fmt?.channelCount ?: 2}ch · Bitrate: ${((fmt?.bitrate ?: 256000) / 1000).coerceAtLeast(128)} kbps",
+                    "DSP Engine: 32-bit Float / 16-bit PCM Bit-True Pipeline",
                     style = MaterialTheme.typography.bodySmall,
                     color = cs.onSurfaceVariant,
                 )
@@ -1442,7 +1443,7 @@ private fun ChordPlayArtworkAndAiSheet(playerConnection: PlayerConnection?) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val cs = MaterialTheme.colorScheme
-    val meta by (playerConnection?.metadata ?: remember { MutableStateFlow(null) }).collectAsState()
+    val meta = playerConnection?.mediaMetadata?.collectAsState()?.value
     val (sigEnabled, onSigEnabled) = rememberPreference(ArtistSignatureWatermarkKey, true)
     val (hideAi, onHideAi) = rememberPreference(HideAiMusicEnabledKey, true)
 
@@ -1509,11 +1510,15 @@ private fun ChordPlayArtworkAndAiSheet(playerConnection: PlayerConnection?) {
 private suspend fun saveArtworkPngToGallery(context: Context, imageUrl: String, title: String): Boolean =
     withContext(Dispatchers.IO) {
         runCatching {
+            val loader = ImageLoader(context)
             val req = ImageRequest.Builder(context)
                 .data(imageUrl)
                 .allowHardware(false)
                 .build()
-            val bmp = context.imageLoader.execute(req).image?.toBitmap() ?: return@withContext false
+            val bmp = when (val res = loader.execute(req)) {
+                is SuccessResult -> res.image.toBitmap()
+                else -> return@withContext false
+            }
             val safeName = title.replace(Regex("[^a-zA-Z0-9_-]"), "_").take(40).ifBlank { "cover" }
             val values = ContentValues().apply {
                 put(MediaStore.Images.Media.DISPLAY_NAME, "${safeName}_${System.currentTimeMillis()}.png")

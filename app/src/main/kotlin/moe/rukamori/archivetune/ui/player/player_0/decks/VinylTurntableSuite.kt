@@ -122,13 +122,13 @@ import moe.rukamori.archivetune.R
 import moe.rukamori.archivetune.audiodsp.NoctyraLiveAudioDspBus
 import moe.rukamori.archivetune.constants.ArtistSignatureWatermarkKey
 import moe.rukamori.archivetune.constants.FullPlayerDeckStyle
-import moe.rukamori.archivetune.ui.player.PlayerAction
-import moe.rukamori.archivetune.ui.player.PlayerUiState
+import moe.rukamori.archivetune.ui.player.player_0.buttons.PlayerAction
 import moe.rukamori.archivetune.ui.screens.noctyra.ArtistSignatureWatermark
 import moe.rukamori.archivetune.ui.screens.noctyra.ChordPlayAurisHubController
 import moe.rukamori.archivetune.ui.screens.noctyra.HideAiMusicDetector
 import moe.rukamori.archivetune.ui.screens.noctyra.NoctyraFeatureSheetType
 import moe.rukamori.archivetune.ui.screens.noctyra.PlayAlongGuitarVectorIcon
+import moe.rukamori.archivetune.ui.state.PlayerUiState
 import moe.rukamori.archivetune.ui.screens.noctyra.PlayAlongInlineChordStrip
 import moe.rukamori.archivetune.ui.theme.LocalAppThemePreset
 import moe.rukamori.archivetune.ui.theme.MeloBrutalPalette
@@ -695,11 +695,11 @@ internal fun ChordPlayMeloFusionFullDeck(
             horizontalArrangement = Arrangement.SpaceEvenly,
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            IconButton(onClick = { onAction(PlayerAction.ToggleShuffle) }) {
+            IconButton(onClick = { onAction(PlayerAction.Shuffle) }) {
                 Icon(
                     painter = painterResource(R.drawable.shuffle),
                     contentDescription = "Shuffle",
-                    tint = if (state.shuffleModeEnabled) accent else ink.copy(alpha = 0.65f),
+                    tint = if (state.shuffleState != "off") accent else ink.copy(alpha = 0.65f),
                 )
             }
             Surface(
@@ -737,13 +737,13 @@ internal fun ChordPlayMeloFusionFullDeck(
                     Icon(painterResource(R.drawable.skip_next), contentDescription = "Next", tint = ink, modifier = Modifier.size(26.dp))
                 }
             }
-            IconButton(onClick = { onAction(PlayerAction.ToggleRepeat) }) {
+            IconButton(onClick = { onAction(PlayerAction.Repeat) }) {
                 Icon(
                     painter = painterResource(
-                        if (state.repeatMode == Player.REPEAT_MODE_ONE) R.drawable.ic_repeat_one else R.drawable.ic_repeat,
+                        if (state.repeatState == "one") R.drawable.ic_repeat_one else R.drawable.ic_repeat,
                     ),
                     contentDescription = "Repeat",
-                    tint = if (state.repeatMode != Player.REPEAT_MODE_OFF) accent else ink.copy(alpha = 0.65f),
+                    tint = if (state.repeatState != "off") accent else ink.copy(alpha = 0.65f),
                 )
             }
         }

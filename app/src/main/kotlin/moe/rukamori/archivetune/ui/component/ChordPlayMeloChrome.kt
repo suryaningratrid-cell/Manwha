@@ -86,6 +86,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.navigation.NavController
 import coil3.compose.AsyncImage
 import coil3.request.ImageRequest
 import moe.rukamori.archivetune.R
@@ -93,10 +94,10 @@ import moe.rukamori.archivetune.audiodsp.NoctyraLiveAudioDspBus
 import moe.rukamori.archivetune.constants.AppThemePreset
 import moe.rukamori.archivetune.constants.AppThemePresetKey
 import moe.rukamori.archivetune.constants.MiniPlayerHeight
-import moe.rukamori.archivetune.ui.player.PlayerAction
-import moe.rukamori.archivetune.ui.player.PlayerUiState
+import moe.rukamori.archivetune.ui.player.player_0.buttons.PlayerAction
 import moe.rukamori.archivetune.ui.screens.noctyra.ChordPlayAurisHubController
 import moe.rukamori.archivetune.ui.screens.noctyra.NoctyraFeatureSheetType
+import moe.rukamori.archivetune.ui.state.PlayerUiState
 import moe.rukamori.archivetune.ui.theme.LocalAppThemePreset
 import moe.rukamori.archivetune.ui.theme.MeloBrutalPalette
 import moe.rukamori.archivetune.utils.rememberEnumPreference
@@ -248,8 +249,7 @@ private fun DrawScope.drawChordPlayAuroraUnderlay(
  */
 @Composable
 fun ChordPlayMeloHomeCommandDock(
-    onOpenDjStudio: () -> Unit,
-    onOpenSpatialFlow: () -> Unit,
+    navController: NavController,
     modifier: Modifier = Modifier,
 ) {
     var activePreset by rememberEnumPreference(AppThemePresetKey, defaultValue = AppThemePreset.NOCTYRA)
@@ -360,13 +360,13 @@ fun ChordPlayMeloHomeCommandDock(
                 icon = Icons.Rounded.GraphicEq,
                 contentDescription = "DJ Mix",
                 active = false,
-                onClick = onOpenDjStudio,
+                onClick = { navController.navigate("dj_mix") },
             )
             AurisGlassCircleButton(
                 icon = Icons.Rounded.Tune,
                 contentDescription = "Cover Flow / DAC",
                 active = false,
-                onClick = onOpenSpatialFlow,
+                onClick = { navController.navigate("spatial_flow") },
             )
         }
 
@@ -439,8 +439,7 @@ private fun AurisGlassCircleButton(
  */
 @Composable
 fun ChordPlayMeloLibraryHeaderStrip(
-    screenTag: String,
-    onOpenDjStudio: () -> Unit,
+    navController: NavController,
     modifier: Modifier = Modifier,
 ) = Unit
 
