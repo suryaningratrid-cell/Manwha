@@ -130,6 +130,10 @@ fun ArchiveTuneTheme(
                 skinModule?.useMonospace == true -> MochyTerminalFontFamily
                 skinModule?.useDotMatrix == true -> MeloSansFontFamily
                 themePreset.isTerminalLook -> MochyTerminalFontFamily
+                themePreset.isChordPlayMeloFusion -> MeloSansFontFamily
+                themePreset.isVinylThemeFamily -> MeloSansFontFamily
+                themePreset.isConvxFamily -> MeloSansFontFamily
+                themePreset.isAudioMixFamily -> MeloSansFontFamily
                 themePreset.isMeloLook -> MeloSansFontFamily
                 themePreset.isLiquidGlassLook -> MeloSansFontFamily
                 themePreset.isZyxFamily -> MeloSansFontFamily
@@ -194,6 +198,10 @@ fun ArchiveTuneTheme(
             val pb = if (
                 effectiveDarkTheme &&
                 pureBlack &&
+                !themePreset.isChordPlayMeloFusion &&
+                !themePreset.isVinylThemeFamily &&
+                !themePreset.isConvxFamily &&
+                !themePreset.isAudioMixFamily &&
                 !themePreset.isMeloLook &&
                 !themePreset.isLiquidGlassLook &&
                 !themePreset.isZyxFamily &&
@@ -234,6 +242,56 @@ fun ArchiveTuneTheme(
     val expressiveShapes =
         remember(themePreset) {
             when (themePreset) {
+                AppThemePreset.MELO_NEO_BRUTAL_PAPER,
+                AppThemePreset.MELO_NEO_BRUTAL_NIGHT,
+                -> Shapes(
+                    // Exact `aarush-io/melo` `BrutalTokens` (`CornerSm=6dp, CornerMd=10dp, CornerLg=16dp`)
+                    extraSmall = androidx.compose.foundation.shape.RoundedCornerShape(6.dp),
+                    small = androidx.compose.foundation.shape.RoundedCornerShape(10.dp),
+                    medium = androidx.compose.foundation.shape.RoundedCornerShape(12.dp),
+                    large = androidx.compose.foundation.shape.RoundedCornerShape(16.dp),
+                    extraLarge = androidx.compose.foundation.shape.RoundedCornerShape(20.dp),
+                )
+                AppThemePreset.CHORDPLAY_MELO_FUSION,
+                AppThemePreset.CHORDPLAY_FROST,
+                AppThemePreset.AURIS_LOSSLESS_INK,
+                AppThemePreset.CONVX_HALLOWEEN,
+                AppThemePreset.CONVX_CHRISTMAS,
+                AppThemePreset.CONVX_NEW_YEAR,
+                AppThemePreset.CONVX_DIWALI,
+                AppThemePreset.CONVX_HOLI,
+                AppThemePreset.CONVX_LUNAR_LANTERN,
+                AppThemePreset.CONVX_EID_CRESCENT,
+                AppThemePreset.CONVX_CUPERTINO_GLASS,
+                -> Shapes(
+                    extraSmall = androidx.compose.foundation.shape.RoundedCornerShape(10.dp),
+                    small = androidx.compose.foundation.shape.RoundedCornerShape(14.dp),
+                    medium = androidx.compose.foundation.shape.RoundedCornerShape(20.dp),
+                    large = androidx.compose.foundation.shape.RoundedCornerShape(26.dp),
+                    extraLarge = androidx.compose.foundation.shape.RoundedCornerShape(32.dp),
+                )
+                AppThemePreset.VINYL_CLASSIC_33,
+                AppThemePreset.VINYL_SL1200_CLUB,
+                AppThemePreset.VINYL_WALNUT_TUBE,
+                AppThemePreset.VINYL_JACKET_SLEEVE,
+                AppThemePreset.VINYL_CRYSTAL_ACRYLIC,
+                AppThemePreset.VINYL_GOLD_MASTER,
+                AppThemePreset.VINYL_CYBER_SYNTH,
+                AppThemePreset.AUDIOMIX_STUDIO_DARK,
+                AppThemePreset.AUDIOMIX_STUDIO_LIGHT,
+                AppThemePreset.AUDIOMIX_CLUB_NEON,
+                AppThemePreset.AUDIOMIX_CINEMATIC_GOLD,
+                AppThemePreset.AUDIOMIX_IN_FRAME_GLASS,
+                AppThemePreset.AUDIOMIX_ANALOG_VU,
+                AppThemePreset.AUDIOMIX_SYNTHWAVE_84,
+                AppThemePreset.AUDIOMIX_ACID_RAVE,
+                -> Shapes(
+                    extraSmall = androidx.compose.foundation.shape.RoundedCornerShape(8.dp),
+                    small = androidx.compose.foundation.shape.RoundedCornerShape(12.dp),
+                    medium = androidx.compose.foundation.shape.RoundedCornerShape(18.dp),
+                    large = androidx.compose.foundation.shape.RoundedCornerShape(24.dp),
+                    extraLarge = androidx.compose.foundation.shape.RoundedCornerShape(30.dp),
+                )
                 AppThemePreset.MOCHY_TERMINAL,
                 AppThemePreset.MOCHY_AMBER,
                 -> Shapes(

@@ -110,7 +110,7 @@ fun YumaApp(
     val menuState = remember { MenuState() }
 
     val enableDynamicTheme by rememberPreference(DynamicThemeKey, defaultValue = true)
-    val themePreset by rememberEnumPreference(AppThemePresetKey, defaultValue = AppThemePreset.NOCTYRA)
+    val themePreset by rememberEnumPreference(AppThemePresetKey, defaultValue = AppThemePreset.CHORDPLAY_MELO_FUSION)
     val customThemeColorValue by rememberPreference(CustomThemeColorKey, defaultValue = "default")
     val darkTheme by rememberEnumPreference(DarkModeKey, defaultValue = DarkMode.AUTO)
     val defaultDisableAnimations = remember(activity) { activity.applicationContext.isLowRamDevice() }

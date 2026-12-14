@@ -2255,7 +2255,7 @@ val AllThemePresetDescriptors: List<ThemePresetDescriptor> = listOf(
         accentSwatch = Color(0xFFA8C7FA),
         secondarySwatch = Color(0xFFD0BCFF),
     ),
-)
+).let { legacy -> ExpansionThemePresetDescriptors + legacy }
 
 fun AppThemePreset.descriptor(): ThemePresetDescriptor =
     AllThemePresetDescriptors.firstOrNull { it.preset == this } ?: AllThemePresetDescriptors.first()
@@ -2264,6 +2264,7 @@ fun resolvePresetColorScheme(
     preset: AppThemePreset,
     darkTheme: Boolean,
 ): ColorScheme? {
+    NoctyraExpansionPalettes.colorSchemeFor(preset)?.let { return it }
     val effectiveDark = preset.resolveEffectiveDarkTheme(darkTheme)
     return when (preset) {
         AppThemePreset.NOCTYRA -> if (effectiveDark) NoctyraPalette.DarkColorScheme else NoctyraPalette.LightColorScheme
@@ -2303,6 +2304,7 @@ fun resolvePresetColorScheme(
         AppThemePreset.ZYX_POP -> if (effectiveDark) ZyxPalettes.PopDarkScheme else ZyxPalettes.PopLightScheme
         AppThemePreset.BITCHORD -> if (effectiveDark) BitChordPalette.DarkColorScheme else BitChordPalette.LightColorScheme
         AppThemePreset.DYNAMIC -> null
+        else -> NoctyraExpansionPalettes.colorSchemeFor(preset)
     }
 }
 
@@ -2311,6 +2313,7 @@ fun resolvePresetYumaColors(
     darkTheme: Boolean,
     colorScheme: ColorScheme,
 ): YumaColorScheme {
+    NoctyraExpansionPalettes.yumaColorsFor(preset, colorScheme)?.let { return it }
     val effectiveDark = preset.resolveEffectiveDarkTheme(darkTheme)
     return when (preset) {
         AppThemePreset.NOCTYRA -> NoctyraPalette.yumaColors(effectiveDark, colorScheme)
@@ -2352,5 +2355,8 @@ fun resolvePresetYumaColors(
         AppThemePreset.DYNAMIC ->
             if (colorScheme.background.luminance() < 0.45f) darkYumaColorScheme(colorScheme)
             else lightYumaColorScheme(colorScheme)
+        else ->
+            NoctyraExpansionPalettes.yumaColorsFor(preset, colorScheme)
+                ?: darkYumaColorScheme(colorScheme)
     }
 }

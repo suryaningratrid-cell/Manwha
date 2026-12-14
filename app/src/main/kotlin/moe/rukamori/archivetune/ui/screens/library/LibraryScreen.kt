@@ -127,6 +127,10 @@ fun LibraryScreen(
                 }
             }
 
+            moe.rukamori.archivetune.ui.component.ChordPlayMeloLibraryHeaderStrip(
+                navController = navController,
+            )
+
             LibraryFilterChipBar(
                 selected = currentFilter,
                 onSelected = { filter ->

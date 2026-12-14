@@ -265,6 +265,8 @@ fun ScaffoldShell(
                             updateChannel = updateChannel,
                             coroutineScope = appState.coroutineScope,
                         )
+
+                        moe.rukamori.archivetune.ui.screens.noctyra.ChordPlayAurisGlobalSheetsHost()
                     }
                 }
             }

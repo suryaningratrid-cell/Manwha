@@ -91,7 +91,11 @@ import moe.rukamori.archivetune.utils.rememberPreference
 import kotlin.math.roundToInt
 
 private enum class ThemeStudioFilter(val label: String) {
-    ALL("All 35"),
+    ALL("All 63"),
+    CHORDPLAY_MELO("✦ ChordPlay×Melo"),
+    VINYL_LP("💿 Vinyl LP (7)"),
+    CONVX("🎃 ConvX & Halloween (8)"),
+    AUDIOMIX("🎚 AudioMix (8)"),
     LIQUID_GLASS("✦ Liquid Glass"),
     MELO("● Melo Full"),
     MOCHY("Mochy 13"),
@@ -720,6 +724,10 @@ fun MochyThemeStudioGallery(
         AllThemePresetDescriptors.filter { desc ->
             when (activeFilter) {
                 ThemeStudioFilter.ALL -> true
+                ThemeStudioFilter.CHORDPLAY_MELO -> desc.preset.isChordPlayMeloFusion
+                ThemeStudioFilter.VINYL_LP -> desc.preset.isVinylThemeFamily
+                ThemeStudioFilter.CONVX -> desc.preset.isConvxFamily
+                ThemeStudioFilter.AUDIOMIX -> desc.preset.isAudioMixFamily
                 ThemeStudioFilter.LIQUID_GLASS -> desc.preset.isLiquidGlassLook
                 ThemeStudioFilter.ZYX -> desc.preset.isZyxFamily
                 ThemeStudioFilter.LEVYRA -> desc.preset.isLevyraFamily
@@ -747,7 +755,7 @@ fun MochyThemeStudioGallery(
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
             Text(
-                text = "ZYX · Mochy · Levyra · FlaCore Theme Studio",
+                text = "ChordPlay×Melo · Vinyl · ConvX · AudioMix Studio",
                 style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.SemiBold,
                 color = MaterialTheme.colorScheme.onSurface,
@@ -952,6 +960,135 @@ private fun FeaturedSignatureThemesBanner(
             .fillMaxWidth()
             .padding(horizontal = 16.dp, vertical = 4.dp),
     ) {
+        // 0. ChordPlay × Melo Fusion + Vinyl LP + ConvX Halloween + AudioMix Flagship Card
+        val (hideAiMusic, onHideAiMusicChange) = rememberPreference(
+            moe.rukamori.archivetune.constants.HideAiMusicEnabledKey,
+            defaultValue = false,
+        )
+        val (artistSignatureWatermark, onArtistSignatureChange) = rememberPreference(
+            moe.rukamori.archivetune.constants.ArtistSignatureWatermarkKey,
+            defaultValue = true,
+        )
+        val (playAlongInline, onPlayAlongInlineChange) = rememberPreference(
+            moe.rukamori.archivetune.constants.PlayAlongInlineEnabledKey,
+            defaultValue = true,
+        )
+        val fusionShape = RoundedCornerShape(24.dp)
+        Column(
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(fusionShape)
+                .background(
+                    Brush.linearGradient(
+                        listOf(
+                            Color(0xFF0A0D16),
+                            Color(0xFF1A1228),
+                            Color(0xFF130E0A),
+                        ),
+                    ),
+                )
+                .border(
+                    width = 1.5.dp,
+                    brush = Brush.horizontalGradient(
+                        listOf(Color(0xFF63F5C8), Color(0xFFFF7A18), Color(0xFF8FB1FF)),
+                    ),
+                    shape = fusionShape,
+                )
+                .padding(16.dp),
+        ) {
+            Text(
+                text = "✦ ChordPlay × Melo · Vinyl · ConvX · AudioMix",
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.ExtraBold,
+                color = Color.White,
+            )
+            Text(
+                text = "Full-App UI Fusion · 7 Tema Piringan Hitam · ConvX Halloween & Seasonal · 8 Tema AudioMix",
+                style = MaterialTheme.typography.bodySmall,
+                color = Color.White.copy(alpha = 0.76f),
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
+                listOf(
+                    AppThemePreset.CHORDPLAY_MELO_FUSION to "✦ Chord×Melo",
+                    AppThemePreset.MELO_NEO_BRUTAL_PAPER to "📄 Brutal",
+                    AppThemePreset.VINYL_SL1200_CLUB to "💿 SL-1200",
+                ).forEach { (preset, label) ->
+                    val sel = selectedPreset == preset
+                    Box(
+                        contentAlignment = Alignment.Center,
+                        modifier = Modifier
+                            .weight(1f)
+                            .clip(CircleShape)
+                            .background(if (sel) Color(0xFF63F5C8) else Color.White.copy(alpha = 0.10f))
+                            .clickable { onSelectPreset(preset) }
+                            .padding(vertical = 8.dp),
+                    ) {
+                        Text(
+                            text = label,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = if (sel) Color(0xFF061014) else Color.White,
+                        )
+                    }
+                }
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
+                listOf(
+                    AppThemePreset.CONVX_HALLOWEEN to "🎃 Halloween",
+                    AppThemePreset.VINYL_WALNUT_TUBE to "🪵 Walnut LP",
+                    AppThemePreset.AUDIOMIX_STUDIO_DARK to "🎚 AudioMix",
+                ).forEach { (preset, label) ->
+                    val sel = selectedPreset == preset
+                    Box(
+                        contentAlignment = Alignment.Center,
+                        modifier = Modifier
+                            .weight(1f)
+                            .clip(CircleShape)
+                            .background(if (sel) Color(0xFFFF7A18) else Color.White.copy(alpha = 0.10f))
+                            .clickable { onSelectPreset(preset) }
+                            .padding(vertical = 8.dp),
+                    ) {
+                        Text(
+                            text = label,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = if (sel) Color(0xFF140800) else Color.White,
+                        )
+                    }
+                }
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
+                listOf(
+                    Triple("🎸 Inline Chords", playAlongInline, onPlayAlongInlineChange),
+                    Triple("✍ Signature", artistSignatureWatermark, onArtistSignatureChange),
+                    Triple("🤖 Hide AI", hideAiMusic, onHideAiMusicChange),
+                ).forEach { (label, checked, onToggle) ->
+                    Box(
+                        contentAlignment = Alignment.Center,
+                        modifier = Modifier
+                            .weight(1f)
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(if (checked) Color(0xFF63F5C8).copy(alpha = 0.22f) else Color.White.copy(alpha = 0.06f))
+                            .border(
+                                0.8.dp,
+                                if (checked) Color(0xFF63F5C8) else Color.White.copy(alpha = 0.18f),
+                                RoundedCornerShape(10.dp),
+                            )
+                            .clickable { onToggle(!checked) }
+                            .padding(vertical = 7.dp),
+                    ) {
+                        Text(
+                            text = if (checked) "✓ $label" else label,
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = Color.White,
+                        )
+                    }
+                }
+            }
+        }
+
         // 1. Liquid Glass Music Full-App Card
         val isLiquidActive = selectedPreset.isLiquidGlassLook
         val liquidShape = RoundedCornerShape(24.dp)

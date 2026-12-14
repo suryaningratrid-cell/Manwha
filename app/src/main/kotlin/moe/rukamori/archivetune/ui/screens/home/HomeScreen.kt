@@ -147,7 +147,13 @@ fun HomeScreen(
             }
 
             is HomeScreenState.Success -> {
-                if (moe.rukamori.archivetune.ui.theme.LocalAppThemePreset.current.isMeloLook) {
+                val activeTheme = moe.rukamori.archivetune.ui.theme.LocalAppThemePreset.current
+                val useChordPlayMeloHome = activeTheme.isChordPlayMeloFusion ||
+                    activeTheme.isMeloLook ||
+                    activeTheme.isVinylThemeFamily ||
+                    activeTheme.isConvxFamily ||
+                    activeTheme.isAudioMixFamily
+                if (useChordPlayMeloHome) {
                     MeloAuthenticHomeContent(
                         uiState = state.uiState,
                         mediaMetadata = mediaMetadataProvider,

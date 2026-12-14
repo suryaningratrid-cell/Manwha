@@ -105,6 +105,15 @@ fun SearchScreen(
             }
 
             item(
+                key = "chordplay_melo_search_strip",
+                contentType = "studio_strip",
+            ) {
+                moe.rukamori.archivetune.ui.component.ChordPlayMeloLibraryHeaderStrip(
+                    navController = navController,
+                )
+            }
+
+            item(
                 key = "search_tabs",
                 contentType = "search_tabs",
             ) {

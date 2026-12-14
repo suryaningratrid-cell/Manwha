@@ -185,6 +185,8 @@ private fun NoctyraVisualsSection() {
                 valueText = { s ->
                     when (s) {
                         MiniPlayerDesignStyle.AUTO_THEME -> "Auto · Follow Active Theme (${activeThemePreset.name})"
+                        MiniPlayerDesignStyle.CHORDPLAY_MELO_FUSION -> "ChordPlay × Melo Fused Capsule (Chords + Wave Bar)"
+                        MiniPlayerDesignStyle.VINYL_TURNTABLE_DOCK -> "Vinyl SL-1200 Turntable Platter Dock"
                         MiniPlayerDesignStyle.LIQUID_GLASS -> "Liquid Glass (Live Optical Refraction Lens)"
                         MiniPlayerDesignStyle.MELO_BAR -> "Melo Glass & Dot-Matrix (aarush-io/melo)"
                         MiniPlayerDesignStyle.MOCHY_FLAGSHIP -> "Mochy 1:1 Stadium Pill (#131313 + Circle Cover)"

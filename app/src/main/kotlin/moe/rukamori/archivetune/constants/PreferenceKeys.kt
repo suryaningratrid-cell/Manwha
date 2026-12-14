@@ -727,14 +727,21 @@ val PlayerVisualizerTypeKey = stringPreferencesKey("noctyra_player_visualizer_ty
 val SeekBarVisualizerEnabledKey = booleanPreferencesKey("noctyra_seekbar_visualizer_enabled")
 
 enum class FullPlayerDeckStyle(val label: String, val subtitle: String, val family: String = "Core") {
-    AUTO_THEME("Auto (Ikuti Tema)", "Otomatis menyesuaikan Liquid Glass, Melo, FlaCore, Levyra, Mochy, atau ZYX", "Core"),
+    AUTO_THEME("Auto (Ikuti Tema)", "Otomatis menyesuaikan ChordPlay×Melo, Vinyl, ConvX, AudioMix, Liquid Glass, atau Mochy", "Core"),
+    CHORDPLAY_MELO_FUSION("ChordPlay × Melo · Full Studio", "Gabungan Haze ChordPlay + kunci gitar Play-Along + Auris Sing + scrubber Melo", "ChordPlay×Melo"),
+    CHORDPLAY_JACKET_VINYL("Vinyl · Sleeve Slide-Out LP", "Sampul jaket album terbuka dengan piringan hitam 33⅓ keluar setengah (ChordPlay)", "Vinyl LP"),
+    TECHNICS_SL1200_CLUB("Vinyl · Technics SL-1200 DJ", "Turntable klub direct-drive, strobo merah, jarum J-arm, 33/45/78 RPM & scratch", "Vinyl LP"),
+    WALNUT_TUBE_VINYL("Vinyl · Walnut & Tube Hi-Fi", "Plinth kayu kenari hangat, tonearm kuningan & cahaya tabung vakum 300B", "Vinyl LP"),
+    CRYSTAL_ACRYLIC_VINYL("Vinyl · Crystal Clear Wax", "Piringan hitam akrilik transparan berwarna dengan bias kaca cair", "Vinyl LP"),
+    GOLD_MASTER_VINYL("Vinyl · 24K Gold Master", "Cetakan master berlapis emas 24K dengan telemetri PCM Lossless", "Vinyl LP"),
+    CYBER_LASER_VINYL("Vinyl · Cyber Optical Laser", "Piringan hitam neon futuristik dengan lengan pembaca laser optik", "Vinyl LP"),
     LIQUID_GLASS_MUSIC("Liquid Glass Music", "iOS 26 Apple Music lens kaca bias, sampul mengambang & kapsul kristal", "Liquid Glass"),
     MELO_STUDIO("Melo · Full Studio", "1:1 Melo mesh 4-blob kabur, SF Pro, scrubber swell iOS & kapsul monokrom", "Melo"),
     NOCTYRA_DEFAULT("Noctyra · Glass Classic", "Kartu sampul kaca klasik + lirik baris langsung", "Core"),
-    FLACORE_TURNTABLE("FlaCore · Vinyl Turntable", "Piringan hitam LP berputar, jarum tonearm & dok neumorfik", "Audiophile"),
+    FLACORE_TURNTABLE("FlaCore · Vinyl Turntable", "Piringan hitam LP berputar, jarum tonearm & dok neumorfik", "Vinyl LP"),
     BITCHORD_STUDIO("BitChord · Hi-Res VU Meter", "Jarum analog dB ganda, jalur sinyal 24-bit & waveform presisi", "Audiophile"),
     LEVYRA_EXPRESSIVE("Levyra · M3 Expressive", "Halo sampul bernapas, pil tersambung & scrubber gelombang", "Levyra"),
-    LEVYRA_NOCTURNE_78("Levyra · Nocturne 78 Brass", "Ruang dengar 78-RPM hangat, busur kuningan & tipografi serif", "Levyra"),
+    LEVYRA_NOCTURNE_78("Levyra · Nocturne 78 Brass", "Ruang dengar 78-RPM hangat, busur kuningan & tipografi serif", "Vinyl LP"),
     MOCHY_FLAGSHIP("Mochy · Flagship", "Kartu sampul melayang, scrubber berombak & kontrol optik", "Mochy"),
     MOCHY_IPOD("Mochy · iPod Classic", "Bodi aluminium, layar LCD mengilap & Click-Wheel putar", "Mochy"),
     MOCHY_POSTER("Mochy · Full-Bleed Poster", "Poster sampul layar penuh, vinyet sinema & tipografi raksasa", "Mochy"),
@@ -756,6 +763,8 @@ val FullPlayerDeckStyleKey = stringPreferencesKey("noctyra_full_player_deck_styl
 
 enum class MiniPlayerDesignStyle {
     AUTO_THEME,
+    CHORDPLAY_MELO_FUSION,
+    VINYL_TURNTABLE_DOCK,
     LIQUID_GLASS,
     MELO_BAR,
     MOCHY_FLAGSHIP,
@@ -779,6 +788,11 @@ enum class MiniPlayerDesignStyle {
     COMPACT_GLASS,
     CLASSIC,
 }
+
+val HideAiMusicEnabledKey = booleanPreferencesKey("noctyra_hide_ai_music_enabled")
+val ArtistSignatureWatermarkKey = booleanPreferencesKey("noctyra_artist_signature_watermark")
+val PlayAlongInlineEnabledKey = booleanPreferencesKey("noctyra_play_along_inline_enabled")
+val PlayAlongLeftHandedKey = booleanPreferencesKey("noctyra_play_along_left_handed")
 
 enum class LiquidGlassTintMode {
     AUTO_SONG,

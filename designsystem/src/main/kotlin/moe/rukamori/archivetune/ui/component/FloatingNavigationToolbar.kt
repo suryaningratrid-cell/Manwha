@@ -109,6 +109,7 @@ fun FloatingNavigationToolbar(
     val isLiquidGlass = activePreset.isLiquidGlassLook
     val meloConfig = LocalMeloRuntimeConfig.current
     val effectiveCapsuleShape = when {
+        activePreset.isMeloBrutalLook -> RoundedCornerShape(14.dp)
         isMelo -> RoundedCornerShape(MeloLayout.FloatingNavCorner)
         isLiquidGlass -> RoundedCornerShape(32.dp)
         else -> capsuleShape
@@ -225,26 +226,43 @@ fun FloatingNavigationToolbar(
                 },
             )
             .then(
-                if (showBorder) {
+                if (activePreset.isMeloBrutalLook) {
+                    Modifier.glassStroke(
+                        shape = RoundedCornerShape(14.dp),
+                        strokeWidth = 2.2.dp,
+                        topAlpha = 0.95f,
+                        bottomAlpha = 0.95f,
+                        topColor = MaterialTheme.colorScheme.onSurface,
+                        bottomColor = MaterialTheme.colorScheme.onSurface,
+                    )
+                } else if (showBorder) {
                     Modifier.glassStroke(
                         shape = effectiveCapsuleShape,
                         strokeWidth = when {
+                            activePreset.isChordPlayMeloFusion || activePreset.isConvxFamily -> 1.0.dp
                             isMelo -> MeloLayout.Hairline
                             isLiquidGlass -> 1.0.dp
                             else -> SettingsDimensions.GlassBorderThickness
                         },
                         topAlpha = when {
+                            activePreset.isChordPlayMeloFusion || activePreset.isConvxFamily -> 0.48f
                             isMelo -> 0.36f
                             isLiquidGlass -> 0.56f
                             else -> SettingsDimensions.GlassBorderTopAlpha
                         },
                         bottomAlpha = when {
+                            activePreset.isChordPlayMeloFusion || activePreset.isConvxFamily -> 0.20f
                             isMelo -> 0.14f
                             isLiquidGlass -> 0.22f
                             else -> SettingsDimensions.GlassBorderBottomAlpha
                         },
-                        topColor = Color.White,
+                        topColor = if (activePreset.isConvxSeasonal || activePreset.isVinylThemeFamily || activePreset.isAudioMixFamily) {
+                            MaterialTheme.colorScheme.primary
+                        } else {
+                            Color.White
+                        },
                         bottomColor = when {
+                            activePreset.isChordPlayMeloFusion || activePreset.isConvxFamily -> MaterialTheme.colorScheme.secondary
                             isMelo -> Color.White
                             isLiquidGlass -> Color(0xFF7CE8FF)
                             else -> Color.Black

@@ -352,6 +352,39 @@ internal fun NoctyraMiniPlayer(
     }
 
     when (effectiveDesignStyle) {
+        MiniPlayerDesignStyle.CHORDPLAY_MELO_FUSION -> {
+            moe.rukamori.archivetune.ui.component.ChordPlayMeloFusionMiniPlayerCard(
+                state = state,
+                coverImageRequest = coverImageRequest,
+                isAudible = isAudible,
+                progressFraction = progressFraction,
+                progressMs = progressMs,
+                activeLyricLine = activeLyricState?.lineText,
+                dragOffsetPx = dragOffsetX.value,
+                swipeGestureModifier = swipeGestureModifier,
+                onAction = onAction,
+                onMediaAreaClick = onMediaAreaClick,
+                modifier = modifier,
+            )
+            return
+        }
+
+        MiniPlayerDesignStyle.VINYL_TURNTABLE_DOCK -> {
+            moe.rukamori.archivetune.ui.component.VinylTurntableDockMiniPlayerCard(
+                state = state,
+                coverImageRequest = coverImageRequest,
+                isAudible = isAudible,
+                progressFraction = progressFraction,
+                activeLyricLine = activeLyricState?.lineText,
+                dragOffsetPx = dragOffsetX.value,
+                swipeGestureModifier = swipeGestureModifier,
+                onAction = onAction,
+                onMediaAreaClick = onMediaAreaClick,
+                modifier = modifier,
+            )
+            return
+        }
+
         MiniPlayerDesignStyle.LIQUID_GLASS -> {
             LiquidGlassMiniPlayerCard(
                 state = state,

@@ -60,6 +60,40 @@ internal fun resolveEffectiveMiniPlayerStyle(
         }
     }
     return when (themePreset) {
+        AppThemePreset.CHORDPLAY_MELO_FUSION,
+        AppThemePreset.CHORDPLAY_FROST,
+        AppThemePreset.MELO_NEO_BRUTAL_PAPER,
+        AppThemePreset.MELO_NEO_BRUTAL_NIGHT,
+        AppThemePreset.AURIS_LOSSLESS_INK,
+        AppThemePreset.CONVX_HALLOWEEN,
+        AppThemePreset.CONVX_CHRISTMAS,
+        AppThemePreset.CONVX_NEW_YEAR,
+        AppThemePreset.CONVX_DIWALI,
+        AppThemePreset.CONVX_HOLI,
+        AppThemePreset.CONVX_LUNAR_LANTERN,
+        AppThemePreset.CONVX_EID_CRESCENT,
+        -> MiniPlayerDesignStyle.CHORDPLAY_MELO_FUSION
+        AppThemePreset.VINYL_CLASSIC_33,
+        AppThemePreset.VINYL_SL1200_CLUB,
+        AppThemePreset.VINYL_WALNUT_TUBE,
+        AppThemePreset.VINYL_JACKET_SLEEVE,
+        AppThemePreset.VINYL_CRYSTAL_ACRYLIC,
+        AppThemePreset.VINYL_GOLD_MASTER,
+        AppThemePreset.VINYL_CYBER_SYNTH,
+        -> MiniPlayerDesignStyle.VINYL_TURNTABLE_DOCK
+        AppThemePreset.CONVX_CUPERTINO_GLASS,
+        AppThemePreset.AUDIOMIX_IN_FRAME_GLASS,
+        -> MiniPlayerDesignStyle.LIQUID_GLASS
+        AppThemePreset.AUDIOMIX_CLUB_NEON,
+        AppThemePreset.AUDIOMIX_SYNTHWAVE_84,
+        AppThemePreset.AUDIOMIX_ACID_RAVE,
+        -> MiniPlayerDesignStyle.MOCHY_MIXIT
+        AppThemePreset.AUDIOMIX_ANALOG_VU,
+        AppThemePreset.AUDIOMIX_CINEMATIC_GOLD,
+        -> MiniPlayerDesignStyle.MOCHY_AMBER
+        AppThemePreset.AUDIOMIX_STUDIO_DARK,
+        AppThemePreset.AUDIOMIX_STUDIO_LIGHT,
+        -> MiniPlayerDesignStyle.AURIS_SLIM
         AppThemePreset.LIQUID_GLASS,
         AppThemePreset.LIQUID_GLASS_PEARL,
         -> MiniPlayerDesignStyle.LIQUID_GLASS
@@ -104,7 +138,7 @@ internal fun resolveEffectiveMiniPlayerStyle(
         AppThemePreset.BITCHORD -> MiniPlayerDesignStyle.AURIS_SLIM
         AppThemePreset.NOCTYRA,
         AppThemePreset.DYNAMIC,
-        -> MiniPlayerDesignStyle.NOCTYRA_CAPSULE
+        -> MiniPlayerDesignStyle.CHORDPLAY_MELO_FUSION
     }
 }
 
@@ -113,6 +147,8 @@ internal fun resolveMiniPlayerCornerDp(
     themePreset: AppThemePreset = AppThemePreset.NOCTYRA,
 ): androidx.compose.ui.unit.Dp =
     when {
+        effectiveStyle == MiniPlayerDesignStyle.CHORDPLAY_MELO_FUSION -> if (themePreset.isMeloBrutalLook) 14.dp else 24.dp
+        effectiveStyle == MiniPlayerDesignStyle.VINYL_TURNTABLE_DOCK -> 22.dp
         effectiveStyle == MiniPlayerDesignStyle.MOCHY_TERMINAL -> 0.dp
         effectiveStyle == MiniPlayerDesignStyle.MOCHY_AMBER -> 6.dp
         effectiveStyle == MiniPlayerDesignStyle.MOCHY_OUTLINE -> 10.dp

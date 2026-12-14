@@ -165,6 +165,10 @@ fun themeTypographyFor(
 ): Typography =
     when {
         !isDefaultFontPref -> typographyFor(resolvedFontFamily)
+        preset.isChordPlayMeloFusion -> MeloTypography
+        preset.isVinylThemeFamily -> MeloTypography
+        preset.isConvxFamily -> MeloTypography
+        preset.isAudioMixFamily -> MeloTypography
         preset.isMeloLook -> MeloTypography
         preset.isLiquidGlassLook -> MeloTypography
         preset.isZyxFamily -> ZyxTypography

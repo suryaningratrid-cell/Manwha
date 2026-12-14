@@ -257,13 +257,13 @@ fun SimpMusicDjMixScreen(navController: NavController) {
                 title = {
                     Column {
                         Text(
-                            text = "SimpMusic DJ Mix & Automix",
+                            text = "DJ Studio · SimpMusic × Auris × ChordPlay",
                             fontWeight = FontWeight.ExtraBold,
-                            fontSize = 19.sp,
+                            fontSize = 18.sp,
                         )
                         Text(
-                            text = "Dual-Deck Turntable · DJ Filter Sweep · Tempo/Pitch FX",
-                            fontSize = 11.5.sp,
+                            text = "Dual-Deck · Auris Automix V2 & Sing · ChordPlay Cue · ConvX FX",
+                            fontSize = 11.sp,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
@@ -313,7 +313,7 @@ fun SimpMusicDjMixScreen(navController: NavController) {
                         modifier = Modifier.fillMaxWidth(),
                     ) {
                         Text(
-                            text = "DUAL-DECK LIVE CONSOLE",
+                            text = "SIMPMUSIC × AURIS × CHORDPLAY DECK",
                             color = Color(0xFFB39DFF),
                             fontFamily = FontFamily.Monospace,
                             fontSize = 11.sp,
@@ -398,6 +398,32 @@ fun SimpMusicDjMixScreen(navController: NavController) {
                         }
                     }
                 }
+            }
+
+            // 1B. ChordPlay Automix Studio Dual-Waveform Planner
+            item {
+                ChordPlayAutomixWaveformCard(
+                    outgoingTitle = currentMeta?.title ?: "Deck A",
+                    incomingTitle = nextWindow?.mediaItem?.mediaMetadata?.title?.toString() ?: "Next Track",
+                    overlapSec = crossfadeSec,
+                    onOverlapChange = {
+                        onCrossfadeEnabled(true)
+                        onCrossfadeSec(it)
+                    },
+                    playerConnection = playerConnection,
+                )
+            }
+
+            // 1C. Auris Automix V2 + Flow ∞ + Sing Karaoke Vocal Reducer
+            item {
+                AurisAutomixV2AndFlowCard(
+                    playerConnection = playerConnection,
+                )
+            }
+
+            // 1D. ConvX Live Performance FX Rack (Real-Time Filter, Sub-Bass, Echo, Vinyl Crackle)
+            item {
+                ConvxLiveDjPerformanceFxCard()
             }
 
             // 2. SimpMusic Mix For You & Vibe DJ Sets

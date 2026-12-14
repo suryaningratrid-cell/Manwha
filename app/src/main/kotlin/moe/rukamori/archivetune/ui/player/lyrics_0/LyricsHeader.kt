@@ -173,12 +173,48 @@ fun LyricsHeader(
                 }
             }
 
-            // 1-Tap System Floating Lyrics Pop-Out Toggle (clean header — full scrollable style bar sits right below!)
+            // 1-Tap ChordPlay Guitar Chords + Auris Sing + Floating Lyrics in Lyrics Header
             val context = androidx.compose.ui.platform.LocalContext.current
             val (floatingEnabled) = moe.rukamori.archivetune.utils.rememberPreference(
                 moe.rukamori.archivetune.constants.FloatingLyricsEnabledKey,
                 defaultValue = false,
             )
+
+            Box(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(50))
+                    .background(Color.White.copy(alpha = 0.12f))
+                    .border(0.8.dp, Color.White.copy(alpha = 0.22f), RoundedCornerShape(50))
+                    .clickable {
+                        moe.rukamori.archivetune.ui.screens.noctyra.ChordPlayAurisHubController.open(
+                            moe.rukamori.archivetune.ui.screens.noctyra.NoctyraFeatureSheetType.PLAY_ALONG_CHORDS,
+                        )
+                    }
+                    .padding(horizontal = 8.dp, vertical = 5.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text("🎸", fontSize = 11.sp)
+            }
+
+            Spacer(modifier = Modifier.width(4.dp))
+
+            Box(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(50))
+                    .background(Color.White.copy(alpha = 0.12f))
+                    .border(0.8.dp, Color.White.copy(alpha = 0.22f), RoundedCornerShape(50))
+                    .clickable {
+                        moe.rukamori.archivetune.ui.screens.noctyra.ChordPlayAurisHubController.open(
+                            moe.rukamori.archivetune.ui.screens.noctyra.NoctyraFeatureSheetType.AURIS_SING_KARAOKE,
+                        )
+                    }
+                    .padding(horizontal = 8.dp, vertical = 5.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text("🎤", fontSize = 11.sp)
+            }
+
+            Spacer(modifier = Modifier.width(4.dp))
 
             Box(
                 modifier = Modifier

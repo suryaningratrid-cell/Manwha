@@ -162,7 +162,52 @@ fun ScaffoldTopAppBar(
                 val isMelo = activePreset.isMeloLook
                 val isLiquidGlass = activePreset.isLiquidGlassLook
                 val meloConfig = moe.rukamori.archivetune.ui.theme.LocalMeloRuntimeConfig.current
-                if (isMelo) {
+                if (activePreset.isChordPlayMeloFusion || activePreset.isConvxFamily || activePreset.isVinylThemeFamily || activePreset.isAudioMixFamily) {
+                    val badgeEmoji = activePreset.seasonalEmojiBadge
+                        ?: when {
+                            activePreset.isVinylThemeFamily -> "💿"
+                            activePreset.isAudioMixFamily -> "🎚"
+                            activePreset.isMeloBrutalLook -> "▣"
+                            else -> "✦"
+                        }
+                    val routeTitle = when (currentRoute) {
+                        Screens.Search.route -> stringResource(R.string.search)
+                        Screens.Library.route -> stringResource(R.string.filter_library)
+                        else -> when {
+                            activePreset == moe.rukamori.archivetune.constants.AppThemePreset.CONVX_HALLOWEEN -> "Halloween"
+                            activePreset.isConvxSeasonal -> "ConvX"
+                            activePreset.isVinylThemeFamily -> "Vinyl LP"
+                            activePreset.isAudioMixFamily -> "AudioMix"
+                            else -> "Noctyra"
+                        }
+                    }
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Text(
+                            text = "$badgeEmoji ",
+                            style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.ExtraBold),
+                            color = MaterialTheme.colorScheme.primary,
+                        )
+                        Text(
+                            text = routeTitle,
+                            style = MaterialTheme.typography.headlineSmall.copy(
+                                fontFamily = if (currentRoute == Screens.Home.route && meloConfig.dotMatrixHeaders && !activePreset.isMeloBrutalLook) {
+                                    moe.rukamori.archivetune.ui.theme.MeloDotMatrixFontFamily
+                                } else {
+                                    moe.rukamori.archivetune.ui.theme.MeloSansFontFamily
+                                },
+                                fontWeight = FontWeight.ExtraBold,
+                                letterSpacing = 0.2.sp,
+                            ),
+                            color = MaterialTheme.colorScheme.onSurface,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f, fill = false),
+                        )
+                    }
+                } else if (isMelo) {
                     val routeTitle = when (currentRoute) {
                         Screens.Search.route -> stringResource(R.string.search)
                         Screens.Library.route -> stringResource(R.string.filter_library)

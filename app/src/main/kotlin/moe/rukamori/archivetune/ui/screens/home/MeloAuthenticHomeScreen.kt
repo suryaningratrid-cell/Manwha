@@ -276,6 +276,13 @@ internal fun MeloAuthenticHomeContent(
             verticalArrangement = Arrangement.spacedBy(MeloLayout.Space6),
             modifier = Modifier.fillMaxSize(),
         ) {
+            // 0. CHORDPLAY × MELO FULL-APP COMMAND DOCK + CONVX SEASONAL BANNER + 1-TAP THEME/VINYL RIBBON
+            item(key = "chordplay_melo_command_dock") {
+                moe.rukamori.archivetune.ui.component.ChordPlayMeloHomeCommandDock(
+                    navController = navController,
+                )
+            }
+
             // 1. MELO LISTENING STATUS HERO CARD (`ListeningStatusCard.kt` + Doto ROND=100)
             item(key = "melo_listening_status") {
                 val heroInteraction = remember { MutableInteractionSource() }

@@ -167,6 +167,26 @@ internal fun QueueSheetHeader(
             }
             Box(
                 modifier = Modifier
+                    .clip(RoundedCornerShape(50))
+                    .background(Color.White.copy(alpha = 0.12f))
+                    .clickable {
+                        haptics.click()
+                        moe.rukamori.archivetune.ui.screens.noctyra.ChordPlayAurisHubController.open(
+                            moe.rukamori.archivetune.ui.screens.noctyra.NoctyraFeatureSheetType.AURIS_FLOW_MIX,
+                        )
+                    }
+                    .padding(horizontal = 9.dp, vertical = 5.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    text = "🌊 Flow",
+                    color = Color.White,
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.Bold,
+                )
+            }
+            Box(
+                modifier = Modifier
                     .graphicsLayer { scaleX = autoMixScale; scaleY = autoMixScale }
                     .size(40.dp)
                     .clip(CircleShape)

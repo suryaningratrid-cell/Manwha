@@ -59,27 +59,44 @@ internal fun SearchEntryField(
     modifier: Modifier = Modifier,
 ) {
     val activePreset = moe.rukamori.archivetune.ui.theme.LocalAppThemePreset.current
-    if (activePreset.isMeloLook || activePreset.isLiquidGlassLook) {
+    val useFusedBar = activePreset.isMeloLook ||
+        activePreset.isLiquidGlassLook ||
+        activePreset.isChordPlayMeloFusion ||
+        activePreset.isVinylThemeFamily ||
+        activePreset.isConvxFamily ||
+        activePreset.isAudioMixFamily
+    if (useFusedBar) {
+        val isBrutal = activePreset.isMeloBrutalLook
         val isMelo = activePreset.isMeloLook
-        val barShape = if (isMelo) RoundedCornerShape(14.dp) else CircleShape
+        val barShape = when {
+            isBrutal -> RoundedCornerShape(10.dp)
+            isMelo -> RoundedCornerShape(16.dp)
+            else -> CircleShape
+        }
         Row(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             modifier = modifier
                 .fillMaxWidth()
-                .height(48.dp)
+                .height(50.dp)
                 .let { base ->
-                    if (isMelo) {
-                        base
-                            .clip(barShape)
-                            .background(MaterialTheme.colorScheme.surfaceContainerLow)
-                            .border(
-                                0.6.dp,
-                                MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f),
-                                barShape,
-                            )
-                    } else {
-                        base.yumaGlassCard(shape = barShape)
+                    when {
+                        isBrutal ->
+                            base
+                                .clip(barShape)
+                                .background(MaterialTheme.colorScheme.surface)
+                                .border(2.dp, MaterialTheme.colorScheme.onSurface, barShape)
+                        isMelo || activePreset.isConvxFamily || activePreset.isVinylThemeFamily || activePreset.isAudioMixFamily ->
+                            base
+                                .clip(barShape)
+                                .background(MaterialTheme.colorScheme.surfaceContainerLow)
+                                .border(
+                                    1.dp,
+                                    MaterialTheme.colorScheme.primary.copy(alpha = 0.28f),
+                                    barShape,
+                                )
+                        else ->
+                            base.yumaGlassCard(shape = barShape)
                     }
                 }
                 .clickable { onClick() }

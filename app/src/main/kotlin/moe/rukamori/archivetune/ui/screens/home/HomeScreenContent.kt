@@ -216,6 +216,16 @@ internal fun HomeContent(
 
                     if (!isFilterActive) {
                         item(
+                            key = "chordplay_melo_dock_classic",
+                            contentType = "chordplay_melo_dock",
+                        ) {
+                            moe.rukamori.archivetune.ui.component.ChordPlayMeloHomeCommandDock(
+                                navController = navController,
+                                modifier = Modifier.padding(vertical = 6.dp),
+                            )
+                        }
+
+                        item(
                             key = "noctyra_studio_hub",
                             contentType = "noctyra_hub",
                         ) {

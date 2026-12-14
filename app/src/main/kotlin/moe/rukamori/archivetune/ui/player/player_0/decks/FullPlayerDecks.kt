@@ -125,6 +125,23 @@ fun resolveEffectiveFullPlayerDeck(
 ): FullPlayerDeckStyle {
     if (selected != FullPlayerDeckStyle.AUTO_THEME) return selected
     return when {
+        themePreset.isChordPlayMeloFusion -> FullPlayerDeckStyle.CHORDPLAY_MELO_FUSION
+        themePreset == AppThemePreset.VINYL_CLASSIC_33 -> FullPlayerDeckStyle.FLACORE_TURNTABLE
+        themePreset == AppThemePreset.VINYL_SL1200_CLUB -> FullPlayerDeckStyle.TECHNICS_SL1200_CLUB
+        themePreset == AppThemePreset.VINYL_WALNUT_TUBE -> FullPlayerDeckStyle.WALNUT_TUBE_VINYL
+        themePreset == AppThemePreset.VINYL_JACKET_SLEEVE -> FullPlayerDeckStyle.CHORDPLAY_JACKET_VINYL
+        themePreset == AppThemePreset.VINYL_CRYSTAL_ACRYLIC -> FullPlayerDeckStyle.CRYSTAL_ACRYLIC_VINYL
+        themePreset == AppThemePreset.VINYL_GOLD_MASTER -> FullPlayerDeckStyle.GOLD_MASTER_VINYL
+        themePreset == AppThemePreset.VINYL_CYBER_SYNTH -> FullPlayerDeckStyle.CYBER_LASER_VINYL
+        themePreset.isConvxFamily -> FullPlayerDeckStyle.CHORDPLAY_MELO_FUSION
+        themePreset == AppThemePreset.AUDIOMIX_STUDIO_DARK ||
+            themePreset == AppThemePreset.AUDIOMIX_STUDIO_LIGHT ||
+            themePreset == AppThemePreset.AUDIOMIX_ANALOG_VU -> FullPlayerDeckStyle.BITCHORD_STUDIO
+        themePreset == AppThemePreset.AUDIOMIX_CLUB_NEON ||
+            themePreset == AppThemePreset.AUDIOMIX_ACID_RAVE -> FullPlayerDeckStyle.TECHNICS_SL1200_CLUB
+        themePreset == AppThemePreset.AUDIOMIX_CINEMATIC_GOLD -> FullPlayerDeckStyle.WALNUT_TUBE_VINYL
+        themePreset == AppThemePreset.AUDIOMIX_SYNTHWAVE_84 -> FullPlayerDeckStyle.CYBER_LASER_VINYL
+        themePreset == AppThemePreset.AUDIOMIX_IN_FRAME_GLASS -> FullPlayerDeckStyle.LIQUID_GLASS_MUSIC
         themePreset.isLiquidGlassLook -> FullPlayerDeckStyle.LIQUID_GLASS_MUSIC
         themePreset.isMeloLook -> FullPlayerDeckStyle.MELO_STUDIO
         themePreset == AppThemePreset.BITCHORD -> FullPlayerDeckStyle.BITCHORD_STUDIO
@@ -197,7 +214,7 @@ fun FullPlayerDeckPickerSheet(
                 ),
             )
             Text(
-                text = "Switch full-screen Now Playing architecture live across Melo, Audiophile, Mochy, Levyra, ZYX & Retro",
+                text = "Switch full-screen Now Playing architecture live across ChordPlay×Melo, Vinyl LP, AudioMix, Mochy & Liquid Glass",
                 style = TextStyle(
                     fontSize = 12.sp,
                     color = Color.White.copy(alpha = 0.64f),
@@ -331,6 +348,41 @@ internal fun UpstreamFullPlayerDeckHost(
     val (videoModeEnabled, onVideoModeChange) = rememberPreference(MusicVideoModeEnabledKey, defaultValue = false)
 
     when (deckStyle) {
+        FullPlayerDeckStyle.CHORDPLAY_MELO_FUSION -> ChordPlayMeloFusionFullDeck(
+            state = state,
+            progressMs = progressMs,
+            playbackProgress = playbackProgress,
+            showInlineLyrics = showInlineLyrics,
+            onCollapseClick = onCollapseClick,
+            onAction = onAction,
+            onSeek = onSeek,
+            onSeekStarted = onSeekStarted,
+            onOpenMore = { onOpenSettingsMenu(PlayerMenuScreen.SETTINGS) },
+            onOpenQueue = onOpenQueue,
+            onOpenDeckPicker = onOpenDeckPicker,
+            modifier = modifier,
+        )
+
+        FullPlayerDeckStyle.CHORDPLAY_JACKET_VINYL,
+        FullPlayerDeckStyle.TECHNICS_SL1200_CLUB,
+        FullPlayerDeckStyle.WALNUT_TUBE_VINYL,
+        FullPlayerDeckStyle.CRYSTAL_ACRYLIC_VINYL,
+        FullPlayerDeckStyle.GOLD_MASTER_VINYL,
+        FullPlayerDeckStyle.CYBER_LASER_VINYL,
+        -> VinylMasterTurntableFullDeck(
+            deckVariant = deckStyle,
+            state = state,
+            progressMs = progressMs,
+            onCollapseClick = onCollapseClick,
+            onAction = onAction,
+            onSeek = onSeek,
+            onSeekStarted = onSeekStarted,
+            onOpenMore = { onOpenSettingsMenu(PlayerMenuScreen.SETTINGS) },
+            onOpenQueue = onOpenQueue,
+            onOpenDeckPicker = onOpenDeckPicker,
+            modifier = modifier,
+        )
+
         FullPlayerDeckStyle.FLACORE_TURNTABLE -> FlaCoreTurntableFullDeck(
             state = state,
             progressMs = progressMs,
