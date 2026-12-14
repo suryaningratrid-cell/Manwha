@@ -51,6 +51,7 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
@@ -87,6 +88,7 @@ fun CircleHomeScreen(
     onOpenControlCenter: () -> Unit
 ) {
     val context = LocalContext.current
+    val density = LocalDensity.current
     val prefs = remember { Prefs(context) }
 
     var allApps by remember { mutableStateOf<List<LauncherApp>>(emptyList()) }
@@ -188,8 +190,8 @@ fun CircleHomeScreen(
             Pair(cellW * col + cellW / 2, topArea + rowStep * row + circleSize / 2)
         }
 
-        val dragThresholdPx = 24.dp.toPx()
-        val nearThresholdPx = 110.dp.toPx()
+        val dragThresholdPx = with(density) { 24.dp.toPx() }
+        val nearThresholdPx = with(density) { 110.dp.toPx() }
 
         fun handleDragEnd(fromIndex: Int) {
             if (dragDistance < dragThresholdPx) {
@@ -203,14 +205,17 @@ fun CircleHomeScreen(
                 return
             }
             val (fromCx, fromCy) = centerOf(fromIndex)
-            val dragCxPx = fromCx.toPx() + dragOffset.x
-            val dragCyPx = fromCy.toPx() + dragOffset.y
+            val dragCxPx = with(density) { fromCx.toPx() } + dragOffset.x
+            val dragCyPx = with(density) { fromCy.toPx() } + dragOffset.y
             var best = -1
             var bestDist = nearThresholdPx
             groups.indices.forEach { other ->
                 if (other != fromIndex) {
                     val (cx, cy) = centerOf(other)
-                    val dist = hypot(dragCxPx - cx.toPx(), dragCyPx - cy.toPx())
+                    val dist = hypot(
+                        dragCxPx - with(density) { cx.toPx() },
+                        dragCyPx - with(density) { cy.toPx() }
+                    )
                     if (dist < bestDist) {
                         bestDist = dist
                         best = other
