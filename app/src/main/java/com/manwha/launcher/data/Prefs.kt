@@ -3,14 +3,31 @@ package com.manwha.launcher.data
 import android.content.ComponentName
 import android.content.Context
 import android.content.SharedPreferences
+import org.json.JSONArray
+import org.json.JSONObject
 
-/** Home-screen visual style. COLOROS17 = \"Living Flow\" concept implemented originally (see AUDIT.md). */
-enum class LauncherStyle { IOS27, COLOROS17 }
+/**
+ * Home-screen visual style.
+ * COLOROS17 = Living Flow concept implemented originally (see AUDIT.md).
+ * CIRCLE = group-circles home screen (CircleLauncher concept, AUDIT.md addendum).
+ */
+enum class LauncherStyle { IOS27, COLOROS17, CIRCLE }
 
 enum class IslandMode { POPUP, ALWAYS, OFF }
 
 /** IOS_BLACK = iPhone-style black pill. FLUID_GLOW = ColorOS Fluid Cloud luminous capsule. */
 enum class IslandStyle { IOS_BLACK, FLUID_GLOW }
+
+/**
+ * A circle-launcher group: a coloured circle holding up to 8 apps,
+ * shown as a ring when tapped. Model concept audited from
+ * Marco-Hazan/CircleLauncher (no licence there, so this is original code).
+ */
+data class CircleGroup(
+    val name: String,
+    val color: Int,
+    val apps: MutableList<String> = mutableListOf()
+)
 
 class Prefs(context: Context) {
     private val sp: SharedPreferences = context.applicationContext.getSharedPreferences("manwha_prefs", Context.MODE_PRIVATE)
@@ -39,6 +56,9 @@ class Prefs(context: Context) {
     fun starsEnabled(): Boolean = sp.getBoolean(KEY_STARS, true)
     fun setStarsEnabled(enabled: Boolean) = sp.edit().putBoolean(KEY_STARS, enabled).apply()
 
+    fun lockClockStyle(): Int = sp.getInt(KEY_LOCK_CLOCK, 0)
+    fun setLockClockStyle(index: Int) = sp.edit().putInt(KEY_LOCK_CLOCK, index).apply()
+
     /** Favourite apps shown on the circular launcher, stored as flattened component names. */
     fun circleFavorites(): List<String> =
         sp.getString(KEY_CIRCLE_FAVS, "")?.split(",")?.filter { it.isNotBlank() } ?: emptyList()
@@ -54,6 +74,47 @@ class Prefs(context: Context) {
         }
     }
 
+    /** Circle-launcher groups as JSON. Returns null when nothing was ever saved. */
+    fun loadCircleGroups(): MutableList<CircleGroup>? {
+        val raw = sp.getString(KEY_CIRCLE_GROUPS, null) ?: return null
+        return try {
+            val array = JSONArray(raw)
+            val result = mutableListOf<CircleGroup>()
+            for (i in 0 until array.length()) {
+                val obj = array.getJSONObject(i)
+                val appsArray = obj.optJSONArray("apps") ?: JSONArray()
+                val apps = mutableListOf<String>()
+                for (j in 0 until appsArray.length()) {
+                    apps.add(appsArray.optString(j))
+                }
+                result.add(
+                    CircleGroup(
+                        name = obj.optString("name", "Grup"),
+                        color = obj.optInt("color", DEFAULT_GROUP_COLOR),
+                        apps = apps.filter { it.isNotBlank() }.toMutableList()
+                    )
+                )
+            }
+            result
+        } catch (_: Exception) {
+            null
+        }
+    }
+
+    fun saveCircleGroups(groups: List<CircleGroup>) {
+        val array = JSONArray()
+        for (group in groups) {
+            val obj = JSONObject()
+            obj.put("name", group.name)
+            obj.put("color", group.color)
+            val appsArray = JSONArray()
+            for (flat in group.apps) appsArray.put(flat)
+            obj.put("apps", appsArray)
+            array.put(obj)
+        }
+        sp.edit().putString(KEY_CIRCLE_GROUPS, array.toString()).apply()
+    }
+
     companion object {
         private const val KEY_STYLE = "style"
         private const val KEY_ISLAND_MODE = "island_mode"
@@ -61,7 +122,31 @@ class Prefs(context: Context) {
         private const val KEY_CIRCLE = "circle_enabled"
         private const val KEY_STARS = "stars_enabled"
         private const val KEY_CIRCLE_FAVS = "circle_favorites"
+        private const val KEY_CIRCLE_GROUPS = "circle_groups"
+        private const val KEY_LOCK_CLOCK = "lock_clock_style"
+
+        const val DEFAULT_GROUP_COLOR: Int = 0xFF2563EB.toInt()
 
         fun componentFromFlat(flat: String): ComponentName? = ComponentName.unflattenFromString(flat)
     }
+}
+
+/**
+ * Sensible default circle groups guessed from package names
+ * (social / media / system). Groups that end up empty are dropped.
+ */
+fun defaultCircleGroups(apps: List<LauncherApp>): MutableList<CircleGroup> {
+    fun pick(vararg keywords: String): MutableList<String> =
+        apps.filter { app ->
+            keywords.any { keyword -> app.packageName.contains(keyword, ignoreCase = true) }
+        }.map { it.flat }.take(8).toMutableList()
+
+    val groups = mutableListOf<CircleGroup>()
+    val social = pick("whatsapp", "telegram", "instagram", "facebook", "messenger", "tiktok", "twitter", "discord")
+    if (social.isNotEmpty()) groups.add(CircleGroup("Sosial", 0xFF7C3AED.toInt(), social))
+    val media = pick("youtube", "spotify", "netflix", "gallery", "video", "music", "photos")
+    if (media.isNotEmpty()) groups.add(CircleGroup("Media", 0xFF059669.toInt(), media))
+    val system = pick("dialer", "phone", "settings", "clock", "calendar", "messages", "camera", "browser", "chrome")
+    if (system.isNotEmpty()) groups.add(CircleGroup("Sistem", 0xFF2563EB.toInt(), system))
+    return groups
 }

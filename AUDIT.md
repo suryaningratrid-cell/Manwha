@@ -104,3 +104,38 @@ bukan dikarang hasilnya.
   HyperOS asli island sistem OEM bisa muncul bersaing (matikan per-app).
 
 Detail atribusi: lihat `THIRD_PARTY.md`.
+
+
+---
+
+## Addendum audit v0.2 (14 Des 2026) — Feenna ColorOS 17 + CircleLauncher
+
+### Feenna0ss/Coloros-17-launcher-for-any-android (tautan khusus dari user)
+Cek ulang GitHub API 14 Des 2026: repo dibuat & terakhir push 7 Des 2026,
+⭐2, ukuran 2 KB, **isi tepat 1 file: `README.md` (1.055 byte), 0 file kode,
+tanpa lisensi**. Seluruh klaimnya hanya berupa teks README:
+"Snap Key quick-action triggers", "Custom lock screen clocks & widgets",
+"Smart AI home screen features", "Authentic ColorOS 17 settings UI".
+**Tidak ada yang bisa di-port secara kode** — maka keempat konsep itu
+diimplementasikan orisinal di v0.2:
+
+| Klaim README Feenna | Implementasi orisinal v0.2 | Batas jujur |
+|---|---|---|
+| Snap Key quick-action triggers | Sheet **Snap Key** perangkat lunak (tile di Control Center + tahan-tekan bola lingkaran melayang) berisi trigger Kamera/Senter/Lingkaran/Cari/Kontrol/Layar Kunci/Pengaturan | App pihak ketiga tidak bisa menyadap tombol hardware Snap Key fisik; yang dibuat adalah tombol perangkat lunaknya |
+| Custom lock screen clocks & widgets | **Layar kunci gaya** di dalam launcher: 3 gaya jam (ColorOS tipis / iOS tebal / klasik, bisa diganti dengan ketukan), kartu baterai+tanggal, pintasan Telepon/Kamera, geser ke atas untuk membuka. Gaya jam tersimpan di prefs | Android memiliki secure lock screen sistem — app biasa tidak bisa menggantinya; ini overlay launcher, bukan bypass PIN/biometrik |
+| Smart AI home screen features | Baris **"Untuk kamu · saran saat ini"** di halaman pertama: heuristik waktu-aktif di perangkat (pagi/siang/sore/malam) memilih app jam/kalender/chat/kamera/musik yang terpasang | Bukan AI/cloud dan tanpa izin usage-stats — murni aturan lokal dari nama package + jam |
+| Authentic ColorOS 17 settings UI | Pengaturan menyesuaikan latar dengan gaya terpilih (ColorOS: biru luminous, Circle: hitam pekat) + kartu gaya yang sama | Bukan reproduksi UI proprietary OPPO; hanya adaptasi tema orisinal |
+
+### Marco-Hazan/CircleLauncher ("circle launcher kamu gabungkan")
+Fakta: Kotlin, 3 file (1.102 baris), push 6 Des 2026, **tanpa lisensi**
+(→ kode tidak disalin). Konsepnya diimplementasikan ulang sebagai
+**gaya home ketiga "Circle"** di app yang sama:
+layar hitam + jam (ketuk = alarm), lingkaran grup berwarna dengan label,
+ketuk lingkaran membuka **cincin maks. 8 app** di sekeliling lingkaran
+tengah, **tahan lama lingkaran tengah** untuk menambah banyak app sekaligus
+(picker multi-pilih + pencarian), **tahan lama app di cincin** untuk
+mengeluarkan/memindahkannya ke grup lain, **tahan lama tanpa bergerak**
+pada lingkaran untuk ganti nama/warna/hapus grup, **tahan lama lalu geser**
+lingkaran ke lingkaran lain untuk menukar posisi, bar bawah
+Telepon (kiri) / Opsi (tengah) / Kamera (kanan). Grup tersimpan sebagai
+JSON di SharedPreferences (model datanya konsep umum, kode orisinal).

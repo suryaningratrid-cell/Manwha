@@ -1,5 +1,6 @@
 package com.manwha.launcher
 
+import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -14,6 +15,12 @@ import com.manwha.launcher.ui.LauncherRoot
  * to actually make it the utama/default launcher.
  */
 class MainActivity : ComponentActivity() {
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        // Bubble long-press (Snap Key) arrives here while the launcher is running.
+        setIntent(intent)
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContent {

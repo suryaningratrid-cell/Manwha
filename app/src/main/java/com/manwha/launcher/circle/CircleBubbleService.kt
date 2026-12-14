@@ -37,6 +37,11 @@ class CircleBubbleService : Service() {
     private var bubbleView: BubbleView? = null
     private var layoutParams: WindowManager.LayoutParams? = null
 
+    // Long-press on the bubble opens the Snap Key sheet in the launcher.
+    private val mainHandler = android.os.Handler(android.os.Looper.getMainLooper())
+    private var longPressRunnable: Runnable? = null
+    private var longPressFired = false
+
     private inner class BubbleView(context: Context) : View(context) {
         private val fillPaint = Paint(Paint.ANTI_ALIAS_FLAG)
         private val ringPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -138,6 +143,16 @@ class CircleBubbleService : Service() {
                     startX = params.x
                     startY = params.y
                     moved = false
+                    longPressFired = false
+                    longPressRunnable?.let { mainHandler.removeCallbacks(it) }
+                    val runnable = Runnable {
+                        if (!moved) {
+                            longPressFired = true
+                            openSnapKey()
+                        }
+                    }
+                    longPressRunnable = runnable
+                    mainHandler.postDelayed(runnable, 450L)
                     true
                 }
                 MotionEvent.ACTION_MOVE -> {
@@ -156,7 +171,8 @@ class CircleBubbleService : Service() {
                     true
                 }
                 MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
-                    if (wm != null) {
+                    longPressRunnable?.let { mainHandler.removeCallbacks(it) }
+                    if (wm != null && !longPressFired) {
                         if (!moved) {
                             openCircleMenu()
                         } else {
@@ -174,6 +190,17 @@ class CircleBubbleService : Service() {
                 }
                 else -> false
             }
+        }
+    }
+
+    private fun openSnapKey() {
+        try {
+            val intent = Intent(this, com.manwha.launcher.MainActivity::class.java).apply {
+                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+                putExtra(EXTRA_OPEN_SNAP, true)
+            }
+            startActivity(intent)
+        } catch (_: Exception) {
         }
     }
 
@@ -233,6 +260,7 @@ class CircleBubbleService : Service() {
     private fun dpToPx(dp: Int): Int = (dp * resources.displayMetrics.density + 0.5f).toInt()
 
     companion object {
+        const val EXTRA_OPEN_SNAP = "open_snap_key"
         private const val NOTIFICATION_ID = 4201
 
         fun start(context: Context) {

@@ -67,7 +67,9 @@ fun ControlCenterSheet(
     onDismiss: () -> Unit,
     onOpenSettings: () -> Unit,
     onOpenNotifications: () -> Unit,
-    onToggleCircle: () -> Unit
+    onToggleCircle: () -> Unit,
+    onOpenSnapKey: () -> Unit,
+    onOpenLock: () -> Unit
 ) {
     val context = LocalContext.current
     val notifications by IslandStore.notifications.collectAsState()
@@ -171,6 +173,14 @@ fun ControlCenterSheet(
                     ToggleCircle(label = "Lingkaran", style = style) { onToggleCircle() }
                     ToggleCircle(label = "Notifikasi", style = style) { onOpenNotifications() }
                     ToggleCircle(label = "Setelan", style = style) { onOpenSettings() }
+                }
+                Spacer(modifier = Modifier.height(12.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceEvenly
+                ) {
+                    ToggleCircle(label = "Snap Key", style = style) { onOpenSnapKey() }
+                    ToggleCircle(label = "Kunci", style = style) { onOpenLock() }
                 }
             }
 

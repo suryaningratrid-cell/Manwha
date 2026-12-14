@@ -1,4 +1,4 @@
-# Manwha Launcher
+# Manwha Launcher 0.2.0
 
 Satu aplikasi Android (tanpa root) yang menggabungkan:
 
@@ -7,7 +7,9 @@ Satu aplikasi Android (tanpa root) yang menggabungkan:
 3. **ColorOS 17 style (Living Flow)** — mode gaya kedua di app yang sama: Living Clock tipis besar, dock capsule bercahaya, island luminous, dan Flexible Feedback (ikon memampat-membal saat ditekan);
 4. **Launcher lingkaran melayang** — bola lingkaran yang bisa digeser ke mana saja (nempel tepi layar), ketuk untuk membuka menu 3 cincin aplikasi yang bisa diputar;
 5. **Control Center dengan animasi bintang** — saat Control Center dibuka (swipe bawah dari kanan atas, atau tombol "Kontrol ★"), latar langit malam ala HarmonyOS berkelip: 3 lapisan bintang twinkle + bintang jatuh. Implementasi Canvas orisinal;
-6. **Aktif sebagai launcher utama** — tombol "Jadikan launcher utama" memakai `RoleManager` resmi Android (dan tombol Home langsung membuka app ini setelah dipilih).
+6. **Gaya Circle** — layar hitam ala CircleLauncher: lingkaran grup berwarna, ketuk membuka cincin maks. 8 app, tahan lama lingkaran tengah untuk menambah app, tahan lama app untuk memindah/keluarkan, tahan lama lalu geser lingkaran untuk menukar;
+7. **Snap Key perangkat lunak + layar kunci gaya + saran pintar** — konsep dari README repo `Feenna0ss/Coloros-17-launcher-for-any-android` (repo itu hanya README tanpa kode — lihat `AUDIT.md` addendum): sheet Snap Key (tile Control Center / tahan bola lingkaran), layar kunci gaya dengan jam berganti (ColorOS/iOS/klasik), dan baris saran app sesuai waktu di halaman pertama;
+8. **Aktif sebagai launcher utama** — tombol "Jadikan launcher utama" memakai `RoleManager` resmi Android (dan tombol Home langsung membuka app ini setelah dipilih).
 
 Semua itu digabung **setelah audit GitHub** — bukan asal buat.
 Alasan tiap keputusan, repo yang ditolak (mis. APK ColorOS 17 binary tanpa
@@ -85,7 +87,7 @@ app/src/main/java/com/manwha/launcher/
 - Dynamic Island tahap ini menampilkan notifikasi terbaru & jumlahnya.
   Roadmap tahap 2 (dari audit AjitPal): kontrol musik/media session,
   panggilan, timer, dan balasan cepat.
-- Belum ada: folder drag-and-drop, AppWidgetHost widget asli, jiggle mode.
+- Belum ada: folder drag-and-drop di gaya iOS/ColorOS (gaya Circle punya grupnya sendiri), AppWidgetHost widget asli, jiggle mode.
   Itu tahap 2 — sengaja tidak diklaim selesai sebelum teruji di HP fisik.
 - Di HP yang menjalankan **ColorOS 17 asli**, sistem Oppo diketahui
   menahan launcher pihak ketiga sesaat saat gesture Home (lihat audit
@@ -93,6 +95,6 @@ app/src/main/java/com/manwha/launcher/
 
 ## Roadmap tahap 2
 
-Folder (termasuk folder besar ala ColorOS/Harmony), widget asli via
+Folder di gaya iOS/ColorOS (termasuk folder besar ala ColorOS/Harmony), widget asli via
 AppWidgetHost, island kaya (musik/panggilan/timer), wallpaper picker,
 icon pack, gesture mapping.

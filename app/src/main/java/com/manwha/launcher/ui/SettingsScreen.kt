@@ -54,6 +54,7 @@ fun SettingsScreen(
     onCircleEnabledChange: (Boolean) -> Unit,
     starsEnabled: Boolean,
     onStarsEnabledChange: (Boolean) -> Unit,
+    onOpenLock: () -> Unit,
     onBack: () -> Unit
 ) {
     val context = LocalContext.current
@@ -65,7 +66,13 @@ fun SettingsScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color(0xFF0B1026))
+            .background(
+                when (style) {
+                    LauncherStyle.COLOROS17 -> Color(0xFF07182E)
+                    LauncherStyle.CIRCLE -> Color.Black
+                    LauncherStyle.IOS27 -> Color(0xFF0B1026)
+                }
+            )
             .verticalScroll(rememberScrollState())
             .padding(20.dp)
     ) {
@@ -111,6 +118,13 @@ fun SettingsScreen(
                 selected = style == LauncherStyle.COLOROS17
             ) { onStyleChange(LauncherStyle.COLOROS17) }
         }
+        Spacer(modifier = Modifier.height(12.dp))
+        StyleCard(
+            modifier = Modifier.fillMaxWidth(),
+            title = "Circle",
+            description = "Layar hitam · grup lingkaran dituk · cincin maks. 8 app · tahan+geser untuk menukar",
+            selected = style == LauncherStyle.CIRCLE
+        ) { onStyleChange(LauncherStyle.CIRCLE) }
 
         Spacer(modifier = Modifier.height(22.dp))
         SettingsSectionTitle("LAUNCHER UTAMA")
@@ -238,9 +252,21 @@ fun SettingsScreen(
             )
         }
 
+        Spacer(modifier = Modifier.height(20.dp))
+        SettingsSectionTitle("LAYAR KUNCI GAYA")
+        Text(
+            "Jam bisa diganti gayanya (ColorOS tipis / iOS tebal / klasik) dari layar ini. Ini overlay di dalam launcher — bukan pengganti kunci sistem.",
+            color = Color(0xFFAAB7E8),
+            fontSize = 12.sp
+        )
+        Spacer(modifier = Modifier.height(8.dp))
+        Button(onClick = onOpenLock, modifier = Modifier.fillMaxWidth()) {
+            Text("Pratinjau layar kunci gaya")
+        }
+
         Spacer(modifier = Modifier.height(26.dp))
         Text(
-            text = "Manwha Launcher 0.1.0 · Tanpa root · Bukan produk resmi Apple, OPPO, atau Huawei.",
+            text = "Manwha Launcher 0.2.0 · Tanpa root · Bukan produk resmi Apple, OPPO, atau Huawei.",
             color = Color(0xFF8FA0D8),
             fontSize = 12.sp
         )

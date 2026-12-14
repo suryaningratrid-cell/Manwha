@@ -13,6 +13,8 @@ as design/behaviour references only:
 | `NDeekshithaReddy/Circular-Launcher` | MIT | Draggable overlay bubble + rotating circular rings concept |
 | `hussein0-ux/FlowLauncher`, `minegamer9099-creator/Mlaucher`, `marcosabelino039-beep/Android-launcher-inspired-by-OPPO-ColorOS-16` | none stated | Visual traits only (no code copied — no license means no permission to copy) |
 | `h21975340-creator/Color-os-17-launcher`, `kirilltitov777z-dotcom/MyLauncher` | none stated for the ColorOS APK | Negative example audited in AUDIT.md: prebuilt APKs without source/license are **not** embedded here |
+| `Feenna0ss/Coloros-17-launcher-for-any-android` | none (hanya README 1 file, 0 kode) | Feature claims only (Snap Key, lock clocks, smart home, ColorOS settings) — all implemented originally |
+| `Marco-Hazan/CircleLauncher` | none stated | Group-circles home concepts (ring ≤8 apps, swap/rename/recolour/delete, move apps) — implemented originally |
 | OPPO ColorOS 17 official pages | proprietary | Living Flow Design terminology/traits (Luminous Effect, Fluid Motion, Flexible Feedback) described in our own words |
 
 Trademarks: Apple, iOS, OPPO, ColorOS, Huawei and HarmonyOS are trademarks of

@@ -1,5 +1,6 @@
 package com.manwha.launcher.ui
 
+import android.app.Activity
 import android.content.Intent
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
@@ -15,6 +16,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
@@ -81,6 +83,7 @@ import com.manwha.launcher.data.launchApp
 import com.manwha.launcher.data.loadLauncherApps
 import com.manwha.launcher.data.openAppInfo
 import com.manwha.launcher.data.resolveDockApps
+import com.manwha.launcher.data.smartSuggestions
 import com.manwha.launcher.data.uninstallApp
 import com.manwha.launcher.island.IslandStore
 import com.manwha.launcher.util.canDrawOverlays
@@ -118,6 +121,8 @@ fun LauncherRoot() {
     var showControlCenter by remember { mutableStateOf(false) }
     var showNotifications by remember { mutableStateOf(false) }
     var showLibrary by remember { mutableStateOf(false) }
+    var showSnapKey by remember { mutableStateOf(false) }
+    var showLock by remember { mutableStateOf(false) }
     var onboardDismissed by remember { mutableStateOf(false) }
 
     var nowMillis by remember { mutableLongStateOf(System.currentTimeMillis()) }
@@ -177,14 +182,22 @@ fun LauncherRoot() {
             delay(1000)
             nowMillis = System.currentTimeMillis()
             homeRoleHeld = isHomeRoleHeld(context)
+            // Long-press on the floating bubble sends us here with this extra.
+            val activity = context as? Activity
+            if (activity?.intent?.getBooleanExtra(CircleBubbleService.EXTRA_OPEN_SNAP, false) == true) {
+                activity.intent.removeExtra(CircleBubbleService.EXTRA_OPEN_SNAP)
+                showSnapKey = true
+            }
         }
     }
 
     BackHandler(
-        enabled = showControlCenter || showNotifications || showLibrary || showSettings || selectedApp != null
+        enabled = showLock || showSnapKey || showControlCenter || showNotifications || showLibrary || showSettings || selectedApp != null
     ) {
         when {
             selectedApp != null -> selectedApp = null
+            showLock -> showLock = false
+            showSnapKey -> showSnapKey = false
             showControlCenter -> showControlCenter = false
             showNotifications -> showNotifications = false
             showLibrary -> showLibrary = false
@@ -227,6 +240,12 @@ fun LauncherRoot() {
                 }
             )
     ) {
+        if (style == LauncherStyle.CIRCLE) {
+            CircleHomeScreen(
+                onOpenSettings = { showSettings = true },
+                onOpenControlCenter = { showControlCenter = true }
+            )
+        } else {
         Column(modifier = Modifier.fillMaxSize().statusBarsPadding()) {
             // Header: clock block differs per style (iOS bold / ColorOS thin Living Clock)
             if (isColorOs) {
@@ -322,6 +341,63 @@ fun LauncherRoot() {
                         modifier = Modifier.fillMaxSize().padding(horizontal = 18.dp, vertical = 10.dp),
                         verticalArrangement = Arrangement.Top
                     ) {
+                        if (page == 0 && apps.isNotEmpty()) {
+                            val hourOfDay = ((nowMillis / 3600000L) % 24L).toInt()
+                            val suggestions = remember(apps, hourOfDay) { smartSuggestions(apps, hourOfDay) }
+                            if (suggestions.isNotEmpty()) {
+                                Text(
+                                    "Untuk kamu · saran saat ini",
+                                    color = Color.White.copy(alpha = 0.85f),
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    modifier = Modifier.padding(bottom = 8.dp)
+                                )
+                                Row(
+                                    modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                                    horizontalArrangement = Arrangement.spacedBy(16.dp)
+                                ) {
+                                    suggestions.forEach { suggApp ->
+                                        Column(
+                                            modifier = Modifier.size(width = 64.dp, height = 72.dp)
+                                                .combinedClickable(
+                                                    onClick = { launchApp(context, suggApp) },
+                                                    onLongClick = { selectedApp = suggApp }
+                                                ),
+                                            horizontalAlignment = Alignment.CenterHorizontally
+                                        ) {
+                                            val suggBitmap = suggApp.icon
+                                            if (suggBitmap != null) {
+                                                Image(
+                                                    bitmap = suggBitmap.asImageBitmap(),
+                                                    contentDescription = suggApp.label,
+                                                    contentScale = ContentScale.Crop,
+                                                    modifier = Modifier.size(46.dp)
+                                                        .clip(RoundedCornerShape(13.dp))
+                                                        .background(Color.White.copy(alpha = 0.14f))
+                                                )
+                                            } else {
+                                                Box(
+                                                    modifier = Modifier.size(46.dp)
+                                                        .clip(RoundedCornerShape(13.dp))
+                                                        .background(Color.White.copy(alpha = 0.2f)),
+                                                    contentAlignment = Alignment.Center
+                                                ) {
+                                                    Text(suggApp.label.take(1), color = Color.White, fontWeight = FontWeight.Bold)
+                                                }
+                                            }
+                                            Text(
+                                                suggApp.label,
+                                                color = Color.White,
+                                                fontSize = 10.sp,
+                                                maxLines = 1,
+                                                modifier = Modifier.padding(top = 3.dp)
+                                            )
+                                        }
+                                    }
+                                }
+                                Spacer(modifier = Modifier.height(14.dp))
+                            }
+                        }
                         pageApps.chunked(columns).forEach { rowApps ->
                             Row(
                                 modifier = Modifier.fillMaxWidth().padding(bottom = 18.dp),
@@ -417,6 +493,7 @@ fun LauncherRoot() {
             }
             Spacer(modifier = Modifier.height(6.dp))
         }
+        }
 
         // Top-edge swipe: left = notifications, right = control center (stars!)
         var dragTotal by remember { mutableFloatStateOf(0f) }
@@ -502,8 +579,30 @@ fun LauncherRoot() {
                 onToggleCircle = {
                     setCircleEnabled(!circleEnabled)
                     if (!circleEnabled) showControlCenter = false
+                },
+                onOpenSnapKey = {
+                    showControlCenter = false
+                    showSnapKey = true
+                },
+                onOpenLock = {
+                    showControlCenter = false
+                    showLock = true
                 }
             )
+        }
+
+        AnimatedVisibility(visible = showSnapKey) {
+            SnapKeySheet(
+                onDismiss = { showSnapKey = false },
+                onOpenLibrary = { showLibrary = true },
+                onOpenControlCenter = { showControlCenter = true },
+                onOpenLock = { showLock = true },
+                onOpenSettings = { showSettings = true }
+            )
+        }
+
+        AnimatedVisibility(visible = showLock) {
+            LockStyleScreen(onUnlock = { showLock = false })
         }
 
         AnimatedVisibility(visible = showNotifications) {
@@ -556,6 +655,7 @@ fun LauncherRoot() {
                 onCircleEnabledChange = { enabled -> setCircleEnabled(enabled) },
                 starsEnabled = starsEnabled,
                 onStarsEnabledChange = { enabled -> starsEnabled = enabled },
+                onOpenLock = { showLock = true },
                 onBack = { showSettings = false }
             )
         }
