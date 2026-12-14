@@ -252,7 +252,7 @@ fun ChordPlayMeloHomeCommandDock(
     navController: NavController,
     modifier: Modifier = Modifier,
 ) {
-    var activePreset by rememberEnumPreference(AppThemePresetKey, defaultValue = AppThemePreset.NOCTYRA)
+    val (activePreset, onActivePresetChange) = rememberEnumPreference(AppThemePresetKey, defaultValue = AppThemePreset.NOCTYRA)
     val dspState by NoctyraLiveAudioDspBus.state.collectAsState()
     val isBrutal = activePreset.isMeloBrutalLook
     val cs = MaterialTheme.colorScheme
@@ -395,7 +395,7 @@ fun ChordPlayMeloHomeCommandDock(
             upstreamQuickThemes.forEach { (preset, label) ->
                 FilterChip(
                     selected = activePreset == preset,
-                    onClick = { activePreset = preset },
+                    onClick = { onActivePresetChange(preset) },
                     label = { Text(label, style = MaterialTheme.typography.labelMedium) },
                 )
             }

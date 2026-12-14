@@ -450,7 +450,7 @@ internal fun ChordPlayMeloFusionFullDeck(
     showInlineLyrics: Boolean,
     onCollapseClick: () -> Unit,
     onAction: (PlayerAction) -> Unit,
-    onSeek: (Long) -> Unit,
+    onSeek: (Float) -> Unit,
     onSeekStarted: () -> Unit,
     onOpenMore: () -> Unit,
     onOpenQueue: () -> Unit,
@@ -663,7 +663,7 @@ internal fun ChordPlayMeloFusionFullDeck(
             value = (progressMs.toFloat() / duration.toFloat()).coerceIn(0f, 1f),
             onValueChange = { frac ->
                 onSeekStarted()
-                onSeek((frac * duration).toLong())
+                onSeek(frac)
             },
             colors = SliderDefaults.colors(
                 thumbColor = accent,
@@ -860,7 +860,7 @@ internal fun VinylMasterTurntableFullDeck(
     progressMs: Long,
     onCollapseClick: () -> Unit,
     onAction: (PlayerAction) -> Unit,
-    onSeek: (Long) -> Unit,
+    onSeek: (Float) -> Unit,
     onSeekStarted: () -> Unit,
     onOpenMore: () -> Unit,
     onOpenQueue: () -> Unit,
@@ -1102,7 +1102,7 @@ internal fun VinylMasterTurntableFullDeck(
             value = progress,
             onValueChange = { frac ->
                 onSeekStarted()
-                onSeek((frac * duration).toLong())
+                onSeek(frac)
             },
             colors = SliderDefaults.colors(
                 thumbColor = Color.White,
