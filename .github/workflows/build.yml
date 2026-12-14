@@ -29,8 +29,24 @@ jobs:
 
       - name: Build debug APK
         run: |
+          set -o pipefail
           chmod +x gradlew
-          ./gradlew assembleDebug --no-daemon
+          ./gradlew assembleDebug --no-daemon 2>&1 | tee build.log
+
+      - name: Annotate build errors
+        if: failure()
+        run: |
+          grep -m1 -A12 "What went wrong" build.log | while IFS= read -r line; do echo "::error::$line"; done || true
+          grep "^e: " build.log | head -40 | while IFS= read -r line; do echo "::error::$line"; done || true
+          grep -E "^FAILURE:|^> Task.*FAILED|error:" build.log | head -20 | while IFS= read -r line; do echo "::error::$line"; done || true
+
+      - name: Upload build log
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-log
+          path: build.log
+          if-no-files-found: ignore
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
