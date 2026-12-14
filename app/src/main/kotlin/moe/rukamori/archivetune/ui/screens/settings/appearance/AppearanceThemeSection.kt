@@ -979,40 +979,30 @@ private fun FeaturedSignatureThemesBanner(
             modifier = Modifier
                 .fillMaxWidth()
                 .clip(fusionShape)
-                .background(
-                    Brush.linearGradient(
-                        listOf(
-                            Color(0xFF0A0D16),
-                            Color(0xFF1A1228),
-                            Color(0xFF130E0A),
-                        ),
-                    ),
-                )
+                .background(Color(0xFF0F080B))
                 .border(
-                    width = 1.5.dp,
-                    brush = Brush.horizontalGradient(
-                        listOf(Color(0xFF63F5C8), Color(0xFFFF7A18), Color(0xFF8FB1FF)),
-                    ),
+                    width = 1.dp,
+                    color = Color(0xFFFD3F69).copy(alpha = 0.45f),
                     shape = fusionShape,
                 )
                 .padding(16.dp),
         ) {
             Text(
-                text = "✦ ChordPlay × Melo · Vinyl · ConvX · AudioMix",
+                text = "ChordPlay · Melo · Arc Vinyl · Blazify · AudioMix",
                 style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.ExtraBold,
+                fontWeight = FontWeight.Bold,
                 color = Color.White,
             )
             Text(
-                text = "Full-App UI Fusion · 7 Tema Piringan Hitam · ConvX Halloween & Seasonal · 8 Tema AudioMix",
+                text = "5 Official ChordPlay Palettes · Melo Neo-Brutalism · 5 Arc Vinyl Finishes · Blazify Festivals · TrackLab AudioMix",
                 style = MaterialTheme.typography.bodySmall,
-                color = Color.White.copy(alpha = 0.76f),
+                color = Color.White.copy(alpha = 0.72f),
             )
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
                 listOf(
-                    AppThemePreset.CHORDPLAY_MELO_FUSION to "✦ Chord×Melo",
-                    AppThemePreset.MELO_NEO_BRUTAL_PAPER to "📄 Brutal",
-                    AppThemePreset.VINYL_SL1200_CLUB to "💿 SL-1200",
+                    AppThemePreset.CHORDPLAY_MELO_FUSION to "Crimson",
+                    AppThemePreset.CHORDPLAY_FROST to "Violet",
+                    AppThemePreset.MELO_NEO_BRUTAL_PAPER to "Neo-Brutal",
                 ).forEach { (preset, label) ->
                     val sel = selectedPreset == preset
                     Box(
@@ -1020,24 +1010,24 @@ private fun FeaturedSignatureThemesBanner(
                         modifier = Modifier
                             .weight(1f)
                             .clip(CircleShape)
-                            .background(if (sel) Color(0xFF63F5C8) else Color.White.copy(alpha = 0.10f))
+                            .background(if (sel) Color(0xFFFD3F69) else Color.White.copy(alpha = 0.08f))
                             .clickable { onSelectPreset(preset) }
                             .padding(vertical = 8.dp),
                     ) {
                         Text(
                             text = label,
                             fontSize = 11.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = if (sel) Color(0xFF061014) else Color.White,
+                            fontWeight = FontWeight.SemiBold,
+                            color = Color.White,
                         )
                     }
                 }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
                 listOf(
-                    AppThemePreset.CONVX_HALLOWEEN to "🎃 Halloween",
-                    AppThemePreset.VINYL_WALNUT_TUBE to "🪵 Walnut LP",
-                    AppThemePreset.AUDIOMIX_STUDIO_DARK to "🎚 AudioMix",
+                    AppThemePreset.VINYL_CLASSIC_33 to "Arc Vinyl",
+                    AppThemePreset.CONVX_HALLOWEEN to "Halloween",
+                    AppThemePreset.AUDIOMIX_STUDIO_DARK to "AudioMix",
                 ).forEach { (preset, label) ->
                     val sel = selectedPreset == preset
                     Box(
@@ -1045,43 +1035,43 @@ private fun FeaturedSignatureThemesBanner(
                         modifier = Modifier
                             .weight(1f)
                             .clip(CircleShape)
-                            .background(if (sel) Color(0xFFFF7A18) else Color.White.copy(alpha = 0.10f))
+                            .background(if (sel) Color(0xFF7C4DFF) else Color.White.copy(alpha = 0.08f))
                             .clickable { onSelectPreset(preset) }
                             .padding(vertical = 8.dp),
                     ) {
                         Text(
                             text = label,
                             fontSize = 11.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = if (sel) Color(0xFF140800) else Color.White,
+                            fontWeight = FontWeight.SemiBold,
+                            color = Color.White,
                         )
                     }
                 }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
                 listOf(
-                    Triple("🎸 Inline Chords", playAlongInline, onPlayAlongInlineChange),
-                    Triple("✍ Signature", artistSignatureWatermark, onArtistSignatureChange),
-                    Triple("🤖 Hide AI", hideAiMusic, onHideAiMusicChange),
+                    Triple("Play-Along", playAlongInline, onPlayAlongInlineChange),
+                    Triple("Signature", artistSignatureWatermark, onArtistSignatureChange),
+                    Triple("Hide AI", hideAiMusic, onHideAiMusicChange),
                 ).forEach { (label, checked, onToggle) ->
                     Box(
                         contentAlignment = Alignment.Center,
                         modifier = Modifier
                             .weight(1f)
                             .clip(RoundedCornerShape(10.dp))
-                            .background(if (checked) Color(0xFF63F5C8).copy(alpha = 0.22f) else Color.White.copy(alpha = 0.06f))
+                            .background(if (checked) Color(0xFFFD3F69).copy(alpha = 0.22f) else Color.White.copy(alpha = 0.06f))
                             .border(
                                 0.8.dp,
-                                if (checked) Color(0xFF63F5C8) else Color.White.copy(alpha = 0.18f),
+                                if (checked) Color(0xFFFD3F69) else Color.White.copy(alpha = 0.16f),
                                 RoundedCornerShape(10.dp),
                             )
                             .clickable { onToggle(!checked) }
                             .padding(vertical = 7.dp),
                     ) {
                         Text(
-                            text = if (checked) "✓ $label" else label,
-                            fontSize = 10.sp,
-                            fontWeight = FontWeight.Bold,
+                            text = label,
+                            fontSize = 10.5.sp,
+                            fontWeight = FontWeight.SemiBold,
                             color = Color.White,
                         )
                     }

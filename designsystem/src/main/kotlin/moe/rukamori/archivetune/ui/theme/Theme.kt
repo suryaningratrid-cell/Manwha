@@ -254,6 +254,9 @@ fun ArchiveTuneTheme(
                 )
                 AppThemePreset.CHORDPLAY_MELO_FUSION,
                 AppThemePreset.CHORDPLAY_FROST,
+                AppThemePreset.CHORDPLAY_SUNSET_AMBER,
+                AppThemePreset.CHORDPLAY_EMERALD_NOIR,
+                AppThemePreset.CHORDPLAY_MONOCHROME,
                 AppThemePreset.AURIS_LOSSLESS_INK,
                 AppThemePreset.CONVX_HALLOWEEN,
                 AppThemePreset.CONVX_CHRISTMAS,

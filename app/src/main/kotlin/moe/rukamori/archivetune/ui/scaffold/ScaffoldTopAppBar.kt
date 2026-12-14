@@ -10,6 +10,7 @@ import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
@@ -163,33 +164,44 @@ fun ScaffoldTopAppBar(
                 val isLiquidGlass = activePreset.isLiquidGlassLook
                 val meloConfig = moe.rukamori.archivetune.ui.theme.LocalMeloRuntimeConfig.current
                 if (activePreset.isChordPlayMeloFusion || activePreset.isConvxFamily || activePreset.isVinylThemeFamily || activePreset.isAudioMixFamily) {
-                    val badgeEmoji = activePreset.seasonalEmojiBadge
-                        ?: when {
-                            activePreset.isVinylThemeFamily -> "💿"
-                            activePreset.isAudioMixFamily -> "🎚"
-                            activePreset.isMeloBrutalLook -> "▣"
-                            else -> "✦"
-                        }
+                    val activeFestival = remember(activePreset) {
+                        moe.rukamori.archivetune.ui.component.BlazifyFestival.forPresetOrDate(activePreset)
+                    }
                     val routeTitle = when (currentRoute) {
                         Screens.Search.route -> stringResource(R.string.search)
                         Screens.Library.route -> stringResource(R.string.filter_library)
-                        else -> when {
-                            activePreset == moe.rukamori.archivetune.constants.AppThemePreset.CONVX_HALLOWEEN -> "Halloween"
-                            activePreset.isConvxSeasonal -> "ConvX"
-                            activePreset.isVinylThemeFamily -> "Vinyl LP"
-                            activePreset.isAudioMixFamily -> "AudioMix"
-                            else -> "Noctyra"
-                        }
+                        else -> activeFestival?.title ?: stringResource(R.string.app_name)
                     }
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         modifier = Modifier.fillMaxWidth(),
                     ) {
-                        Text(
-                            text = "$badgeEmoji ",
-                            style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.ExtraBold),
-                            color = MaterialTheme.colorScheme.primary,
-                        )
+                        if (activeFestival != null) {
+                            moe.rukamori.archivetune.ui.component.BlazifyFestivalLogoBadge(
+                                festival = activeFestival,
+                                size = 38.dp,
+                                modifier = Modifier
+                                    .padding(end = 8.dp)
+                                    .clickable {
+                                        moe.rukamori.archivetune.ui.screens.noctyra.ChordPlayAurisHubController
+                                            .triggerFestivalCelebration(activeFestival)
+                                    },
+                            ) {
+                                Icon(
+                                    painter = painterResource(R.drawable.about_appbar),
+                                    contentDescription = activeFestival.title,
+                                    modifier = Modifier.size(28.dp),
+                                )
+                            }
+                        } else {
+                            Icon(
+                                painter = painterResource(R.drawable.about_appbar),
+                                contentDescription = null,
+                                modifier = Modifier
+                                    .size(34.dp)
+                                    .padding(end = 6.dp),
+                            )
+                        }
                         Text(
                             text = routeTitle,
                             style = MaterialTheme.typography.headlineSmall.copy(
@@ -198,7 +210,7 @@ fun ScaffoldTopAppBar(
                                 } else {
                                     moe.rukamori.archivetune.ui.theme.MeloSansFontFamily
                                 },
-                                fontWeight = FontWeight.ExtraBold,
+                                fontWeight = FontWeight.Bold,
                                 letterSpacing = 0.2.sp,
                             ),
                             color = MaterialTheme.colorScheme.onSurface,

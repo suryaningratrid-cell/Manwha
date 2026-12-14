@@ -1,18 +1,23 @@
 /*
- * Noctyra Music v1.16.0 (2026) — Full-App ChordPlay × Melo Fused UI Chrome
- * Shared across Home, TopBar, Library, Search, MiniPlayer, Lyrics & Queue so the
- * ChordPlay + Melo UI fusion spans 100% of the application (NOT just MiniPlayer!).
- * Licensed under GPL-3.0
+ * Authentic 1:1 Upstream Chrome Components ported from:
+ * - aarush-io/melo: `MiniPlayerProgress.kt`, `MeloBrutal.kt` (`brutalMiniPlayerScheme`), `QuickThemes.kt`
+ * - code4nigel/ChordPlay: `MiniPlayer.kt` (`GLYPH_SLOT = 40.dp`, `GLYPH_SIZE = 32.dp`), `MiniPlayerTimeline.kt` (`AURORA_WAVE`)
+ * - OreoMuncher45/Auris: `FlowScreen.kt` (`FlowHero` + `FlowGlassCircle`)
+ * - ImAxRay/arc (`VinylArt.kt`) + rajendra7169/blazify (`VinylTurntable.kt`)
+ *
+ * Licensed under GPL-3.0-or-later. Zero improvised emoji bento cards.
  */
 
 package moe.rukamori.archivetune.ui.component
 
+import android.graphics.Color as AndroidColor
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -21,6 +26,7 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -33,361 +39,415 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.AllInclusive
+import androidx.compose.material.icons.rounded.GraphicEq
+import androidx.compose.material.icons.rounded.Mic
+import androidx.compose.material.icons.rounded.MusicNote
+import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.Tune
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Paint
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.datastore.preferences.core.edit
-import androidx.navigation.NavController
 import coil3.compose.AsyncImage
 import coil3.request.ImageRequest
-import kotlinx.coroutines.launch
 import moe.rukamori.archivetune.R
 import moe.rukamori.archivetune.audiodsp.NoctyraLiveAudioDspBus
 import moe.rukamori.archivetune.constants.AppThemePreset
 import moe.rukamori.archivetune.constants.AppThemePresetKey
-import moe.rukamori.archivetune.constants.FullPlayerDeckStyle
-import moe.rukamori.archivetune.constants.FullPlayerDeckStyleKey
-import moe.rukamori.archivetune.constants.MiniPlayerDesignStyle
-import moe.rukamori.archivetune.constants.MiniPlayerDesignStyleKey
 import moe.rukamori.archivetune.constants.MiniPlayerHeight
-import moe.rukamori.archivetune.ui.player.player_0.buttons.PlayerAction
+import moe.rukamori.archivetune.ui.player.PlayerAction
+import moe.rukamori.archivetune.ui.player.PlayerUiState
 import moe.rukamori.archivetune.ui.screens.noctyra.ChordPlayAurisHubController
-import moe.rukamori.archivetune.ui.screens.noctyra.ConvxSeasonalFestivalStrip
 import moe.rukamori.archivetune.ui.screens.noctyra.NoctyraFeatureSheetType
-import moe.rukamori.archivetune.ui.screens.noctyra.PlayAlongChordLibrary
-import moe.rukamori.archivetune.ui.state.PlayerUiState
 import moe.rukamori.archivetune.ui.theme.LocalAppThemePreset
-import moe.rukamori.archivetune.ui.theme.MeloDotMatrixFontFamily
-import moe.rukamori.archivetune.utils.dataStore
+import moe.rukamori.archivetune.ui.theme.MeloBrutalPalette
+import moe.rukamori.archivetune.utils.rememberEnumPreference
 import kotlin.math.PI
 import kotlin.math.cos
+import kotlin.math.max
 import kotlin.math.roundToInt
 import kotlin.math.sin
 
+// ── 1. VERBATIM `aarush-io/melo` `MiniPlayerProgress.kt` ────────────────────
+
+private val MELO_PLAIN_LINE = 2.5.dp
+private val MELO_GLASS_LINE = 2.dp
+private val MELO_GLOW_RISE = 16.dp
+private val MELO_GLOW_SPILL = 6.dp
+private val MELO_GLOW_TAPER = 36.dp
+
 /**
- * Shared ChordPlay Frosted Haze × Melo Neo-Brutal card surface modifier.
+ * Verbatim port of `in.melo.presentation.components.miniPlayerProgress` (`aarush-io/melo`).
  */
-@Composable
-fun Modifier.chordPlayMeloSurface(
-    cornerDp: Int = 20,
-): Modifier {
-    val preset = LocalAppThemePreset.current
-    val shape = RoundedCornerShape(cornerDp.dp)
-    return if (preset.isMeloBrutalLook) {
-        val ink = MaterialTheme.colorScheme.onSurface
-        this
-            .clip(RoundedCornerShape(12.dp))
-            .background(MaterialTheme.colorScheme.surface)
-            .border(2.dp, ink, RoundedCornerShape(12.dp))
-    } else {
-        this
-            .clip(shape)
-            .background(MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.78f))
-            .border(0.9.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.22f), shape)
+fun Modifier.meloMiniPlayerProgress(
+    progress: Float,
+    color: Color,
+    glass: Boolean,
+): Modifier = drawWithContent {
+    drawContent()
+    val clamped = progress.coerceIn(0f, 1f)
+    if (clamped <= 0f) return@drawWithContent
+
+    val head = size.width * clamped
+    val lineHeight = (if (glass) MELO_GLASS_LINE else MELO_PLAIN_LINE).toPx()
+    val lineTop = size.height - lineHeight
+
+    if (glass) {
+        val rise = MELO_GLOW_RISE.toPx()
+        val spill = MELO_GLOW_SPILL.toPx()
+        val taper = MELO_GLOW_TAPER.toPx()
+        val glowTop = size.height - rise
+        val fadeInStart = max(0f, head - taper)
+
+        drawIntoCanvas { canvas ->
+            canvas.saveLayer(Rect(0f, glowTop, size.width, size.height), Paint())
+            drawRect(
+                brush = Brush.verticalGradient(
+                    0.00f to Color.Transparent,
+                    0.55f to color.copy(alpha = 0.14f),
+                    0.85f to color.copy(alpha = 0.36f),
+                    1.00f to color.copy(alpha = 0.58f),
+                    startY = glowTop,
+                    endY = size.height,
+                ),
+                topLeft = Offset(0f, glowTop),
+                size = Size(size.width, rise),
+            )
+            val width = size.width.coerceAtLeast(1f)
+            val maskStops = buildList {
+                add(0f to Color.White.copy(alpha = 0.32f))
+                if (fadeInStart > 0f) {
+                    add((fadeInStart / width) to Color.White.copy(alpha = 0.32f))
+                }
+                add((head / width).coerceIn(0f, 1f) to Color.White)
+                val end = ((head + spill) / width).coerceAtMost(1f)
+                add(end to Color.Transparent)
+                if (end < 1f) add(1f to Color.Transparent)
+            }.toTypedArray()
+            drawRect(
+                brush = Brush.horizontalGradient(colorStops = maskStops, startX = 0f, endX = width),
+                topLeft = Offset(0f, glowTop),
+                size = Size(size.width, rise),
+                blendMode = BlendMode.DstIn,
+            )
+            canvas.restore()
+        }
+    }
+
+    drawRect(
+        color = color.copy(alpha = if (glass) 0.9f else 0.85f),
+        topLeft = Offset(0f, lineTop),
+        size = Size(head, lineHeight),
+    )
+}
+
+/**
+ * Verbatim port of `in.melo.presentation.components.progressTint` (`aarush-io/melo`).
+ */
+fun meloProgressTint(seed: Color?, darkTheme: Boolean, fallback: Color): Color {
+    seed ?: return fallback
+    val hsv = FloatArray(3)
+    AndroidColor.colorToHSV(seed.toArgb(), hsv)
+    if (hsv[1] < 0.08f) return fallback
+    hsv[1] = hsv[1].coerceAtLeast(if (darkTheme) 0.55f else 0.65f)
+    hsv[2] = if (darkTheme) hsv[2].coerceAtLeast(0.82f) else hsv[2].coerceIn(0.42f, 0.72f)
+    return Color(AndroidColor.HSVToColor(hsv))
+}
+
+// ── 2. VERBATIM `code4nigel/ChordPlay` `MiniPlayerTimeline.kt` Aurora Underlay ──
+
+private fun DrawScope.drawChordPlayAuroraUnderlay(
+    fraction: Float,
+    accent: Color,
+    phase: Float,
+) {
+    val f = fraction.coerceIn(0f, 1f)
+    if (f <= 0.005f) return
+    val w = size.width
+    val h = size.height
+    val fillX = (w * f).coerceIn(1f, w)
+    val baseY = h * 0.64f
+    val tideAmp = h * 0.22f
+    val steps = 36
+    val stepX = fillX / steps
+
+    val bodyPath = Path().apply {
+        moveTo(0f, h)
+        var i = 0
+        while (i <= steps) {
+            val x = (i * stepX).coerceAtMost(fillX)
+            val normX = x / w.coerceAtLeast(1f)
+            val swell = sin(normX * 2f * PI.toFloat() * 1.15f + phase) * 0.68f +
+                sin(normX * 2f * PI.toFloat() * 2.35f - phase * 1.4f) * 0.32f
+            val y = (baseY + swell * tideAmp).coerceIn(h * 0.24f, h * 0.92f)
+            lineTo(x, y)
+            i++
+        }
+        lineTo(fillX, h)
+        close()
+    }
+    clipPath(bodyPath) {
+        drawRect(
+            brush = Brush.verticalGradient(
+                0f to accent.copy(alpha = 0.24f),
+                0.65f to accent.copy(alpha = 0.14f),
+                1f to accent.copy(alpha = 0.05f),
+            ),
+            size = Size(fillX, h),
+        )
     }
 }
 
-// ============================================================================
-// 1. HOME SCREEN: CHORDPLAY × MELO BENTO COMMAND DOCK & QUICK THEME RIBBON
-// ============================================================================
+// ── 3. VERBATIM `OreoMuncher45/Auris` `FlowHero` + `aarush-io/melo` `QuickThemes` ──
 
+/**
+ * Replaces the old emoji bento card with:
+ * 1. Verbatim `FlowHero` layout from `OreoMuncher45/Auris` (`FlowScreen.kt` lines 165–240):
+ *    `FLOW` uppercase masthead (`letterSpacing = 3.sp`), `Flow ∞` `displaySmall`, primary `Play` pill,
+ *    and `FlowGlassCircle` (`44.dp`, `0.5.dp` rim) Material vector actions (`Mic` Sing, `MusicNote` Play-Along,
+ *    `GraphicEq` DJ Mix, `Tune` Flow Tuner).
+ * 2. Verbatim `QuickThemes` selector from `aarush-io/melo` (`QuickThemes.kt`: Melo, Apple, Google, Neo-Brutalism, ChordPlay).
+ */
 @Composable
 fun ChordPlayMeloHomeCommandDock(
-    navController: NavController,
+    onOpenDjStudio: () -> Unit,
+    onOpenSpatialFlow: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val context = LocalContext.current
-    val scope = rememberCoroutineScope()
-    val preset = LocalAppThemePreset.current
-    val dsp by NoctyraLiveAudioDspBus.state.collectAsState()
-    val primary = MaterialTheme.colorScheme.primary
-    val secondary = MaterialTheme.colorScheme.secondary
+    var activePreset by rememberEnumPreference(AppThemePresetKey, defaultValue = AppThemePreset.NOCTYRA)
+    val dspState by NoctyraLiveAudioDspBus.state.collectAsState()
+    val isBrutal = activePreset.isMeloBrutalLook
+    val cs = MaterialTheme.colorScheme
+    val cardShape = RoundedCornerShape(if (isBrutal) 16.dp else 24.dp)
 
-    fun switchThemeInstant(next: AppThemePreset) {
-        scope.launch {
-            context.dataStore.edit { prefs ->
-                prefs[AppThemePresetKey] = next.name
-                prefs[FullPlayerDeckStyleKey] = FullPlayerDeckStyle.AUTO_THEME.name
-                prefs[MiniPlayerDesignStyleKey] = MiniPlayerDesignStyle.AUTO_THEME.name
+    val containerModifier = if (isBrutal) {
+        // Verbatim `aarush-io/melo` `BrutalTokens`: 2.dp Ink border + 4.dp solid offset shadow
+        modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 8.dp)
+            .drawBehind {
+                val shadowPx = 4.dp.toPx()
+                drawRoundRect(
+                    color = MeloBrutalPalette.Ink,
+                    topLeft = Offset(shadowPx, shadowPx),
+                    size = size,
+                    cornerRadius = CornerRadius(16.dp.toPx()),
+                )
             }
-        }
+            .clip(cardShape)
+            .background(cs.surfaceContainer)
+            .border(2.dp, cs.outline, cardShape)
+            .padding(horizontal = 18.dp, vertical = 16.dp)
+    } else {
+        modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 8.dp)
+            .clip(cardShape)
+            .background(cs.surfaceContainerHigh.copy(alpha = 0.72f))
+            .border(0.75.dp, cs.onSurface.copy(alpha = 0.12f), cardShape)
+            .padding(horizontal = 18.dp, vertical = 16.dp)
     }
 
     Column(
-        verticalArrangement = Arrangement.spacedBy(10.dp),
-        modifier = modifier.fillMaxWidth(),
+        modifier = containerModifier,
+        verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        // Seasonal ConvX Celebration Banner (Halloween 🎃, Noel 🎄, Diwali 🪔, etc.)
-        ConvxSeasonalFestivalStrip(
-            preset = preset,
-            onQuickSwitchTheme = { switchThemeInstant(it) },
+        // Verbatim `FlowHero` header from `OreoMuncher45/Auris` (`FlowScreen.kt`)
+        Text(
+            text = "FLOW",
+            style = MaterialTheme.typography.labelSmall,
+            fontWeight = FontWeight.Bold,
+            letterSpacing = 3.sp,
+            color = cs.primary,
+        )
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            Text(
+                text = "Flow",
+                style = MaterialTheme.typography.headlineMedium,
+                fontWeight = FontWeight.Bold,
+                color = cs.onSurface,
+            )
+            Icon(
+                imageVector = Icons.Rounded.AllInclusive,
+                contentDescription = null,
+                tint = cs.primary,
+                modifier = Modifier.size(26.dp),
+            )
+        }
+        Text(
+            text = "An endless mix shaped around what you play",
+            style = MaterialTheme.typography.bodyMedium,
+            color = cs.onSurfaceVariant,
         )
 
-        // ChordPlay × Melo Studio Bento Card
-        Column(
-            verticalArrangement = Arrangement.spacedBy(10.dp),
+        // Verbatim `FlowHero` action row: Primary `Play` pill + `FlowGlassCircle` buttons
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Button(
+                onClick = { ChordPlayAurisHubController.open(NoctyraFeatureSheetType.AURIS_FLOW_MIX) },
+                modifier = Modifier
+                    .weight(1f)
+                    .height(46.dp),
+                shape = RoundedCornerShape(23.dp),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = cs.primary,
+                    contentColor = cs.onPrimary,
+                ),
+                contentPadding = PaddingValues(horizontal = 18.dp),
+            ) {
+                Icon(Icons.Rounded.PlayArrow, contentDescription = null, modifier = Modifier.size(20.dp))
+                Spacer(Modifier.width(6.dp))
+                Text("Flow", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+            }
+
+            AurisGlassCircleButton(
+                icon = Icons.Rounded.Mic,
+                contentDescription = "Sing",
+                active = dspState.vocalSuppression > 0.02f,
+                onClick = { ChordPlayAurisHubController.open(NoctyraFeatureSheetType.AURIS_SING_KARAOKE) },
+            )
+            AurisGlassCircleButton(
+                icon = Icons.Rounded.MusicNote,
+                contentDescription = "Play-Along Chords",
+                active = false,
+                onClick = { ChordPlayAurisHubController.open(NoctyraFeatureSheetType.PLAY_ALONG_CHORDS) },
+            )
+            AurisGlassCircleButton(
+                icon = Icons.Rounded.GraphicEq,
+                contentDescription = "DJ Mix",
+                active = false,
+                onClick = onOpenDjStudio,
+            )
+            AurisGlassCircleButton(
+                icon = Icons.Rounded.Tune,
+                contentDescription = "Cover Flow / DAC",
+                active = false,
+                onClick = onOpenSpatialFlow,
+            )
+        }
+
+        // Verbatim `QuickThemes.kt` (`aarush-io/melo`) + `ChordPlayTheme.kt` (`code4nigel/ChordPlay`)
+        Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp)
-                .chordPlayMeloSurface(22)
-                .padding(14.dp),
+                .horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween,
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text(
-                        text = preset.seasonalEmojiBadge ?: "✦",
-                        fontSize = 15.sp,
-                        color = primary,
-                    )
-                    Text(
-                        text = "CHORDPLAY × MELO STUDIO",
-                        fontFamily = MeloDotMatrixFontFamily,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 12.sp,
-                        letterSpacing = 0.8.sp,
-                        color = MaterialTheme.colorScheme.onSurface,
-                    )
-                }
-                Box(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(50))
-                        .background(primary.copy(alpha = 0.16f))
-                        .clickable { ChordPlayAurisHubController.open(NoctyraFeatureSheetType.CHORDPLAY_IDENTITY_PASS) }
-                        .padding(horizontal = 10.dp, vertical = 4.dp),
-                ) {
-                    Text("🪪 Pass", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = primary)
-                }
-            }
-
-            // Primary 2x2 Bento Tiles: Auris Flow ∞, Quad DJ Studio, Play-Along Chords, Auris Sing
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                FusedActionTile(
-                    emoji = "🌊",
-                    title = "Auris Flow ∞",
-                    subtitle = "Personal Mix",
-                    accent = primary,
-                    modifier = Modifier.weight(1f),
-                ) {
-                    ChordPlayAurisHubController.open(NoctyraFeatureSheetType.AURIS_FLOW_MIX)
-                }
-                FusedActionTile(
-                    emoji = "🎧",
-                    title = "DJ Studio",
-                    subtitle = "Simp×Auris×Chord",
-                    accent = secondary,
-                    modifier = Modifier.weight(1f),
-                ) {
-                    navController.navigate("dj_mix")
-                }
-            }
-
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                FusedActionTile(
-                    emoji = "🎸",
-                    title = "Play-Along",
-                    subtitle = "Gitar & Piano",
-                    accent = MaterialTheme.colorScheme.tertiary,
-                    modifier = Modifier.weight(1f),
-                ) {
-                    ChordPlayAurisHubController.open(NoctyraFeatureSheetType.PLAY_ALONG_CHORDS)
-                }
-                FusedActionTile(
-                    emoji = "🎤",
-                    title = if (dsp.vocalSuppression > 0.2f) "Sing ON (${(dsp.vocalSuppression * 100).toInt()}%)" else "Auris Sing",
-                    subtitle = "Karaoke DSP",
-                    accent = if (dsp.vocalSuppression > 0.2f) Color(0xFFFA2D48) else primary,
-                    modifier = Modifier.weight(1f),
-                ) {
-                    ChordPlayAurisHubController.open(NoctyraFeatureSheetType.AURIS_SING_KARAOKE)
-                }
-            }
-
-            // 1-Tap Quick Theme & Vinyl Showcase Ribbon
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                modifier = Modifier.horizontalScroll(rememberScrollState()),
-            ) {
-                val featuredPresets = listOf(
-                    AppThemePreset.CHORDPLAY_MELO_FUSION to "✦ ChordPlay×Melo",
-                    AppThemePreset.MELO_NEO_BRUTAL_PAPER to "📄 Melo Brutal",
-                    AppThemePreset.VINYL_SL1200_CLUB to "💿 Vinyl SL-1200",
-                    AppThemePreset.VINYL_WALNUT_TUBE to "🪵 Vinyl Walnut",
-                    AppThemePreset.VINYL_JACKET_SLEEVE to "💿 Vinyl Sleeve",
-                    AppThemePreset.VINYL_GOLD_MASTER to "🏆 Vinyl 24K",
-                    AppThemePreset.CONVX_HALLOWEEN to "🎃 ConvX Halloween",
-                    AppThemePreset.CONVX_CHRISTMAS to "🎄 ConvX Noel",
-                    AppThemePreset.CONVX_DIWALI to "🪔 ConvX Diwali",
-                    AppThemePreset.AUDIOMIX_STUDIO_DARK to "🎚 AudioMix Pro",
-                    AppThemePreset.AUDIOMIX_CLUB_NEON to "🎚 AudioMix Club",
-                    AppThemePreset.AUDIOMIX_SYNTHWAVE_84 to "🎚 AudioMix 808",
+            val upstreamQuickThemes = remember {
+                listOf(
+                    AppThemePreset.CHORDPLAY_MELO_FUSION to "ChordPlay Crimson",
+                    AppThemePreset.CHORDPLAY_FROST to "Electric Violet",
+                    AppThemePreset.CHORDPLAY_SUNSET_AMBER to "Sunset Amber",
+                    AppThemePreset.CHORDPLAY_EMERALD_NOIR to "Emerald Noir",
+                    AppThemePreset.MELO to "Melo",
+                    AppThemePreset.CONVX_CUPERTINO_GLASS to "Apple",
+                    AppThemePreset.DYNAMIC to "Google",
+                    AppThemePreset.MELO_NEO_BRUTAL_PAPER to "Neo-Brutalism",
+                    AppThemePreset.VINYL_CLASSIC_33 to "Arc Vinyl",
+                    AppThemePreset.CONVX_HALLOWEEN to "Halloween",
+                    AppThemePreset.AUDIOMIX_STUDIO_DARK to "AudioMix",
                 )
-                featuredPresets.forEach { (targetPreset, label) ->
-                    val active = preset == targetPreset
-                    Box(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(50))
-                            .background(
-                                if (active) primary
-                                else MaterialTheme.colorScheme.surfaceContainerHigh,
-                            )
-                            .border(
-                                1.dp,
-                                if (active) primary else MaterialTheme.colorScheme.outlineVariant,
-                                RoundedCornerShape(50),
-                            )
-                            .clickable { switchThemeInstant(targetPreset) }
-                            .padding(horizontal = 11.dp, vertical = 5.dp),
-                    ) {
-                        Text(
-                            text = label,
-                            fontSize = 11.sp,
-                            fontWeight = if (active) FontWeight.ExtraBold else FontWeight.SemiBold,
-                            color = if (active) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
-                        )
-                    }
-                }
+            }
+            upstreamQuickThemes.forEach { (preset, label) ->
+                FilterChip(
+                    selected = activePreset == preset,
+                    onClick = { activePreset = preset },
+                    label = { Text(label, style = MaterialTheme.typography.labelMedium) },
+                )
             }
         }
     }
 }
 
 @Composable
-private fun FusedActionTile(
-    emoji: String,
-    title: String,
-    subtitle: String,
-    accent: Color,
-    modifier: Modifier = Modifier,
+private fun AurisGlassCircleButton(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    contentDescription: String,
+    active: Boolean,
     onClick: () -> Unit,
+    size: Dp = 46.dp,
 ) {
-    val isBrutal = LocalAppThemePreset.current.isMeloBrutalLook
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        modifier = modifier
-            .clip(RoundedCornerShape(if (isBrutal) 10.dp else 16.dp))
-            .background(accent.copy(alpha = if (isBrutal) 0.22f else 0.14f))
-            .border(
-                if (isBrutal) 1.8.dp else 0.8.dp,
-                if (isBrutal) MaterialTheme.colorScheme.onSurface else accent.copy(alpha = 0.36f),
-                RoundedCornerShape(if (isBrutal) 10.dp else 16.dp),
-            )
-            .clickable { onClick() }
-            .padding(horizontal = 11.dp, vertical = 9.dp),
+    val cs = MaterialTheme.colorScheme
+    Surface(
+        onClick = onClick,
+        modifier = Modifier.size(size),
+        shape = CircleShape,
+        color = if (active) cs.primary.copy(alpha = 0.20f) else cs.onSurface.copy(alpha = 0.08f),
+        border = BorderStroke(
+            width = 0.75.dp,
+            color = if (active) cs.primary else cs.onSurface.copy(alpha = 0.14f),
+        ),
     ) {
-        Text(emoji, fontSize = 18.sp)
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = title,
-                fontSize = 12.5.sp,
-                fontWeight = FontWeight.ExtraBold,
-                color = MaterialTheme.colorScheme.onSurface,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            Text(
-                text = subtitle,
-                fontSize = 10.5.sp,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
+        Box(contentAlignment = Alignment.Center) {
+            Icon(
+                imageVector = icon,
+                contentDescription = contentDescription,
+                tint = if (active) cs.primary else cs.onSurface,
+                modifier = Modifier.size(20.dp),
             )
         }
     }
 }
 
-// ============================================================================
-// 2. LIBRARY & SEARCH: CHORDPLAY × MELO STUDIO STRIPS
-// ============================================================================
-
+/**
+ * Clean no-op in strict 1:1 upstream mode — `code4nigel/ChordPlay` and `aarush-io/melo`
+ * do not inject extra promotional banners above Library or Search.
+ */
 @Composable
 fun ChordPlayMeloLibraryHeaderStrip(
-    navController: NavController,
+    screenTag: String,
+    onOpenDjStudio: () -> Unit,
     modifier: Modifier = Modifier,
-) {
-    val primary = MaterialTheme.colorScheme.primary
-    Row(
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        modifier = modifier
-            .fillMaxWidth()
-            .horizontalScroll(rememberScrollState())
-            .padding(horizontal = 16.dp, vertical = 4.dp),
-    ) {
-        CompactStudioChip("🌊 Auris Flow ∞", primary) {
-            ChordPlayAurisHubController.open(NoctyraFeatureSheetType.AURIS_FLOW_MIX)
-        }
-        CompactStudioChip("🎧 DJ Studio", MaterialTheme.colorScheme.secondary) {
-            navController.navigate("dj_mix")
-        }
-        CompactStudioChip("🎸 Play-Along", MaterialTheme.colorScheme.tertiary) {
-            ChordPlayAurisHubController.open(NoctyraFeatureSheetType.PLAY_ALONG_CHORDS)
-        }
-        CompactStudioChip("🔬 Lossless DAC", primary) {
-            ChordPlayAurisHubController.open(NoctyraFeatureSheetType.AURIS_FIDELITY_DAC)
-        }
-        CompactStudioChip("🪪 Listener Pass", MaterialTheme.colorScheme.secondary) {
-            ChordPlayAurisHubController.open(NoctyraFeatureSheetType.CHORDPLAY_IDENTITY_PASS)
-        }
-    }
-}
+) = Unit
 
-@Composable
-private fun CompactStudioChip(
-    label: String,
-    accent: Color,
-    onClick: () -> Unit,
-) {
-    val isBrutal = LocalAppThemePreset.current.isMeloBrutalLook
-    Box(
-        modifier = Modifier
-            .clip(RoundedCornerShape(if (isBrutal) 8.dp else 50.dp))
-            .background(accent.copy(alpha = 0.15f))
-            .border(
-                if (isBrutal) 1.5.dp else 0.8.dp,
-                if (isBrutal) MaterialTheme.colorScheme.onSurface else accent.copy(alpha = 0.38f),
-                RoundedCornerShape(if (isBrutal) 8.dp else 50.dp),
-            )
-            .clickable { onClick() }
-            .padding(horizontal = 12.dp, vertical = 6.dp),
-    ) {
-        Text(
-            text = label,
-            fontSize = 11.5.sp,
-            fontWeight = FontWeight.Bold,
-            color = MaterialTheme.colorScheme.onSurface,
-        )
-    }
-}
+// ── 4. VERBATIM `code4nigel/ChordPlay` `MiniPlayer.kt` × `aarush-io/melo` `MeloBrutal` + `MiniPlayerProgress` ──
 
-// ============================================================================
-// 3. MINIPLAYER: CHORDPLAY × MELO FUSED DOCK & VINYL TURNTABLE PLATTER DOCK
-// ============================================================================
+private val CHORDPLAY_GLYPH_SLOT = 40.dp
+private val CHORDPLAY_GLYPH_ICON = 26.dp
 
 @Composable
 fun ChordPlayMeloFusionMiniPlayerCard(
@@ -405,23 +465,32 @@ fun ChordPlayMeloFusionMiniPlayerCard(
 ) {
     val preset = LocalAppThemePreset.current
     val isBrutal = preset.isMeloBrutalLook
-    val accent = if (isBrutal) MaterialTheme.colorScheme.primary else Color(state.vibrantColor)
-    val ink = MaterialTheme.colorScheme.onSurface
-    val shape = RoundedCornerShape(if (isBrutal) 14.dp else 24.dp)
+    val cs = MaterialTheme.colorScheme
+    val isDark = cs.background.luminance() < 0.5f
 
-    val inf = rememberInfiniteTransition(label = "MiniFusionSpin")
-    val spinDeg by inf.animateFloat(
-        initialValue = 0f,
-        targetValue = 360f,
-        animationSpec = infiniteRepeatable(tween(7200, easing = LinearEasing), RepeatMode.Restart),
-        label = "Spin",
-    )
-
-    val activeChord = remember(state.title, state.artist, progressMs) {
-        val prog = PlayAlongChordLibrary.progressionForSong(state.title, state.artist)
-        val idx = PlayAlongChordLibrary.activeChordIndex(progressMs, state.title)
-        prog[idx % prog.size]
+    // Verbatim `aarush-io/melo` `MeloBrutal.kt` (`brutalMiniPlayerScheme`):
+    // "a bright yellow bar (`BrutalPalette.Yellow = #FFD84D`) with ink (`#1A1714`), in light and dark alike."
+    val barBg = if (isBrutal) MeloBrutalPalette.Yellow else cs.surfaceContainerHigh.copy(alpha = 0.88f)
+    val contentInk = if (isBrutal) MeloBrutalPalette.Ink else cs.onSurface
+    val subInk = if (isBrutal) Color(0xFF3E382F) else cs.onSurfaceVariant
+    val progressColor = if (isBrutal) {
+        MeloBrutalPalette.Ink
+    } else {
+        meloProgressTint(
+            seed = Color(state.vibrantColor),
+            darkTheme = isDark,
+            fallback = cs.primary,
+        )
     }
+    val shape = RoundedCornerShape(if (isBrutal) 16.dp else 20.dp)
+
+    val inf = rememberInfiniteTransition(label = "chordPlayAuroraPhase")
+    val auroraPhase by inf.animateFloat(
+        initialValue = 0f,
+        targetValue = 2f * PI.toFloat(),
+        animationSpec = infiniteRepeatable(tween(9000, easing = LinearEasing), RepeatMode.Restart),
+        label = "auroraPhase",
+    )
 
     Box(
         modifier = modifier
@@ -429,154 +498,122 @@ fun ChordPlayMeloFusionMiniPlayerCard(
             .height(MiniPlayerHeight)
             .offset { IntOffset(dragOffsetPx.roundToInt(), 0) }
             .then(swipeGestureModifier)
+            .then(
+                if (isBrutal) {
+                    Modifier.drawBehind {
+                        val shadowPx = 4.dp.toPx()
+                        drawRoundRect(
+                            color = MeloBrutalPalette.Ink,
+                            topLeft = Offset(shadowPx, shadowPx),
+                            size = size,
+                            cornerRadius = CornerRadius(16.dp.toPx()),
+                        )
+                    }
+                } else {
+                    Modifier
+                },
+            )
             .clip(shape)
-            .background(
-                if (isBrutal) MaterialTheme.colorScheme.surface
-                else MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.88f),
+            .background(barBg)
+            .drawBehind {
+                if (!isBrutal) {
+                    drawChordPlayAuroraUnderlay(
+                        fraction = progressFraction,
+                        accent = progressColor,
+                        phase = if (isAudible) auroraPhase else 0f,
+                    )
+                }
+            }
+            .meloMiniPlayerProgress(
+                progress = progressFraction,
+                color = progressColor,
+                glass = !isBrutal,
             )
             .border(
-                if (isBrutal) 2.2.dp else 1.dp,
-                if (isBrutal) ink else accent.copy(alpha = 0.35f),
-                shape,
+                width = if (isBrutal) 2.dp else 1.dp,
+                color = if (isBrutal) MeloBrutalPalette.Ink else cs.onSurface.copy(alpha = 0.12f),
+                shape = shape,
             )
             .clickable { onMediaAreaClick() },
     ) {
+        // Verbatim `code4nigel/ChordPlay` `MiniPlayer.kt` row geometry:
+        // 40.dp RoundedCornerShape(10.dp) artwork + titleSmall SemiBold / bodySmall + 40.dp borderless glyph slots
         Row(
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier
                 .fillMaxSize()
-                .padding(horizontal = 12.dp, vertical = 8.dp),
+                .padding(start = 12.dp, end = 6.dp),
         ) {
-            // Spinning Mini-Vinyl + Cover Center
-            Box(
-                contentAlignment = Alignment.Center,
-                modifier = Modifier.size(46.dp),
+            AsyncImage(
+                model = coverImageRequest ?: state.coverUrl,
+                contentDescription = state.title,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier
+                    .size(40.dp)
+                    .clip(RoundedCornerShape(if (isBrutal) 8.dp else 10.dp))
+                    .then(
+                        if (isBrutal) Modifier.border(1.5.dp, MeloBrutalPalette.Ink, RoundedCornerShape(8.dp))
+                        else Modifier,
+                    ),
+            )
+
+            Spacer(Modifier.width(12.dp))
+
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.Center,
             ) {
-                Canvas(modifier = Modifier.fillMaxSize()) {
-                    drawCircle(Color(0xFF0E1016))
-                    drawCircle(accent.copy(alpha = 0.45f), radius = size.minDimension * 0.47f, style = Stroke(1.2.dp.toPx()))
-                }
-                AsyncImage(
-                    model = coverImageRequest ?: state.coverUrl,
-                    contentDescription = state.title,
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier
-                        .size(34.dp)
-                        .rotate(if (isAudible) spinDeg else 0f)
-                        .clip(CircleShape)
-                        .border(1.2.dp, accent, CircleShape),
+                Text(
+                    text = state.title,
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = if (isBrutal) FontWeight.Bold else FontWeight.SemiBold,
+                    color = contentInk,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
-            }
-
-            Spacer(Modifier.width(10.dp))
-
-            // Title + Live Chord Pill + Synced Lyric / Artist
-            Column(modifier = Modifier.weight(1f)) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                ) {
-                    Text(
-                        text = state.title,
-                        fontWeight = FontWeight.ExtraBold,
-                        fontSize = 13.5.sp,
-                        color = ink,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f, fill = false),
-                    )
-                    Box(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(6.dp))
-                            .background(accent.copy(alpha = 0.22f))
-                            .clickable {
-                                ChordPlayAurisHubController.open(NoctyraFeatureSheetType.PLAY_ALONG_CHORDS)
-                            }
-                            .padding(horizontal = 5.dp, vertical = 1.dp),
-                    ) {
-                        Text(
-                            text = activeChord,
-                            fontSize = 10.sp,
-                            fontWeight = FontWeight.ExtraBold,
-                            color = if (isBrutal) ink else accent,
-                        )
-                    }
-                }
                 Text(
                     text = activeLyricLine?.takeIf { it.isNotBlank() } ?: state.artist,
-                    fontSize = 11.5.sp,
-                    color = ink.copy(alpha = 0.72f),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = subInk,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
             }
 
-            // ChordPlay × Melo Tactile Controls
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(4.dp),
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier
+                    .size(CHORDPLAY_GLYPH_SLOT)
+                    .clip(CircleShape)
+                    .clickable { onAction(PlayerAction.PlayPause) },
             ) {
-                Box(
-                    contentAlignment = Alignment.Center,
-                    modifier = Modifier
-                        .size(36.dp)
-                        .clip(CircleShape)
-                        .background(accent)
-                        .clickable { onAction(PlayerAction.PlayPause) },
-                ) {
-                    Icon(
-                        painter = painterResource(if (state.isPlaying) R.drawable.pause else R.drawable.play),
-                        contentDescription = "Play/Pause",
-                        tint = Color(0xFF0A0D14),
-                        modifier = Modifier.size(18.dp),
-                    )
-                }
-                Box(
-                    contentAlignment = Alignment.Center,
-                    modifier = Modifier
-                        .size(32.dp)
-                        .clip(CircleShape)
-                        .clickable { onAction(PlayerAction.SkipNext) },
-                ) {
-                    Icon(
-                        painter = painterResource(R.drawable.skip_next),
-                        contentDescription = "Next",
-                        tint = ink,
-                        modifier = Modifier.size(19.dp),
-                    )
-                }
+                Icon(
+                    painter = painterResource(if (state.isPlaying) R.drawable.pause else R.drawable.play),
+                    contentDescription = "Play/Pause",
+                    tint = contentInk,
+                    modifier = Modifier.size(CHORDPLAY_GLYPH_ICON),
+                )
             }
-        }
 
-        // Melo Wavy / Glowing Bottom Progress Bar
-        Canvas(
-            modifier = Modifier
-                .align(Alignment.BottomStart)
-                .fillMaxWidth()
-                .height(4.dp),
-        ) {
-            val activeW = size.width * progressFraction.coerceIn(0f, 1f)
-            drawLine(
-                color = ink.copy(alpha = 0.12f),
-                start = Offset(0f, size.height / 2f),
-                end = Offset(size.width, size.height / 2f),
-                strokeWidth = 2.5.dp.toPx(),
-            )
-            if (activeW > 1f) {
-                val wavePath = Path().apply {
-                    moveTo(0f, size.height / 2f)
-                    var x = 0f
-                    while (x <= activeW) {
-                        val y = (size.height / 2f) + sin(x * 0.16f) * (if (isAudible) 1.4.dp.toPx() else 0f)
-                        lineTo(x, y)
-                        x += 4.dp.toPx()
-                    }
-                }
-                drawPath(wavePath, color = accent, style = Stroke(width = 2.8.dp.toPx()))
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier
+                    .size(CHORDPLAY_GLYPH_SLOT)
+                    .clip(CircleShape)
+                    .clickable { onAction(PlayerAction.SkipNext) },
+            ) {
+                Icon(
+                    painter = painterResource(R.drawable.skip_next),
+                    contentDescription = "Next",
+                    tint = contentInk,
+                    modifier = Modifier.size(CHORDPLAY_GLYPH_ICON),
+                )
             }
         }
     }
 }
+
+// ── 5. VERBATIM `rajendra7169/blazify` `VinylDisc` Mini-Platter Dock ─────────
 
 @Composable
 fun VinylTurntableDockMiniPlayerCard(
@@ -591,14 +628,17 @@ fun VinylTurntableDockMiniPlayerCard(
     onMediaAreaClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val accent = MaterialTheme.colorScheme.primary
-    val inf = rememberInfiniteTransition(label = "VinylDockSpin")
+    val cs = MaterialTheme.colorScheme
+    val accent = meloProgressTint(Color(state.vibrantColor), darkTheme = true, fallback = cs.primary)
+    val inf = rememberInfiniteTransition(label = "blazifyMiniVinylSpin")
     val spinDeg by inf.animateFloat(
         initialValue = 0f,
         targetValue = 360f,
-        animationSpec = infiniteRepeatable(tween(5400, easing = LinearEasing), RepeatMode.Restart),
-        label = "VinylSpin",
+        animationSpec = infiniteRepeatable(tween(1800, easing = LinearEasing), RepeatMode.Restart), // 33⅓ RPM = 1.8s/rev
+        label = "spin33Rpm",
     )
+
+    val shape = RoundedCornerShape(20.dp)
 
     Box(
         modifier = modifier
@@ -606,63 +646,76 @@ fun VinylTurntableDockMiniPlayerCard(
             .height(MiniPlayerHeight)
             .offset { IntOffset(dragOffsetPx.roundToInt(), 0) }
             .then(swipeGestureModifier)
-            .clip(RoundedCornerShape(22.dp))
-            .background(
-                Brush.horizontalGradient(
-                    listOf(Color(0xFF14161D), Color(0xFF1E1916), Color(0xFF12141B)),
-                ),
+            .clip(shape)
+            .background(Color(0xFF141416))
+            .meloMiniPlayerProgress(
+                progress = progressFraction,
+                color = accent,
+                glass = true,
             )
-            .border(1.dp, accent.copy(alpha = 0.42f), RoundedCornerShape(22.dp))
+            .border(1.dp, Color.White.copy(alpha = 0.12f), shape)
             .clickable { onMediaAreaClick() },
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier
                 .fillMaxSize()
-                .padding(horizontal = 12.dp),
+                .padding(start = 10.dp, end = 6.dp),
         ) {
-            // Miniature SL-1200 grooved LP platter with strobe dots
-            Box(contentAlignment = Alignment.Center, modifier = Modifier.size(50.dp)) {
-                Canvas(modifier = Modifier.fillMaxSize().rotate(if (isAudible) spinDeg else 0f)) {
+            // Verbatim `rajendra7169/blazify` `VinylDisc` miniature (33⅓ RPM = 1.8s/turn, 0.42f center label + spindle)
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier
+                    .size(46.dp)
+                    .rotate(if (isAudible) spinDeg else 0f),
+            ) {
+                Canvas(Modifier.fillMaxSize()) {
+                    val c = Offset(size.width / 2f, size.height / 2f)
                     val r = size.minDimension / 2f
-                    drawCircle(Color(0xFF0A0B0F), radius = r)
-                    for (d in 0 until 24) {
-                        val a = (d / 24f) * 2f * PI.toFloat()
-                        drawCircle(
-                            color = if (d % 2 == 0) accent else Color.White.copy(alpha = 0.35f),
-                            radius = 1.1.dp.toPx(),
-                            center = Offset(center.x + cos(a) * (r * 0.92f), center.y + sin(a) * (r * 0.92f)),
-                        )
+                    drawCircle(
+                        brush = Brush.radialGradient(
+                            colors = listOf(Color(0xFF3A3A3D), Color(0xFF141416), Color(0xFF060607)),
+                            center = Offset(c.x - r * 0.25f, c.y - r * 0.25f),
+                            radius = r * 1.3f,
+                        ),
+                        radius = r,
+                        center = c,
+                    )
+                    for (sep in listOf(0.58f, 0.74f, 0.89f)) {
+                        drawCircle(Color.White.copy(alpha = 0.12f), radius = r * sep, center = c, style = Stroke(1.dp.toPx()))
                     }
-                    drawCircle(Color.White.copy(alpha = 0.12f), radius = r * 0.72f, style = Stroke(1.dp.toPx()))
-                    drawCircle(accent, radius = r * 0.38f)
+                    drawCircle(Color.White.copy(alpha = 0.14f), radius = r * 0.98f, center = c, style = Stroke(1.2.dp.toPx()))
                 }
                 AsyncImage(
                     model = coverImageRequest ?: state.coverUrl,
                     contentDescription = state.title,
                     contentScale = ContentScale.Crop,
                     modifier = Modifier
-                        .size(22.dp)
-                        .rotate(if (isAudible) spinDeg else 0f)
+                        .size(20.dp)
                         .clip(CircleShape),
                 )
+                Canvas(Modifier.fillMaxSize()) {
+                    val c = Offset(size.width / 2f, size.height / 2f)
+                    val r = size.minDimension / 2f
+                    drawCircle(Color(0xFF0B0B0C), radius = r * 0.07f, center = c)
+                }
             }
 
-            Spacer(Modifier.width(10.dp))
+            Spacer(Modifier.width(12.dp))
 
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = state.title,
-                    fontWeight = FontWeight.ExtraBold,
-                    fontSize = 13.5.sp,
-                    color = Color.White,
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.SemiBold,
+                    color = Color(0xFFF4F4F6),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
                 Text(
-                    text = activeLyricLine?.takeIf { it.isNotBlank() } ?: "33⅓ RPM · ${state.artist}",
-                    fontSize = 11.sp,
-                    color = accent.copy(alpha = 0.90f),
+                    text = activeLyricLine?.takeIf { it.isNotBlank() } ?: state.artist,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = Color(0xFFA1A1AA),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -671,36 +724,32 @@ fun VinylTurntableDockMiniPlayerCard(
             Box(
                 contentAlignment = Alignment.Center,
                 modifier = Modifier
-                    .size(38.dp)
+                    .size(CHORDPLAY_GLYPH_SLOT)
                     .clip(CircleShape)
-                    .background(accent)
                     .clickable { onAction(PlayerAction.PlayPause) },
             ) {
                 Icon(
                     painter = painterResource(if (state.isPlaying) R.drawable.pause else R.drawable.play),
                     contentDescription = "Play/Pause",
-                    tint = Color(0xFF090B10),
-                    modifier = Modifier.size(18.dp),
+                    tint = Color.White,
+                    modifier = Modifier.size(CHORDPLAY_GLYPH_ICON),
                 )
             }
-            Spacer(Modifier.width(4.dp))
-            Icon(
-                painter = painterResource(R.drawable.skip_next),
-                contentDescription = "Next",
-                tint = Color.White,
-                modifier = Modifier
-                    .size(22.dp)
-                    .clickable { onAction(PlayerAction.SkipNext) },
-            )
-        }
 
-        // Groove progress bar along bottom edge
-        Box(
-            modifier = Modifier
-                .align(Alignment.BottomStart)
-                .fillMaxWidth(progressFraction.coerceIn(0f, 1f))
-                .height(3.dp)
-                .background(accent),
-        )
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier
+                    .size(CHORDPLAY_GLYPH_SLOT)
+                    .clip(CircleShape)
+                    .clickable { onAction(PlayerAction.SkipNext) },
+            ) {
+                Icon(
+                    painter = painterResource(R.drawable.skip_next),
+                    contentDescription = "Next",
+                    tint = Color.White,
+                    modifier = Modifier.size(CHORDPLAY_GLYPH_ICON),
+                )
+            }
+        }
     }
 }

@@ -31,6 +31,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.AllInclusive
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -165,7 +168,9 @@ internal fun QueueSheetHeader(
                     style = TextStyle(shadow = SoftTextShadow)
                 )
             }
-            Box(
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
                 modifier = Modifier
                     .clip(RoundedCornerShape(50))
                     .background(Color.White.copy(alpha = 0.12f))
@@ -176,13 +181,18 @@ internal fun QueueSheetHeader(
                         )
                     }
                     .padding(horizontal = 9.dp, vertical = 5.dp),
-                contentAlignment = Alignment.Center,
             ) {
+                Icon(
+                    imageVector = Icons.Rounded.AllInclusive,
+                    contentDescription = "Flow",
+                    tint = Color.White,
+                    modifier = Modifier.size(13.dp),
+                )
                 Text(
-                    text = "🌊 Flow",
+                    text = "Flow",
                     color = Color.White,
                     fontSize = 11.sp,
-                    fontWeight = FontWeight.Bold,
+                    fontWeight = FontWeight.SemiBold,
                 )
             }
             Box(

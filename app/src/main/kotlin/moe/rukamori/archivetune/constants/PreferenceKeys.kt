@@ -793,6 +793,8 @@ val HideAiMusicEnabledKey = booleanPreferencesKey("noctyra_hide_ai_music_enabled
 val ArtistSignatureWatermarkKey = booleanPreferencesKey("noctyra_artist_signature_watermark")
 val PlayAlongInlineEnabledKey = booleanPreferencesKey("noctyra_play_along_inline_enabled")
 val PlayAlongLeftHandedKey = booleanPreferencesKey("noctyra_play_along_left_handed")
+val PlayAlongCapoFretKey = intPreferencesKey("noctyra_play_along_capo_fret")
+val PlayAlongInstrumentKey = stringPreferencesKey("noctyra_play_along_instrument")
 
 enum class LiquidGlassTintMode {
     AUTO_SONG,

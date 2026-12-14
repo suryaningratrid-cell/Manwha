@@ -1,11 +1,10 @@
 /*
- * Noctyra Music (2026) | SimpMusic × Auris × ChordPlay × ConvX Live DSP Processor
- * Combines:
- *  - Native 24 dB/oct DJ LPF + HPF + 200 Hz Bass-Swap Shelf (`libyuma_analysis.so`)
- *  - SimpMusic `EchoKernel.kt` (`af_aecho` multi-tap tempo-synced stereo ring buffer)
- *  - Auris `Sing` Real-Time Lead Vocal Reducer (Mid/Side Vocal-Band Cancellation preserving sub-bass & air)
- *  - ConvX / Vinyl Turntable Analog Dust Crackle & Live Manual DJ Filter / Stereo Width Bus
- * GPL-3.0 License
+ * Noctyra Music | Authentic Multi-Engine Live Audio DSP Processor
+ * Ports verbatim algorithms from:
+ *  - OreoMuncher45/Auris: `SingMethod` (`ORIGINAL`, `BAND_LIMITED`, `VOICE_GATE` via `AurisVocalCutEngines.kt`)
+ *  - cosmictaserdev-creator/Convx: `DjAmbiencePrograms` (`DelayType`: STEREO, PING_PONG, TAPE, FILTERED, SLAPBACK)
+ *  - SimpMusic `EchoKernel.kt` + Native 24 dB/oct DJ LPF/HPF/Bass-Swap (`libyuma_analysis.so`)
+ * GPL-3.0-or-later
  */
 
 package moe.rukamori.archivetune.audiodsp
@@ -20,30 +19,39 @@ import kotlinx.coroutines.flow.asStateFlow
 import timber.log.Timber
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
-import kotlin.math.PI
 import kotlin.math.abs
-import kotlin.math.exp
 import kotlin.math.pow
 
 /**
- * Global zero-latency live DSP bus shared between Noctyra's ExoPlayer audio pipeline and:
- * - Auris `Sing` Vocal Reducer (Karaoke lead-vocal attenuation)
- * - SimpMusic × Auris × ChordPlay × ConvX DJ Studio (Manual Filter Sweep, Bass Punch, Echo Tail, Stereo Width)
- * - Vinyl / Turntable Decks (33⅓ RPM warm analog vinyl crackle ambience)
+ * Ported from `cosmictaserdev-creator/Convx` (`com.convx.music.playback.dj.DjAmbiencePrograms.kt`).
  */
+enum class ConvxDelayType(val label: String, val defaultFeedback: Float, val defaultDelayMs: Float) {
+    STEREO("Stereo", 0.52f, 320f),
+    PING_PONG("Ping-Pong", 0.58f, 280f),
+    TAPE("Tape", 0.62f, 360f),
+    FILTERED("Filtered", 0.56f, 300f),
+    SLAPBACK("Slapback", 0.24f, 115f),
+}
+
 object NoctyraLiveAudioDspBus {
     data class Snapshot(
-        val vocalSuppression: Float = 0f,       // 0f = Normal, 0.85f = Auris Sing Karaoke, 1f = Full Vocal Cut
-        val manualFilterKnob: Float = 0f,       // -1f = 240Hz LPF, 0f = Bypass, +1f = 2400Hz HPF
-        val manualBassBoostDb: Float = 0f,      // -12f .. +10f dB sub-bass shelf
-        val manualEchoSend: Float = 0f,         // 0f .. 0.85f live DJ echo tail
-        val stereoWidth: Float = 1f,            // 0f mono .. 1f normal .. 1.6f wide club stage
-        val vinylCrackleLevel: Float = 0f,      // 0f off .. 1f warm 33⅓ RPM vinyl dust crackle
-        val aurisVocalGateOnMix: Boolean = true // Auto-duck outgoing mid vocals during crossfade
+        val vocalSuppression: Float = 0f,
+        val singMethod: AurisSingMethod = AurisSingMethod.VOICE_GATE,
+        val manualFilterKnob: Float = 0f,
+        val manualBassBoostDb: Float = 0f,
+        val manualEchoSend: Float = 0f,
+        val convxDelayType: ConvxDelayType = ConvxDelayType.PING_PONG,
+        val stereoWidth: Float = 1f,
+        val vinylCrackleLevel: Float = 0f,
+        val aurisVocalGateOnMix: Boolean = true,
     )
 
     @Volatile
     var vocalSuppression: Float = 0f
+        private set
+
+    @Volatile
+    var singMethod: AurisSingMethod = AurisSingMethod.VOICE_GATE
         private set
 
     @Volatile
@@ -56,6 +64,10 @@ object NoctyraLiveAudioDspBus {
 
     @Volatile
     var manualEchoSend: Float = 0f
+        private set
+
+    @Volatile
+    var convxDelayType: ConvxDelayType = ConvxDelayType.PING_PONG
         private set
 
     @Volatile
@@ -79,6 +91,11 @@ object NoctyraLiveAudioDspBus {
         _state.value = _state.value.copy(vocalSuppression = v)
     }
 
+    fun setSingMethod(method: AurisSingMethod) {
+        singMethod = method
+        _state.value = _state.value.copy(singMethod = method)
+    }
+
     fun setManualFilterKnob(knob: Float) {
         val v = knob.coerceIn(-1f, 1f)
         manualFilterKnob = v
@@ -95,6 +112,11 @@ object NoctyraLiveAudioDspBus {
         val v = wet.coerceIn(0f, 0.85f)
         manualEchoSend = v
         _state.value = _state.value.copy(manualEchoSend = v)
+    }
+
+    fun setConvxDelayType(type: ConvxDelayType) {
+        convxDelayType = type
+        _state.value = _state.value.copy(convxDelayType = type)
     }
 
     fun setStereoWidth(width: Float) {
@@ -121,13 +143,16 @@ object NoctyraLiveAudioDspBus {
         manualEchoSend = 0f
         stereoWidth = 1f
         vinylCrackleLevel = 0f
-        _state.value = Snapshot(aurisVocalGateOnMix = aurisVocalGateOnMix)
+        _state.value = Snapshot(
+            singMethod = singMethod,
+            convxDelayType = convxDelayType,
+            aurisVocalGateOnMix = aurisVocalGateOnMix,
+        )
     }
 
     fun manualLowPassHz(): Double {
         val k = manualFilterKnob
         if (k >= -0.02f) return 20_000.0
-        // Map -0.02 .. -1.0 exponentially from 18,000 Hz down to 220 Hz
         val t = ((-k - 0.02f) / 0.98f).coerceIn(0f, 1f).toDouble()
         return 18_000.0 * (220.0 / 18_000.0).pow(t)
     }
@@ -135,7 +160,6 @@ object NoctyraLiveAudioDspBus {
     fun manualHighPassHz(): Double {
         val k = manualFilterKnob
         if (k <= 0.02f) return 20.0
-        // Map +0.02 .. +1.0 exponentially from 30 Hz up to 2,800 Hz
         val t = ((k - 0.02f) / 0.98f).coerceIn(0f, 1f).toDouble()
         return 30.0 * (2_800.0 / 30.0).pow(t)
     }
@@ -169,7 +193,6 @@ class DjFilterAudioProcessor : BaseAudioProcessor() {
     @Volatile
     var gain: Double = 1.0
 
-    // SimpMusic EchoKernel + Auris rideEchoOut parameters
     @Volatile
     var echoWetMix: Float = 0f
 
@@ -182,7 +205,6 @@ class DjFilterAudioProcessor : BaseAudioProcessor() {
     @Volatile
     var echoDecay: Float = 0.56f
 
-    // SimpMusic SleepFadeAudioProcessor smooth sleep-timer multiplier
     @Volatile
     var sleepFadeGain: Float = 1f
 
@@ -210,9 +232,7 @@ class DjFilterAudioProcessor : BaseAudioProcessor() {
         echoWetMix = 0f
         echoDryGain = 1f
         echoTailFramesLeft = 0
-        if (echoRing.isNotEmpty()) {
-            echoRing.fill(0f)
-        }
+        if (echoRing.isNotEmpty()) echoRing.fill(0f)
         echoWriteFrame = 0
     }
 
@@ -222,15 +242,19 @@ class DjFilterAudioProcessor : BaseAudioProcessor() {
     private var nativeFilterState = DoubleArray(0)
     private var bypassLogged = false
 
-    // Stereo/multichannel circular delay buffer (`af_aecho` style)
     private var echoRing = FloatArray(0)
     private var echoCapacityFrames = 0
     private var echoWriteFrame = 0
     private var echoTailFramesLeft = 0
+    private var tapeDampL = 0f
+    private var tapeDampR = 0f
 
-    // Auris `Sing` Mid-band vocal isolation state + Vinyl crackle synthesis state
-    private var midBassState = 0f
-    private var midAirState = 0f
+    // Exact 3 Auris `SingEngine` instances ported 1:1 from OreoMuncher45/Auris
+    private val singOriginal = AurisVocalCutOriginal()
+    private val singBandLimited = AurisVocalCutBandLimited()
+    private val singVoiceGate = AurisVocalCutDsp()
+    private var lastSingMethod: AurisSingMethod = AurisSingMethod.VOICE_GATE
+
     private var vinylWarmLpState = 0f
     private var vinylPopEnv = 0f
     private var prngSeed = 0x5A17C3E9
@@ -260,8 +284,11 @@ class DjFilterAudioProcessor : BaseAudioProcessor() {
         echoRing = FloatArray(echoCapacityFrames * channelCount)
         echoWriteFrame = 0
         echoTailFramesLeft = 0
-        midBassState = 0f
-        midAirState = 0f
+        tapeDampL = 0f
+        tapeDampR = 0f
+        singOriginal.configure(sampleRate)
+        singBandLimited.configure(sampleRate)
+        singVoiceGate.configure(sampleRate)
         vinylWarmLpState = 0f
         vinylPopEnv = 0f
         bypassLogged = false
@@ -327,7 +354,6 @@ class DjFilterAudioProcessor : BaseAudioProcessor() {
 
         inputBuffer.position(inputBuffer.limit())
 
-        // Auris `Sing` Vocal Reducer + Auris Vocal-Gate during Crossfade + Stereo Width + Vinyl Crackle
         val crossfadeDucking = if (NoctyraLiveAudioDspBus.aurisVocalGateOnMix && gain < 0.92 && lowPassCutoffHz < 16_000.0) {
             ((0.92f - gain.toFloat()) * 0.65f).coerceIn(0f, 0.55f)
         } else {
@@ -337,14 +363,14 @@ class DjFilterAudioProcessor : BaseAudioProcessor() {
         val width = NoctyraLiveAudioDspBus.stereoWidth
         val vinyl = NoctyraLiveAudioDspBus.vinylCrackleLevel
         if ((vocalCut > 0.005f || abs(width - 1f) > 0.01f || vinyl > 0.005f) && sampleRate > 0) {
-            applySingWidthAndVinylInPlace(output, outStartPos, frames, vocalCut, width, vinyl)
+            applyAurisSingWidthAndVinylInPlace(output, outStartPos, frames, vocalCut, width, vinyl)
         }
 
-        // SimpMusic `af_aecho` + Auris `rideEchoOut` + Live DJ Echo Send post-stage
-        val wet = maxOf(echoWetMix, NoctyraLiveAudioDspBus.manualEchoSend).coerceIn(0f, 1f)
+        val manualWet = NoctyraLiveAudioDspBus.manualEchoSend
+        val wet = maxOf(echoWetMix, manualWet).coerceIn(0f, 1f)
         val dry = echoDryGain.coerceIn(0f, 1f)
         if ((wet > 0.001f || dry < 0.999f || echoTailFramesLeft > 0) && echoCapacityFrames > 0) {
-            applyEchoBufferInPlace(output, outStartPos, frames, wet, dry)
+            applyEchoBufferInPlace(output, outStartPos, frames, wet, dry, manualWet > echoWetMix)
         }
 
         output.position(outStartPos + totalBytes)
@@ -360,7 +386,22 @@ class DjFilterAudioProcessor : BaseAudioProcessor() {
         return (x.toFloat() / Int.MAX_VALUE.toFloat())
     }
 
-    private fun applySingWidthAndVinylInPlace(
+    private fun activeSingEngine(): AurisSingEngine {
+        val method = NoctyraLiveAudioDspBus.singMethod
+        if (method != lastSingMethod) {
+            singOriginal.reset()
+            singBandLimited.reset()
+            singVoiceGate.reset()
+            lastSingMethod = method
+        }
+        return when (method) {
+            AurisSingMethod.ORIGINAL -> singOriginal
+            AurisSingMethod.BAND_LIMITED -> singBandLimited
+            AurisSingMethod.VOICE_GATE -> singVoiceGate
+        }
+    }
+
+    private fun applyAurisSingWidthAndVinylInPlace(
         buf: ByteBuffer,
         baseBytePos: Int,
         frames: Int,
@@ -368,14 +409,7 @@ class DjFilterAudioProcessor : BaseAudioProcessor() {
         stereoWidth: Float,
         vinylLevel: Float,
     ) {
-        val sr = sampleRate.coerceAtLeast(8000).toFloat()
-        val bassAlpha = (1.0 - exp(-2.0 * PI * 195.0 / sr)).toFloat().coerceIn(0.002f, 0.45f)
-        val airAlpha = (1.0 - exp(-2.0 * PI * 5200.0 / sr)).toFloat().coerceIn(0.02f, 0.85f)
-        val effectiveSideBoost = stereoWidth * (1f + vocalCut * 0.18f)
-        val midVocalKeep = (1f - vocalCut * 0.94f).coerceIn(0.04f, 1f)
-
-        var mb = midBassState
-        var ma = midAirState
+        val singEngine = activeSingEngine()
         var vlp = vinylWarmLpState
         var vpop = vinylPopEnv
 
@@ -386,23 +420,21 @@ class DjFilterAudioProcessor : BaseAudioProcessor() {
                 for (f in 0 until frames) {
                     var l = buf.getFloat(pos)
                     var r = buf.getFloat(pos + 4)
-                    if (vocalCut > 0.005f || abs(effectiveSideBoost - 1f) > 0.01f) {
+                    if (vocalCut > 0.005f) {
+                        val processed = singEngine.processFrame(l, r, vocalCut)
+                        l = processed[0]
+                        r = processed[1]
+                    }
+                    if (abs(stereoWidth - 1f) > 0.01f) {
                         val mid = 0.5f * (l + r)
-                        val side = 0.5f * (l - r) * effectiveSideBoost
-                        mb += bassAlpha * (mid - mb)
-                        ma += airAlpha * (mid - ma)
-                        val midAir = mid - ma
-                        val midVocalBand = mid - mb - midAir
-                        val newMid = mb + midAir * (1f - vocalCut * 0.35f) + midVocalBand * midVocalKeep
-                        l = newMid + side
-                        r = newMid - side
+                        val side = 0.5f * (l - r) * stereoWidth
+                        l = mid + side
+                        r = mid - side
                     }
                     if (vinylLevel > 0.005f) {
                         val n = nextNoiseFloat()
                         vlp += 0.08f * (n - vlp)
-                        if (abs(n) > 0.99935f) {
-                            vpop = (0.045f + 0.065f * abs(n)) * vinylLevel
-                        }
+                        if (abs(n) > 0.99935f) vpop = (0.045f + 0.065f * abs(n)) * vinylLevel
                         val crackle = (vlp * 0.0038f * vinylLevel) + vpop
                         vpop *= 0.92f
                         l += crackle
@@ -419,23 +451,21 @@ class DjFilterAudioProcessor : BaseAudioProcessor() {
                 for (f in 0 until frames) {
                     var l = buf.getShort(pos).toFloat() * invShort
                     var r = buf.getShort(pos + 2).toFloat() * invShort
-                    if (vocalCut > 0.005f || abs(effectiveSideBoost - 1f) > 0.01f) {
+                    if (vocalCut > 0.005f) {
+                        val processed = singEngine.processFrame(l, r, vocalCut)
+                        l = processed[0]
+                        r = processed[1]
+                    }
+                    if (abs(stereoWidth - 1f) > 0.01f) {
                         val mid = 0.5f * (l + r)
-                        val side = 0.5f * (l - r) * effectiveSideBoost
-                        mb += bassAlpha * (mid - mb)
-                        ma += airAlpha * (mid - ma)
-                        val midAir = mid - ma
-                        val midVocalBand = mid - mb - midAir
-                        val newMid = mb + midAir * (1f - vocalCut * 0.35f) + midVocalBand * midVocalKeep
-                        l = newMid + side
-                        r = newMid - side
+                        val side = 0.5f * (l - r) * stereoWidth
+                        l = mid + side
+                        r = mid - side
                     }
                     if (vinylLevel > 0.005f) {
                         val n = nextNoiseFloat()
                         vlp += 0.08f * (n - vlp)
-                        if (abs(n) > 0.99935f) {
-                            vpop = (0.045f + 0.065f * abs(n)) * vinylLevel
-                        }
+                        if (abs(n) > 0.99935f) vpop = (0.045f + 0.065f * abs(n)) * vinylLevel
                         val crackle = (vlp * 0.0038f * vinylLevel) + vpop
                         vpop *= 0.92f
                         l += crackle
@@ -447,7 +477,6 @@ class DjFilterAudioProcessor : BaseAudioProcessor() {
                 }
             }
         } else if (vinylLevel > 0.005f && channelCount == 1) {
-            // Mono vinyl warmth fallback
             if (encoding == C.ENCODING_PCM_FLOAT) {
                 var pos = baseBytePos
                 for (f in 0 until frames) {
@@ -474,8 +503,6 @@ class DjFilterAudioProcessor : BaseAudioProcessor() {
             }
         }
 
-        midBassState = mb
-        midAirState = ma
         vinylWarmLpState = vlp
         vinylPopEnv = vpop
     }
@@ -486,12 +513,15 @@ class DjFilterAudioProcessor : BaseAudioProcessor() {
         frames: Int,
         wet: Float,
         dry: Float,
+        useConvxDelayMode: Boolean,
     ) {
-        val delayFrames = ((sampleRate * echoDelayMs.coerceIn(60f, 950f)) / 1000f)
+        val delayMode = NoctyraLiveAudioDspBus.convxDelayType
+        val targetDelayMs = if (useConvxDelayMode) delayMode.defaultDelayMs else echoDelayMs
+        val feedback = (if (useConvxDelayMode) delayMode.defaultFeedback else echoDecay).coerceIn(0.1f, 0.84f)
+        val delayFrames = ((sampleRate * targetDelayMs.coerceIn(60f, 950f)) / 1000f)
             .toInt()
             .coerceIn(1, echoCapacityFrames - 1)
         val tap2Frames = ((delayFrames * 3) / 2).coerceIn(1, echoCapacityFrames - 1)
-        val feedback = echoDecay.coerceIn(0.1f, 0.84f)
 
         if (wet > 0.001f) {
             echoTailFramesLeft = echoCapacityFrames * 2
@@ -502,6 +532,8 @@ class DjFilterAudioProcessor : BaseAudioProcessor() {
         val cap = echoCapacityFrames
         val chCount = channelCount
         var writeIdx = echoWriteFrame
+        val pingPong = useConvxDelayMode && delayMode == ConvxDelayType.PING_PONG && chCount >= 2
+        val tapeLp = useConvxDelayMode && (delayMode == ConvxDelayType.TAPE || delayMode == ConvxDelayType.FILTERED)
 
         if (encoding == C.ENCODING_PCM_FLOAT) {
             var byteOffset = baseBytePos
@@ -511,14 +543,35 @@ class DjFilterAudioProcessor : BaseAudioProcessor() {
                 var readIdx2 = writeIdx - tap2Frames
                 if (readIdx2 < 0) readIdx2 += cap
 
-                for (ch in 0 until chCount) {
-                    val x = buf.getFloat(byteOffset)
-                    val d1 = echoRing[readIdx1 * chCount + ch]
-                    val d2 = echoRing[readIdx2 * chCount + ch]
-                    echoRing[writeIdx * chCount + ch] = (x * dry + d1 * feedback).coerceIn(-1f, 1f)
-                    val mixed = (x * dry + (d1 * 0.72f + d2 * 0.34f) * wet).coerceIn(-1f, 1f)
-                    buf.putFloat(byteOffset, mixed)
-                    byteOffset += 4
+                if (pingPong) {
+                    val xL = buf.getFloat(byteOffset)
+                    val xR = buf.getFloat(byteOffset + 4)
+                    val dL = echoRing[readIdx1 * chCount]
+                    val dR = echoRing[readIdx1 * chCount + 1]
+                    echoRing[writeIdx * chCount] = (xL * 0.7f + dR * feedback).coerceIn(-1f, 1f)
+                    echoRing[writeIdx * chCount + 1] = (xR * 0.35f + dL * feedback).coerceIn(-1f, 1f)
+                    buf.putFloat(byteOffset, (xL * dry + dL * wet).coerceIn(-1f, 1f))
+                    buf.putFloat(byteOffset + 4, (xR * dry + dR * wet).coerceIn(-1f, 1f))
+                    byteOffset += chCount * 4
+                } else {
+                    for (ch in 0 until chCount) {
+                        val x = buf.getFloat(byteOffset)
+                        var d1 = echoRing[readIdx1 * chCount + ch]
+                        val d2 = echoRing[readIdx2 * chCount + ch]
+                        if (tapeLp) {
+                            if (ch == 0) {
+                                tapeDampL += 0.28f * (d1 - tapeDampL)
+                                d1 = tapeDampL
+                            } else {
+                                tapeDampR += 0.28f * (d1 - tapeDampR)
+                                d1 = tapeDampR
+                            }
+                        }
+                        echoRing[writeIdx * chCount + ch] = (x * dry + d1 * feedback).coerceIn(-1f, 1f)
+                        val mixed = (x * dry + (d1 * 0.72f + d2 * 0.34f) * wet).coerceIn(-1f, 1f)
+                        buf.putFloat(byteOffset, mixed)
+                        byteOffset += 4
+                    }
                 }
                 writeIdx++
                 if (writeIdx >= cap) writeIdx = 0
@@ -532,15 +585,35 @@ class DjFilterAudioProcessor : BaseAudioProcessor() {
                 var readIdx2 = writeIdx - tap2Frames
                 if (readIdx2 < 0) readIdx2 += cap
 
-                for (ch in 0 until chCount) {
-                    val x = buf.getShort(byteOffset).toFloat() * invShort
-                    val d1 = echoRing[readIdx1 * chCount + ch]
-                    val d2 = echoRing[readIdx2 * chCount + ch]
-                    echoRing[writeIdx * chCount + ch] = (x * dry + d1 * feedback).coerceIn(-1f, 1f)
-                    val mixed = (x * dry + (d1 * 0.72f + d2 * 0.34f) * wet).coerceIn(-1f, 1f)
-                    val s = (mixed * 32767f).toInt().coerceIn(-32768, 32767).toShort()
-                    buf.putShort(byteOffset, s)
-                    byteOffset += 2
+                if (pingPong) {
+                    val xL = buf.getShort(byteOffset).toFloat() * invShort
+                    val xR = buf.getShort(byteOffset + 2).toFloat() * invShort
+                    val dL = echoRing[readIdx1 * chCount]
+                    val dR = echoRing[readIdx1 * chCount + 1]
+                    echoRing[writeIdx * chCount] = (xL * 0.7f + dR * feedback).coerceIn(-1f, 1f)
+                    echoRing[writeIdx * chCount + 1] = (xR * 0.35f + dL * feedback).coerceIn(-1f, 1f)
+                    buf.putShort(byteOffset, ((xL * dry + dL * wet).coerceIn(-1f, 1f) * 32767f).toInt().toShort())
+                    buf.putShort(byteOffset + 2, ((xR * dry + dR * wet).coerceIn(-1f, 1f) * 32767f).toInt().toShort())
+                    byteOffset += chCount * 2
+                } else {
+                    for (ch in 0 until chCount) {
+                        val x = buf.getShort(byteOffset).toFloat() * invShort
+                        var d1 = echoRing[readIdx1 * chCount + ch]
+                        val d2 = echoRing[readIdx2 * chCount + ch]
+                        if (tapeLp) {
+                            if (ch == 0) {
+                                tapeDampL += 0.28f * (d1 - tapeDampL)
+                                d1 = tapeDampL
+                            } else {
+                                tapeDampR += 0.28f * (d1 - tapeDampR)
+                                d1 = tapeDampR
+                            }
+                        }
+                        echoRing[writeIdx * chCount + ch] = (x * dry + d1 * feedback).coerceIn(-1f, 1f)
+                        val mixed = (x * dry + (d1 * 0.72f + d2 * 0.34f) * wet).coerceIn(-1f, 1f)
+                        buf.putShort(byteOffset, (mixed * 32767f).toInt().coerceIn(-32768, 32767).toShort())
+                        byteOffset += 2
+                    }
                 }
                 writeIdx++
                 if (writeIdx >= cap) writeIdx = 0
@@ -554,8 +627,11 @@ class DjFilterAudioProcessor : BaseAudioProcessor() {
         if (echoRing.isNotEmpty()) echoRing.fill(0f)
         echoWriteFrame = 0
         echoTailFramesLeft = 0
-        midBassState = 0f
-        midAirState = 0f
+        tapeDampL = 0f
+        tapeDampR = 0f
+        singOriginal.reset()
+        singBandLimited.reset()
+        singVoiceGate.reset()
         vinylWarmLpState = 0f
         vinylPopEnv = 0f
     }
@@ -568,6 +644,9 @@ class DjFilterAudioProcessor : BaseAudioProcessor() {
         channelCount = 0
         sampleRate = 0
         encoding = C.ENCODING_INVALID
+        singOriginal.reset()
+        singBandLimited.reset()
+        singVoiceGate.reset()
     }
 
     private external fun processDirectBufferNative(

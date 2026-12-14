@@ -2264,8 +2264,8 @@ fun resolvePresetColorScheme(
     preset: AppThemePreset,
     darkTheme: Boolean,
 ): ColorScheme? {
-    NoctyraExpansionPalettes.colorSchemeFor(preset)?.let { return it }
     val effectiveDark = preset.resolveEffectiveDarkTheme(darkTheme)
+    NoctyraExpansionPalettes.colorSchemeFor(preset, effectiveDark)?.let { return it }
     return when (preset) {
         AppThemePreset.NOCTYRA -> if (effectiveDark) NoctyraPalette.DarkColorScheme else NoctyraPalette.LightColorScheme
         AppThemePreset.LIQUID_GLASS -> LiquidGlassMusicPalette.DarkColorScheme
@@ -2304,7 +2304,7 @@ fun resolvePresetColorScheme(
         AppThemePreset.ZYX_POP -> if (effectiveDark) ZyxPalettes.PopDarkScheme else ZyxPalettes.PopLightScheme
         AppThemePreset.BITCHORD -> if (effectiveDark) BitChordPalette.DarkColorScheme else BitChordPalette.LightColorScheme
         AppThemePreset.DYNAMIC -> null
-        else -> NoctyraExpansionPalettes.colorSchemeFor(preset)
+        else -> NoctyraExpansionPalettes.colorSchemeFor(preset, effectiveDark)
     }
 }
 

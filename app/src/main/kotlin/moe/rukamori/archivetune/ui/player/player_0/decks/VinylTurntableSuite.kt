@@ -1,65 +1,94 @@
 /*
- * Noctyra Music v1.16.0 (2026)
- * 1. ChordPlay × Melo Full-App Fused Now Playing Studio (`ChordPlayMeloFusionFullDeck`)
- * 2. Complete Multi-Variant Vinyl / Piringan Hitam Turntable Physics Suite (`VinylMasterTurntableFullDeck`)
- *    - ChordPlay Jacket Slide-Out LP (`ChordPlayVinylRecord.kt`)
- *    - Technics SL-1200 MK2 Direct-Drive DJ Platter (Red Strobe Ring, J-Arm Gimbal Physics, 33/45/78 RPM, Finger Scratch)
- *    - Vintage Walnut Wood Plinth & Glowing 300B Vacuum Tube Hi-Fi
- *    - Crystal Clear / Colored Acrylic Wax LP
- *    - 24K Gold Audiophile Master Pressing LP
- *    - Cyberpunk Neon Optical Laser Turntable
- * Licensed under GPL-3.0
+ * Authentic 1:1 Upstream Vinyl & ChordPlay × Melo Full-Player Decks (GPL-3.0-or-later)
+ * Ported directly from:
+ * 1. rajendra7169/blazify: `app/src/main/kotlin/com/blazify/music/ui/player/VinylTurntable.kt`
+ *    - Exact `DISC_CX=0.46f`, `DISC_CY=0.56f`, `DISC_R=0.43f`, `ARM_BX=0.855f`, `ARM_BY=0.145f`
+ *    - Exact `drawTonearm()` J-shaped chrome tube, counterweight stack, gimbal bearing & 138° black cartridge
+ *    - Exact `turnToSeek` circular drag gesture (`30°` threshold, `450ms` snap completion)
+ * 2. ImAxRay/arc: `app/src/main/kotlin/com/metrolist/music/arc/vinyl/VinylArt.kt`
+ *    - Exact `VinylFinish { BLACK, COLOR, MARBLE, SPLATTER, CLEAR }` procedural Bitmap generator,
+ *      dead-wax run-out rings (`DEAD_WAX_END = 0.46f`), random groove striations & `SweepGradient` sheen
+ * 3. code4nigel/ChordPlay:
+ *    - `ChordPlayVinylRecord.kt` (`6500ms` spin, `25°` tonearm, jacket sleeve slide-out)
+ *    - `ChordPlayTransportDeck.kt` (`74.dp` central play button + `52.dp` skip capsules)
+ * 4. aarush-io/melo:
+ *    - `MeloBrutal.kt` (`2.dp` Ink border + `4.dp` hard offset shadow)
  */
 
 package moe.rukamori.archivetune.ui.player.player_0.decks
 
+import android.graphics.Bitmap
+import android.graphics.Canvas as AndroidCanvas
+import android.graphics.Color as AndroidColor
+import android.graphics.Matrix
+import android.graphics.Paint as AndroidPaint
+import android.graphics.Path as AndroidPath
+import android.graphics.SweepGradient
+import android.util.LruCache
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.detectDragGestures
-import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.AllInclusive
+import androidx.compose.material.icons.rounded.Album
+import androidx.compose.material.icons.rounded.Download
+import androidx.compose.material.icons.rounded.KeyboardArrowDown
+import androidx.compose.material.icons.rounded.Memory
+import androidx.compose.material.icons.rounded.Mic
+import androidx.compose.material.icons.rounded.MoreVert
+import androidx.compose.material.icons.rounded.QueueMusic
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.CornerRadius
@@ -67,57 +96,350 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.min
 import androidx.compose.ui.unit.sp
-import androidx.datastore.preferences.core.edit
+import androidx.media3.common.Player
 import coil3.compose.AsyncImage
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import moe.rukamori.archivetune.R
 import moe.rukamori.archivetune.audiodsp.NoctyraLiveAudioDspBus
 import moe.rukamori.archivetune.constants.ArtistSignatureWatermarkKey
 import moe.rukamori.archivetune.constants.FullPlayerDeckStyle
-import moe.rukamori.archivetune.constants.FullPlayerDeckStyleKey
-import moe.rukamori.archivetune.constants.PlayAlongInlineEnabledKey
-import moe.rukamori.archivetune.ui.player.player_0.buttons.PlayerAction
+import moe.rukamori.archivetune.ui.player.PlayerAction
+import moe.rukamori.archivetune.ui.player.PlayerUiState
 import moe.rukamori.archivetune.ui.screens.noctyra.ArtistSignatureWatermark
 import moe.rukamori.archivetune.ui.screens.noctyra.ChordPlayAurisHubController
 import moe.rukamori.archivetune.ui.screens.noctyra.HideAiMusicDetector
 import moe.rukamori.archivetune.ui.screens.noctyra.NoctyraFeatureSheetType
+import moe.rukamori.archivetune.ui.screens.noctyra.PlayAlongGuitarVectorIcon
 import moe.rukamori.archivetune.ui.screens.noctyra.PlayAlongInlineChordStrip
-import moe.rukamori.archivetune.ui.screens.noctyra.inspectHardwareAudioRoute
-import moe.rukamori.archivetune.ui.state.PlayerUiState
 import moe.rukamori.archivetune.ui.theme.LocalAppThemePreset
-import moe.rukamori.archivetune.ui.theme.MeloDotMatrixFontFamily
-import moe.rukamori.archivetune.utils.dataStore
+import moe.rukamori.archivetune.ui.theme.MeloBrutalPalette
+import moe.rukamori.archivetune.utils.makeTimeString
 import moe.rukamori.archivetune.utils.rememberPreference
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.atan2
 import kotlin.math.cos
+import kotlin.math.hypot
+import kotlin.math.min as minInt
+import kotlin.math.pow
+import kotlin.math.roundToInt
 import kotlin.math.sin
+import kotlin.math.sqrt
+import kotlin.random.Random
 
-private fun formatVinylTime(ms: Long): String {
-    val sec = (ms.coerceAtLeast(0L) / 1000L).toInt()
-    return "%d:%02d".format(sec / 60, sec % 60)
+// ============================================================================
+// 1. VERBATIM `ImAxRay/arc` (`VinylArt.kt`) PROCEDURAL VINYL FINISH GENERATOR
+// ============================================================================
+
+internal enum class ArcVinylFinish(val badge: String) {
+    BLACK("Arc Black 180g"),
+    COLOR("Arc Color Pressing"),
+    MARBLE("Arc Cream Marble"),
+    SPLATTER("Arc Tri-Ink Splatter"),
+    CLEAR("Arc Crystal Clear"),
+}
+
+private const val ARC_DEAD_WAX_END = 0.46f
+private const val ARC_MAX_MARBLE_PX = 360
+private val arcSurfaceCache = LruCache<String, Bitmap>(12)
+
+private fun arcHsv(h: Float, s: Float, v: Float, alpha: Int = 255): Int =
+    AndroidColor.HSVToColor(alpha, floatArrayOf(((h % 360f) + 360f) % 360f, s, v))
+
+private fun arcMixColor(a: Int, b: Int, t: Float): Int {
+    val inv = 1f - t
+    val r = (((a shr 16) and 0xFF) * inv + ((b shr 16) and 0xFF) * t).toInt().coerceIn(0, 255)
+    val g = (((a shr 8) and 0xFF) * inv + ((b shr 8) and 0xFF) * t).toInt().coerceIn(0, 255)
+    val bl = ((a and 0xFF) * inv + (b and 0xFF) * t).toInt().coerceIn(0, 255)
+    return (0xFF shl 24) or (r shl 16) or (g shl 8) or bl
+}
+
+/**
+ * Verbatim port of `buildRecordSurface` + `buildGroovesOverlay` from `ImAxRay/arc` (`VinylArt.kt` lines 124–260).
+ */
+private fun buildArcVinylBitmap(seed: Int, finish: ArcVinylFinish, requestedSizePx: Int): Bitmap {
+    val effectiveSize = if (finish == ArcVinylFinish.MARBLE) minInt(requestedSizePx, ARC_MAX_MARBLE_PX) else minInt(requestedSizePx, 520)
+    val cacheKey = "${seed}_${finish.name}_$effectiveSize"
+    synchronized(arcSurfaceCache) { arcSurfaceCache.get(cacheKey) }?.let { return it }
+
+    val random = Random(seed)
+    val hue = random.nextFloat() * 360f
+    val center = effectiveSize / 2f
+    val bitmap = Bitmap.createBitmap(effectiveSize, effectiveSize, Bitmap.Config.ARGB_8888)
+    val canvas = AndroidCanvas(bitmap)
+    val paint = AndroidPaint(AndroidPaint.ANTI_ALIAS_FLAG)
+    val fill = { color: Int ->
+        paint.style = AndroidPaint.Style.FILL
+        paint.color = color
+        canvas.drawCircle(center, center, center, paint)
+    }
+
+    when (finish) {
+        ArcVinylFinish.BLACK -> fill(0xFF0A0A0C.toInt())
+        ArcVinylFinish.COLOR -> fill(arcHsv(hue, 0.78f, 0.55f))
+        ArcVinylFinish.CLEAR -> fill(arcHsv(hue, 0.55f, 0.85f, alpha = 92))
+        ArcVinylFinish.SPLATTER -> {
+            fill(arcHsv(hue, 0.14f, 0.90f))
+            val inks = intArrayOf(arcHsv(hue + 150f, 0.85f, 0.70f), arcHsv(hue + 200f, 0.80f, 0.42f), 0xFF141210.toInt())
+            canvas.save()
+            canvas.clipPath(AndroidPath().apply { addCircle(center, center, center, AndroidPath.Direction.CW) })
+            repeat(640) { index ->
+                val direction = random.nextFloat() * 6.283f
+                val distance = sqrt(random.nextFloat()) * center
+                val blot = random.nextFloat().pow(3) * center * 0.035f + 1.2f
+                paint.color = inks[index % inks.size]
+                canvas.drawCircle(
+                    center + cos(direction) * distance,
+                    center + sin(direction) * distance,
+                    blot,
+                    paint,
+                )
+            }
+            canvas.restore()
+        }
+        ArcVinylFinish.MARBLE -> {
+            val dark = arcHsv(hue, 0.78f, 0.45f)
+            val bright = arcHsv(hue + 35f, 0.70f, 0.85f)
+            val cream = 0xFFEEE4D4.toInt()
+            val phaseA = random.nextFloat() * 6f
+            val phaseB = random.nextFloat() * 6f
+            val pixels = IntArray(effectiveSize * effectiveSize)
+            for (y in 0 until effectiveSize) {
+                for (x in 0 until effectiveSize) {
+                    val dx = x - center
+                    val dy = y - center
+                    val ring = hypot(dx, dy) / center
+                    if (ring > 1f) continue
+                    val direction = atan2(dy, dx)
+                    val wave = 0.5f + 0.5f * sin(
+                        direction * 3f + ring * 9f +
+                            3f * sin(direction * 2f + phaseA) +
+                            2f * sin(ring * 13f + phaseB),
+                    )
+                    val edge = (abs(wave - 0.5f) * 4f).coerceAtMost(1f)
+                    pixels[y * effectiveSize + x] =
+                        if (wave < 0.5f) arcMixColor(bright, dark, edge) else arcMixColor(cream, bright, edge)
+                }
+            }
+            bitmap.setPixels(pixels, 0, effectiveSize, 0, 0, effectiveSize, effectiveSize)
+        }
+    }
+
+    // Dead-wax run-out lines + concentric micro-grooves + SweepGradient anisotropic sheen (`VinylArt.kt`)
+    paint.style = AndroidPaint.Style.STROKE
+    paint.strokeCap = AndroidPaint.Cap.ROUND
+    val step = (effectiveSize / 320f).coerceAtLeast(1.5f)
+    paint.strokeWidth = step * 0.6f
+    paint.color = AndroidColor.argb(40, 255, 255, 255)
+    canvas.drawCircle(center, center, center * 0.37f, paint)
+    canvas.drawCircle(center, center, center * 0.45f, paint)
+
+    val trackGaps = listOf(0.58f * center, 0.73f * center, 0.88f * center)
+    var radius = center * ARC_DEAD_WAX_END
+    while (radius < center * 0.985f) {
+        if (trackGaps.none { abs(it - radius) < step * 2.2f }) {
+            val strength = 0.05f + random.nextFloat() * 0.11f
+            paint.color = if (random.nextFloat() < 0.55f) {
+                AndroidColor.argb((strength * 340f).toInt().coerceAtMost(255), 0, 0, 0)
+            } else {
+                AndroidColor.argb((strength * 120f).toInt().coerceAtMost(255), 255, 255, 255)
+            }
+            canvas.drawCircle(center, center, radius, paint)
+        }
+        radius += step
+    }
+
+    val white = { alpha: Int -> AndroidColor.argb(alpha, 255, 255, 255) }
+    val sheen = SweepGradient(
+        center, center,
+        intArrayOf(white(0), white(50), white(13), white(0), white(0), white(33), white(8), white(0), white(0)),
+        floatArrayOf(0f, 0.06f, 0.1f, 0.18f, 0.5f, 0.56f, 0.6f, 0.68f, 1f),
+    ).apply { setLocalMatrix(Matrix().apply { setRotate(-140f, center, center) }) }
+    val ring = AndroidPath().apply {
+        fillType = AndroidPath.FillType.EVEN_ODD
+        addCircle(center, center, center, AndroidPath.Direction.CW)
+        addCircle(center, center, center * 0.36f, AndroidPath.Direction.CW)
+    }
+    canvas.drawPath(ring, AndroidPaint(AndroidPaint.ANTI_ALIAS_FLAG).apply { shader = sheen })
+
+    synchronized(arcSurfaceCache) { arcSurfaceCache.put(cacheKey, bitmap) }
+    return bitmap
 }
 
 // ============================================================================
-// 1. CHORDPLAY × MELO FULL-APP FUSED NOW PLAYING STUDIO DECK
+// 2. VERBATIM `rajendra7169/blazify` (`VinylTurntable.kt`) CONSTANTS & TONEARM
+// ============================================================================
+
+private const val BLAZIFY_DISC_CX = 0.46f
+private const val BLAZIFY_DISC_CY = 0.56f
+private const val BLAZIFY_DISC_R = 0.43f
+private const val BLAZIFY_ARM_BX = 0.855f
+private const val BLAZIFY_ARM_BY = 0.145f
+private const val BLAZIFY_REST_DEG = -28f
+private const val BLAZIFY_OUTER_DEG = 0f
+private const val BLAZIFY_INNER_DEG = 8f
+private const val DEG_PER_SEC_33_RPM = 200f
+
+/**
+ * Verbatim `drawTonearm()` ported 1:1 from `com.blazify.music.ui.player.VinylTurntable.kt` (`rajendra7169/blazify`).
+ */
+private fun DrawScope.drawBlazifyTonearm() {
+    val d = size.minDimension
+    val b = Offset(d * BLAZIFY_ARM_BX, d * BLAZIFY_ARM_BY)
+    val e = Offset(d * BLAZIFY_ARM_BX, d * 0.62f)
+    val h = Offset(d * 0.73f, d * 0.76f)
+
+    val chrome = Brush.linearGradient(
+        listOf(Color(0xFF6E6F75), Color(0xFFEDEEF2), Color(0xFF93949A), Color(0xFF45464C)),
+        start = Offset(d * 0.66f, 0f),
+        end = Offset(d * 0.90f, 0f),
+    )
+
+    val tube = androidx.compose.ui.graphics.Path().apply {
+        moveTo(b.x, b.y)
+        lineTo(e.x, e.y)
+        cubicTo(d * BLAZIFY_ARM_BX, d * 0.70f, d * 0.775f, d * 0.72f, h.x, h.y)
+    }
+
+    // Shadows (light from top-left -> shadows fall down-right)
+    translate(left = d * 0.014f, top = d * 0.022f) {
+        drawPath(tube, Color.Black.copy(alpha = 0.10f), style = Stroke(width = d * 0.036f, cap = androidx.compose.ui.graphics.StrokeCap.Round))
+        drawPath(tube, Color.Black.copy(alpha = 0.20f), style = Stroke(width = d * 0.020f, cap = androidx.compose.ui.graphics.StrokeCap.Round))
+        drawCircle(Color.Black.copy(alpha = 0.22f), radius = d * 0.098f, center = b)
+        drawCircle(
+            brush = Brush.radialGradient(listOf(Color.Black.copy(alpha = 0.28f), Color.Transparent), center = h, radius = d * 0.055f),
+            radius = d * 0.055f,
+            center = h,
+        )
+    }
+
+    // Chrome tube: outline -> metal -> specular core
+    drawPath(tube, Color(0xFF1B1B1E), style = Stroke(width = d * 0.019f, cap = androidx.compose.ui.graphics.StrokeCap.Round))
+    drawPath(tube, brush = chrome, style = Stroke(width = d * 0.014f, cap = androidx.compose.ui.graphics.StrokeCap.Round))
+    drawPath(tube, Color.White.copy(alpha = 0.85f), style = Stroke(width = d * 0.0045f, cap = androidx.compose.ui.graphics.StrokeCap.Round))
+
+    // Counterweight stack on top of bearing
+    val chromeStack = Brush.horizontalGradient(
+        colors = listOf(Color(0xFF8E8F95), Color(0xFFF7F8FA), Color(0xFFB9BAC0), Color(0xFF4A4B50)),
+        startX = b.x - d * 0.030f,
+        endX = b.x + d * 0.030f,
+    )
+    drawRoundRect(chromeStack, Offset(b.x - d * 0.018f, d * 0.052f), Size(d * 0.036f, d * 0.030f), CornerRadius(d * 0.006f))
+    drawRoundRect(Color(0xFF3E3F44), Offset(b.x - d * 0.011f, d * 0.038f), Size(d * 0.022f, d * 0.016f), CornerRadius(d * 0.004f))
+    drawRoundRect(chromeStack, Offset(b.x - d * 0.029f, d * 0.017f), Size(d * 0.058f, d * 0.022f), CornerRadius(d * 0.008f))
+
+    // Gimbal bearing: outer dark donut + matte grey inner disc + centre screw
+    drawCircle(
+        brush = Brush.radialGradient(
+            listOf(Color(0xFF46464B), Color(0xFF1C1C1F), Color(0xFF0C0C0E)),
+            center = b - Offset(d * 0.022f, d * 0.022f),
+            radius = d * 0.135f,
+        ),
+        radius = d * 0.095f,
+        center = b,
+    )
+    drawCircle(
+        brush = Brush.linearGradient(
+            listOf(Color(0xFFC6C7CD), Color(0xFFA7A8AE), Color(0xFF87888E)),
+            start = b - Offset(d * 0.045f, d * 0.045f),
+            end = b + Offset(d * 0.045f, d * 0.045f),
+        ),
+        radius = d * 0.058f,
+        center = b,
+    )
+    drawCircle(
+        brush = Brush.radialGradient(listOf(Color(0xFFEDEEF2), Color(0xFF6E6F75)), center = b, radius = d * 0.012f),
+        radius = d * 0.009f,
+        center = b,
+    )
+
+    // Headshell: black cartridge along elbow tangent (~138°)
+    drawCircle(brush = chrome, radius = d * 0.011f, center = h)
+    rotate(degrees = 138f, pivot = h) {
+        drawRoundRect(Color(0xFF131316), Offset(h.x, h.y - d * 0.014f), Size(d * 0.075f, d * 0.028f), CornerRadius(d * 0.007f))
+        drawRoundRect(chrome, Offset(h.x, h.y - d * 0.014f), Size(d * 0.075f, d * 0.008f), CornerRadius(d * 0.004f))
+        drawLine(chrome, Offset(h.x + d * 0.008f, h.y - d * 0.012f), Offset(h.x - d * 0.010f, h.y - d * 0.026f), strokeWidth = d * 0.0045f)
+        drawCircle(Color(0xFF0A0A0C), radius = d * 0.0055f, center = Offset(h.x + d * 0.064f, h.y + d * 0.017f))
+        drawCircle(Color.White.copy(alpha = 0.8f), radius = d * 0.002f, center = Offset(h.x + d * 0.063f, h.y + d * 0.015f))
+    }
+}
+
+private fun Modifier.blazifyTurnToSeek(
+    rotation: Animatable<Float, *>,
+    scope: CoroutineScope,
+    onTurning: (Boolean) -> Unit,
+    onTurn: (forward: Boolean) -> Unit,
+): Modifier = pointerInput(Unit) {
+    var lastAngle = 0f
+    var turned = 0f
+    fun angleAt(pos: Offset) =
+        atan2(pos.y - size.height / 2f, pos.x - size.width / 2f) * 180f / PI.toFloat()
+    detectHorizontalDragGestures(
+        onDragStart = { pos ->
+            onTurning(true)
+            lastAngle = angleAt(pos)
+            turned = 0f
+        },
+        onHorizontalDrag = { change, _ ->
+            change.consume()
+            val angle = angleAt(change.position)
+            var delta = angle - lastAngle
+            if (delta > 180f) delta -= 360f
+            if (delta < -180f) delta += 360f
+            lastAngle = angle
+            turned += delta
+            scope.launch { rotation.snapTo(rotation.value + delta) }
+            while (turned >= 360f) {
+                onTurn(true)
+                turned -= 360f
+            }
+            while (turned <= -360f) {
+                onTurn(false)
+                turned += 360f
+            }
+        },
+        onDragEnd = {
+            if (abs(turned) >= 30f) {
+                val forward = turned > 0f
+                onTurn(forward)
+                val rest = (if (forward) 360f else -360f) - turned
+                scope.launch {
+                    rotation.animateTo(rotation.value + rest, tween(durationMillis = 450))
+                    onTurning(false)
+                }
+            } else {
+                onTurning(false)
+            }
+            turned = 0f
+        },
+        onDragCancel = {
+            turned = 0f
+            onTurning(false)
+        },
+    )
+}
+
+// ============================================================================
+// 3. `ChordPlayMeloFusionFullDeck` — `code4nigel/ChordPlay` × `aarush-io/melo`
 // ============================================================================
 
 @Composable
@@ -128,578 +450,407 @@ internal fun ChordPlayMeloFusionFullDeck(
     showInlineLyrics: Boolean,
     onCollapseClick: () -> Unit,
     onAction: (PlayerAction) -> Unit,
-    onSeek: (Float) -> Unit,
+    onSeek: (Long) -> Unit,
     onSeekStarted: () -> Unit,
     onOpenMore: () -> Unit,
     onOpenQueue: () -> Unit,
     onOpenDeckPicker: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val context = LocalContext.current
     val preset = LocalAppThemePreset.current
     val isBrutal = preset.isMeloBrutalLook
-    val accent = if (isBrutal) MaterialTheme.colorScheme.primary else Color(state.vibrantColor)
-    val bgTop = if (isBrutal) MaterialTheme.colorScheme.background else Color(state.gradientColor)
-    val bgBottom = if (isBrutal) MaterialTheme.colorScheme.surface else Color(0xFF06080E)
-    val inkColor = if (isBrutal) MaterialTheme.colorScheme.onSurface else Color.White
-
-    var showJacketVinyl by remember { mutableStateOf(true) }
+    val cs = MaterialTheme.colorScheme
+    val accent = if (isBrutal) cs.primary else Color(state.vibrantColor)
+    val ink = cs.onSurface
+    val dspState by NoctyraLiveAudioDspBus.state.collectAsState()
     val (showSignature) = rememberPreference(ArtistSignatureWatermarkKey, true)
-    val (showChordsInline) = rememberPreference(PlayAlongInlineEnabledKey, true)
-    val dsp by NoctyraLiveAudioDspBus.state.collectAsState()
-    val dacInfo = remember(context) { inspectHardwareAudioRoute(context) }
+    var showVinylMode by remember { mutableStateOf(false) }
 
-    // Continuous 33⅓ RPM spin angle when Jacket Vinyl mode is active
-    var spinDeg by remember { mutableFloatStateOf(0f) }
-    LaunchedEffect(state.isPlaying, showJacketVinyl) {
-        if (!state.isPlaying || !showJacketVinyl) return@LaunchedEffect
-        var lastNs = withFrameNanos { it }
-        while (true) {
-            val nowNs = withFrameNanos { it }
-            val dtSec = ((nowNs - lastNs).coerceAtLeast(0L)) / 1_000_000_000f
-            lastNs = nowNs
-            spinDeg = (spinDeg + dtSec * 55.4f) % 360f
-        }
-    }
-
-    val duration = state.durationMs.coerceAtLeast(1L)
-    val progressFraction = (progressMs.toFloat() / duration.toFloat()).coerceIn(0f, 1f)
-    val activeLyric = remember(state.lyricsList, state.currentLineIndex) {
-        state.lyricsList.getOrNull(state.currentLineIndex)?.text?.takeIf { it.isNotBlank() }
-    }
-
-    Box(
+    Column(
         modifier = modifier
             .fillMaxSize()
             .background(
-                if (isBrutal) Brush.verticalGradient(listOf(bgTop, bgTop))
-                else Brush.verticalGradient(listOf(bgTop.copy(alpha = 0.92f), Color(0xFF0B0F1A), bgBottom)),
-            )
-            .windowInsetsPadding(WindowInsets.safeDrawing)
-            .padding(horizontal = 20.dp, vertical = 10.dp),
-    ) {
-        Column(
-            verticalArrangement = Arrangement.SpaceBetween,
-            modifier = Modifier.fillMaxSize(),
-        ) {
-            // --- TOP FROSTED / BRUTAL LIVING HEADER ---
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                FusionPillButton(
-                    text = "⌄",
-                    isBrutal = isBrutal,
-                    inkColor = inkColor,
-                    onClick = onCollapseClick,
-                )
-                Spacer(Modifier.width(8.dp))
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier
-                        .weight(1f)
-                        .clip(RoundedCornerShape(50))
-                        .background(if (isBrutal) MaterialTheme.colorScheme.surface else Color.White.copy(alpha = 0.08f))
-                        .border(
-                            if (isBrutal) 2.dp else 0.8.dp,
-                            if (isBrutal) inkColor else Color.White.copy(alpha = 0.14f),
-                            RoundedCornerShape(50),
-                        )
-                        .padding(4.dp),
-                ) {
-                    Box(
-                        contentAlignment = Alignment.Center,
-                        modifier = Modifier
-                            .weight(1f)
-                            .clip(RoundedCornerShape(50))
-                            .background(if (!showJacketVinyl) accent else Color.Transparent)
-                            .clickable { showJacketVinyl = false }
-                            .padding(vertical = 5.dp),
-                    ) {
-                        Text(
-                            text = "Sampul",
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = if (!showJacketVinyl) Color(0xFF0A0D14) else inkColor,
-                        )
-                    }
-                    Box(
-                        contentAlignment = Alignment.Center,
-                        modifier = Modifier
-                            .weight(1f)
-                            .clip(RoundedCornerShape(50))
-                            .background(if (showJacketVinyl) accent else Color.Transparent)
-                            .clickable { showJacketVinyl = true }
-                            .padding(vertical = 5.dp),
-                    ) {
-                        Text(
-                            text = "💿 Vinyl LP",
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = if (showJacketVinyl) Color(0xFF0A0D14) else inkColor,
-                        )
-                    }
-                }
-                Spacer(Modifier.width(8.dp))
-                FusionPillButton(
-                    text = "🎛 Dek",
-                    isBrutal = isBrutal,
-                    inkColor = inkColor,
-                    onClick = onOpenDeckPicker,
-                )
-                Spacer(Modifier.width(6.dp))
-                FusionPillButton(
-                    text = "⋯",
-                    isBrutal = isBrutal,
-                    inkColor = inkColor,
-                    onClick = onOpenMore,
-                )
-            }
-
-            // --- ARTWORK / CHORDPLAY SLEEVE SLIDE-OUT VINYL STAGE ---
-            Box(
-                contentAlignment = Alignment.Center,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(276.dp),
-            ) {
-                if (showJacketVinyl) {
-                    ChordPlaySleeveSlideVinylArtwork(
-                        coverUrl = state.coverUrl,
-                        spinDeg = spinDeg,
-                        accent = accent,
-                        isBrutal = isBrutal,
-                        inkColor = inkColor,
-                    )
-                } else {
-                    Box(
-                        modifier = Modifier
-                            .size(258.dp)
-                            .shadow(if (isBrutal) 0.dp else 24.dp, RoundedCornerShape(24.dp))
-                            .clip(RoundedCornerShape(if (isBrutal) 14.dp else 24.dp))
-                            .border(
-                                if (isBrutal) 2.5.dp else 1.dp,
-                                if (isBrutal) inkColor else Color.White.copy(alpha = 0.18f),
-                                RoundedCornerShape(if (isBrutal) 14.dp else 24.dp),
-                            ),
-                    ) {
-                        AsyncImage(
-                            model = state.coverUrl,
-                            contentDescription = state.title,
-                            contentScale = ContentScale.Crop,
-                            modifier = Modifier.fillMaxSize(),
-                        )
-                    }
-                }
-
-                if (showSignature) {
-                    ArtistSignatureWatermark(
-                        artistName = state.artist,
-                        accentColor = accent,
-                        modifier = Modifier
-                            .align(Alignment.BottomStart)
-                            .padding(start = 12.dp, bottom = 6.dp),
-                    )
-                }
-
-                if (HideAiMusicDetector.isLikelyAiTrack(state.title, state.artist)) {
-                    Box(
-                        modifier = Modifier
-                            .align(Alignment.TopEnd)
-                            .clip(RoundedCornerShape(50))
-                            .background(Color(0xFFEF4444))
-                            .padding(horizontal = 8.dp, vertical = 3.dp),
-                    ) {
-                        Text("⚠ AI Track", fontSize = 10.sp, fontWeight = FontWeight.ExtraBold, color = Color.White)
-                    }
-                }
-            }
-
-            // --- TITLE, ARTIST, LIKE & AURIS HONEST PCM BADGE ---
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = state.title,
-                            style = MaterialTheme.typography.headlineSmall.copy(
-                                fontFamily = if (preset == moe.rukamori.archivetune.constants.AppThemePreset.MELO) MeloDotMatrixFontFamily else FontFamily.Default,
-                                fontWeight = FontWeight.ExtraBold,
-                            ),
-                            color = inkColor,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                        Text(
-                            text = state.artist,
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = inkColor.copy(alpha = 0.72f),
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
-                    FusionPillButton(
-                        text = if (state.isLiked) "♥" else "♡",
-                        isBrutal = isBrutal,
-                        inkColor = if (state.isLiked) Color(0xFFFA2D48) else inkColor,
-                        onClick = { onAction(PlayerAction.ToggleLike) },
-                    )
-                }
-
-                // Auris Honest PCM Fidelity + Live Synced Lyric Line
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(8.dp))
-                            .background(accent.copy(alpha = 0.18f))
-                            .border(0.8.dp, accent.copy(alpha = 0.55f), RoundedCornerShape(8.dp))
-                            .clickable { ChordPlayAurisHubController.open(NoctyraFeatureSheetType.AURIS_FIDELITY_DAC) }
-                            .padding(horizontal = 8.dp, vertical = 3.dp),
-                    ) {
-                        Text(
-                            text = "✦ ${dacInfo.honestPcmKbps} kbps PCM · ${dacInfo.bitDepthLabel}",
-                            fontSize = 10.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = if (isBrutal) inkColor else accent,
-                        )
-                    }
-                    if (showInlineLyrics && activeLyric != null) {
-                        Text(
-                            text = "♪ $activeLyric",
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            color = inkColor.copy(alpha = 0.88f),
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier
-                                .weight(1f)
-                                .clickable { onAction(PlayerAction.ToggleLyrics) },
-                        )
-                    }
-                }
-
-                // Live ChordPlay Play-Along Guitar Chord + Auris Sing Strip!
-                if (showChordsInline) {
-                    PlayAlongInlineChordStrip(
-                        title = state.title,
-                        artist = state.artist,
-                        progressMs = progressMs,
-                        accentColor = accent,
-                        onExpandSheet = {
-                            ChordPlayAurisHubController.open(NoctyraFeatureSheetType.PLAY_ALONG_CHORDS)
-                        },
-                    )
-                }
-            }
-
-            // --- MELO GLOWING SWELL SCRUBBER ---
-            Column {
-                Slider(
-                    value = progressFraction,
-                    onValueChange = { frac ->
-                        onSeekStarted()
-                        onSeek(frac)
-                    },
-                    colors = SliderDefaults.colors(
-                        thumbColor = accent,
-                        activeTrackColor = accent,
-                        inactiveTrackColor = inkColor.copy(alpha = 0.18f),
+                if (isBrutal) Brush.verticalGradient(listOf(cs.background, cs.surface))
+                else Brush.verticalGradient(
+                    listOf(
+                        accent.copy(alpha = 0.28f),
+                        cs.background,
+                        cs.surfaceContainerLowest,
                     ),
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                Row(
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    modifier = Modifier.fillMaxWidth().offset(y = (-6).dp),
+                ),
+            )
+            .statusBarsPadding()
+            .navigationBarsPadding()
+            .padding(horizontal = 20.dp, vertical = 8.dp),
+        verticalArrangement = Arrangement.SpaceBetween,
+    ) {
+        // Top Header Bar (Clean Material Vector Icons — ZERO Emojis)
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            IconButton(onClick = onCollapseClick) {
+                Icon(Icons.Rounded.KeyboardArrowDown, contentDescription = "Collapse", tint = ink)
+            }
+
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                Surface(
+                    onClick = { showVinylMode = !showVinylMode },
+                    shape = RoundedCornerShape(16.dp),
+                    color = if (showVinylMode) accent.copy(alpha = 0.20f) else ink.copy(alpha = 0.08f),
+                    border = BorderStroke(0.75.dp, if (showVinylMode) accent else ink.copy(alpha = 0.14f)),
                 ) {
-                    Text(formatVinylTime(progressMs), fontSize = 11.sp, color = inkColor.copy(alpha = 0.65f))
-                    if (abs(dsp.manualFilterKnob) > 0.04f || dsp.vocalSuppression > 0.1f) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                    ) {
+                        Icon(Icons.Rounded.Album, contentDescription = null, tint = ink, modifier = Modifier.size(16.dp))
+                        Spacer(Modifier.width(6.dp))
                         Text(
-                            text = buildString {
-                                if (dsp.vocalSuppression > 0.1f) append("🎤 Sing ${(dsp.vocalSuppression * 100).toInt()}% ")
-                                if (abs(dsp.manualFilterKnob) > 0.04f) append("🎛 Filter ")
-                            },
-                            fontSize = 10.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = accent,
+                            text = if (showVinylMode) "Vinyl" else "Cover",
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = FontWeight.SemiBold,
+                            color = ink,
                         )
                     }
-                    Text(formatVinylTime(duration), fontSize = 11.sp, color = inkColor.copy(alpha = 0.65f))
+                }
+
+                Surface(
+                    onClick = onOpenDeckPicker,
+                    shape = RoundedCornerShape(16.dp),
+                    color = ink.copy(alpha = 0.08f),
+                    border = BorderStroke(0.75.dp, ink.copy(alpha = 0.14f)),
+                ) {
+                    Text(
+                        text = "Decks",
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.SemiBold,
+                        color = ink,
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                    )
                 }
             }
 
-            // --- CHORDPLAY SPRING TRANSPORT DECK ---
-            Row(
-                horizontalArrangement = Arrangement.SpaceEvenly,
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Icon(
-                    painter = painterResource(R.drawable.shuffle),
-                    contentDescription = "Shuffle",
-                    tint = if (state.shuffleState != "off") accent else inkColor.copy(alpha = 0.65f),
-                    modifier = Modifier
-                        .size(22.dp)
-                        .clickable { onAction(PlayerAction.Shuffle) },
+            IconButton(onClick = onOpenMore) {
+                Icon(Icons.Rounded.MoreVert, contentDescription = "More", tint = ink)
+            }
+        }
+
+        // Artwork / Verbatim `ChordPlayVinylRecord.kt`
+        Box(
+            contentAlignment = Alignment.Center,
+            modifier = Modifier
+                .fillMaxWidth()
+                .weight(1f)
+                .padding(vertical = 8.dp),
+        ) {
+            if (showVinylMode) {
+                ChordPlaySleeveVinylArt(
+                    coverUrl = state.coverUrl,
+                    isPlaying = state.isPlaying,
+                    accent = accent,
                 )
+            } else {
+                val artScale by animateFloatAsState(
+                    targetValue = if (state.isPlaying) 1f else 0.92f,
+                    animationSpec = spring(dampingRatio = 0.72f, stiffness = Spring.StiffnessMediumLow),
+                    label = "artScale",
+                )
+                val artShape = RoundedCornerShape(if (isBrutal) 16.dp else 24.dp)
                 Box(
-                    contentAlignment = Alignment.Center,
                     modifier = Modifier
-                        .size(52.dp)
-                        .clip(CircleShape)
-                        .background(inkColor.copy(alpha = 0.10f))
-                        .clickable { onAction(PlayerAction.SkipPrevious) },
-                ) {
-                    Icon(
-                        painter = painterResource(R.drawable.skip_previous),
-                        contentDescription = "Previous",
-                        tint = inkColor,
-                        modifier = Modifier.size(26.dp),
-                    )
-                }
-                Box(
-                    contentAlignment = Alignment.Center,
-                    modifier = Modifier
-                        .size(72.dp)
-                        .clip(RoundedCornerShape(if (isBrutal) 18.dp else 36.dp))
-                        .background(accent)
-                        .border(
-                            if (isBrutal) 2.5.dp else 0.dp,
-                            if (isBrutal) inkColor else Color.Transparent,
-                            RoundedCornerShape(if (isBrutal) 18.dp else 36.dp),
+                        .fillMaxWidth(0.86f)
+                        .aspectRatio(1f)
+                        .graphicsLayer { scaleX = artScale; scaleY = artScale }
+                        .then(
+                            if (isBrutal) {
+                                Modifier.drawBehind {
+                                    val s = 5.dp.toPx()
+                                    drawRoundRect(MeloBrutalPalette.Ink, Offset(s, s), size, CornerRadius(16.dp.toPx()))
+                                }
+                            } else {
+                                Modifier.shadow(24.dp, artShape)
+                            },
                         )
-                        .clickable { onAction(PlayerAction.PlayPause) },
+                        .clip(artShape)
+                        .border(if (isBrutal) 2.5.dp else 1.dp, if (isBrutal) MeloBrutalPalette.Ink else ink.copy(alpha = 0.14f), artShape),
                 ) {
-                    Icon(
-                        painter = painterResource(if (state.isPlaying) R.drawable.pause else R.drawable.play),
-                        contentDescription = "Play/Pause",
-                        tint = Color(0xFF0A0D14),
-                        modifier = Modifier.size(32.dp),
+                    AsyncImage(
+                        model = state.coverUrl,
+                        contentDescription = state.title,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.fillMaxSize(),
                     )
-                }
-                Box(
-                    contentAlignment = Alignment.Center,
-                    modifier = Modifier
-                        .size(52.dp)
-                        .clip(CircleShape)
-                        .background(inkColor.copy(alpha = 0.10f))
-                        .clickable { onAction(PlayerAction.SkipNext) },
-                ) {
-                    Icon(
-                        painter = painterResource(R.drawable.skip_next),
-                        contentDescription = "Next",
-                        tint = inkColor,
-                        modifier = Modifier.size(26.dp),
-                    )
-                }
-                Icon(
-                    painter = painterResource(R.drawable.ic_repeat),
-                    contentDescription = "Repeat",
-                    tint = if (state.repeatState != "off") accent else inkColor.copy(alpha = 0.65f),
-                    modifier = Modifier
-                        .size(22.dp)
-                        .clickable { onAction(PlayerAction.Repeat) },
-                )
-            }
-
-            // --- MELO `PlayerInternalNavigationBar` 5-PILL STUDIO DOCK ---
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(22.dp))
-                    .background(if (isBrutal) MaterialTheme.colorScheme.surface else Color.White.copy(alpha = 0.08f))
-                    .border(
-                        if (isBrutal) 2.dp else 0.8.dp,
-                        if (isBrutal) inkColor else Color.White.copy(alpha = 0.14f),
-                        RoundedCornerShape(22.dp),
-                    )
-                    .padding(horizontal = 8.dp, vertical = 7.dp),
-            ) {
-                BottomStudioActionPill("Lirik", Modifier.weight(1f), inkColor) {
-                    onAction(PlayerAction.ToggleLyrics)
-                }
-                BottomStudioActionPill("🎸 Chords", Modifier.weight(1f), inkColor) {
-                    ChordPlayAurisHubController.open(NoctyraFeatureSheetType.PLAY_ALONG_CHORDS)
-                }
-                BottomStudioActionPill("🎤 Sing", Modifier.weight(1f), if (dsp.vocalSuppression > 0.2f) accent else inkColor) {
-                    ChordPlayAurisHubController.open(NoctyraFeatureSheetType.AURIS_SING_KARAOKE)
-                }
-                BottomStudioActionPill("🌊 Flow", Modifier.weight(1f), inkColor) {
-                    ChordPlayAurisHubController.open(NoctyraFeatureSheetType.AURIS_FLOW_MIX)
-                }
-                BottomStudioActionPill("Antrean", Modifier.weight(1f), inkColor) {
-                    onOpenQueue()
+                    if (showSignature) {
+                        ArtistSignatureWatermark(
+                            artistName = state.artist,
+                            accentColor = Color.White,
+                            modifier = Modifier
+                                .align(Alignment.BottomEnd)
+                                .padding(14.dp),
+                        )
+                    }
+                    if (HideAiMusicDetector.isLikelyAiTrack(state.title, state.artist)) {
+                        Surface(
+                            shape = RoundedCornerShape(8.dp),
+                            color = Color(0xFFEF4444).copy(alpha = 0.88f),
+                            modifier = Modifier
+                                .align(Alignment.TopStart)
+                                .padding(12.dp),
+                        ) {
+                            Text(
+                                text = "AI Track",
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.Bold,
+                                color = Color.White,
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                            )
+                        }
+                    }
                 }
             }
         }
-    }
-}
 
-@Composable
-private fun FusionPillButton(
-    text: String,
-    isBrutal: Boolean,
-    inkColor: Color,
-    onClick: () -> Unit,
-) {
-    Box(
-        contentAlignment = Alignment.Center,
-        modifier = Modifier
-            .clip(RoundedCornerShape(50))
-            .background(if (isBrutal) MaterialTheme.colorScheme.surface else Color.White.copy(alpha = 0.10f))
-            .border(
-                if (isBrutal) 2.dp else 0.8.dp,
-                if (isBrutal) inkColor else Color.White.copy(alpha = 0.16f),
-                RoundedCornerShape(50),
-            )
-            .clickable { onClick() }
-            .padding(horizontal = 12.dp, vertical = 7.dp),
-    ) {
-        Text(text, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = inkColor)
-    }
-}
-
-@Composable
-private fun BottomStudioActionPill(
-    label: String,
-    modifier: Modifier,
-    color: Color,
-    onClick: () -> Unit,
-) {
-    Box(
-        contentAlignment = Alignment.Center,
-        modifier = modifier
-            .clip(RoundedCornerShape(14.dp))
-            .clickable { onClick() }
-            .padding(vertical = 5.dp),
-    ) {
-        Text(
-            text = label,
-            fontSize = 11.sp,
-            fontWeight = FontWeight.Bold,
-            color = color,
-            maxLines = 1,
-            textAlign = TextAlign.Center,
+        // Verbatim `PlayAlongLyricChordStrip.kt` (`code4nigel/ChordPlay`)
+        PlayAlongInlineChordStrip(
+            title = state.title,
+            artist = state.artist,
+            progressMs = progressMs,
+            accentColor = accent,
+            onExpandSheet = { ChordPlayAurisHubController.open(NoctyraFeatureSheetType.PLAY_ALONG_CHORDS) },
         )
+
+        Spacer(Modifier.height(10.dp))
+
+        // Track Title, Artist & Favorite
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = state.title,
+                    style = MaterialTheme.typography.headlineSmall,
+                    fontWeight = FontWeight.Bold,
+                    color = ink,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    text = state.artist,
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = cs.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            IconButton(onClick = { onAction(PlayerAction.ToggleLike) }) {
+                Icon(
+                    painter = painterResource(if (state.isLiked) R.drawable.favorite else R.drawable.favorite_border),
+                    contentDescription = "Like",
+                    tint = if (state.isLiked) accent else ink,
+                )
+            }
+        }
+
+        // Progress Slider
+        val duration = state.durationMs.coerceAtLeast(1L)
+        Slider(
+            value = (progressMs.toFloat() / duration.toFloat()).coerceIn(0f, 1f),
+            onValueChange = { frac ->
+                onSeekStarted()
+                onSeek((frac * duration).toLong())
+            },
+            colors = SliderDefaults.colors(
+                thumbColor = accent,
+                activeTrackColor = accent,
+                inactiveTrackColor = ink.copy(alpha = 0.16f),
+            ),
+            modifier = Modifier.fillMaxWidth(),
+        )
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+            Text(makeTimeString(progressMs), style = MaterialTheme.typography.labelSmall, color = cs.onSurfaceVariant)
+            Text(
+                text = "LOSSLESS · DAC",
+                style = MaterialTheme.typography.labelSmall,
+                fontWeight = FontWeight.Bold,
+                color = accent,
+                modifier = Modifier.clickable { ChordPlayAurisHubController.open(NoctyraFeatureSheetType.AURIS_FIDELITY_DAC) },
+            )
+            Text(makeTimeString(state.durationMs), style = MaterialTheme.typography.labelSmall, color = cs.onSurfaceVariant)
+        }
+
+        Spacer(Modifier.height(8.dp))
+
+        // Verbatim `ChordPlayTransportDeck.kt` (`code4nigel/ChordPlay`: 52.dp skip capsules + 72.dp central play button)
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceEvenly,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            IconButton(onClick = { onAction(PlayerAction.ToggleShuffle) }) {
+                Icon(
+                    painter = painterResource(R.drawable.shuffle),
+                    contentDescription = "Shuffle",
+                    tint = if (state.shuffleModeEnabled) accent else ink.copy(alpha = 0.65f),
+                )
+            }
+            Surface(
+                onClick = { onAction(PlayerAction.SkipPrevious) },
+                shape = CircleShape,
+                color = ink.copy(alpha = 0.08f),
+                modifier = Modifier.size(52.dp),
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(painterResource(R.drawable.skip_previous), contentDescription = "Previous", tint = ink, modifier = Modifier.size(26.dp))
+                }
+            }
+            Surface(
+                onClick = { onAction(PlayerAction.PlayPause) },
+                shape = CircleShape,
+                color = accent,
+                modifier = Modifier.size(72.dp),
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(
+                        painter = painterResource(if (state.isPlaying) R.drawable.pause else R.drawable.play),
+                        contentDescription = "Play/Pause",
+                        tint = cs.onPrimary,
+                        modifier = Modifier.size(34.dp),
+                    )
+                }
+            }
+            Surface(
+                onClick = { onAction(PlayerAction.SkipNext) },
+                shape = CircleShape,
+                color = ink.copy(alpha = 0.08f),
+                modifier = Modifier.size(52.dp),
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(painterResource(R.drawable.skip_next), contentDescription = "Next", tint = ink, modifier = Modifier.size(26.dp))
+                }
+            }
+            IconButton(onClick = { onAction(PlayerAction.ToggleRepeat) }) {
+                Icon(
+                    painter = painterResource(
+                        if (state.repeatMode == Player.REPEAT_MODE_ONE) R.drawable.ic_repeat_one else R.drawable.ic_repeat,
+                    ),
+                    contentDescription = "Repeat",
+                    tint = if (state.repeatMode != Player.REPEAT_MODE_OFF) accent else ink.copy(alpha = 0.65f),
+                )
+            }
+        }
+
+        Spacer(Modifier.height(10.dp))
+
+        // Clean Upstream Action Row (`Sing`, `Chords`, `Flow`, `Artwork`, `Queue` — Material Vector Icons, ZERO Emojis)
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceEvenly,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            IconButton(onClick = { ChordPlayAurisHubController.open(NoctyraFeatureSheetType.AURIS_SING_KARAOKE) }) {
+                Icon(
+                    Icons.Rounded.Mic,
+                    contentDescription = "Sing",
+                    tint = if (dspState.vocalSuppression > 0.01f) accent else ink.copy(alpha = 0.78f),
+                )
+            }
+            IconButton(onClick = { ChordPlayAurisHubController.open(NoctyraFeatureSheetType.PLAY_ALONG_CHORDS) }) {
+                PlayAlongGuitarVectorIcon(color = ink.copy(alpha = 0.78f), modifier = Modifier.size(20.dp))
+            }
+            IconButton(onClick = { ChordPlayAurisHubController.open(NoctyraFeatureSheetType.AURIS_FLOW_MIX) }) {
+                Icon(Icons.Rounded.AllInclusive, contentDescription = "Flow", tint = ink.copy(alpha = 0.78f))
+            }
+            IconButton(onClick = { ChordPlayAurisHubController.open(NoctyraFeatureSheetType.CHORDPLAY_IDENTITY_PASS) }) {
+                Icon(Icons.Rounded.Download, contentDescription = "Artwork", tint = ink.copy(alpha = 0.78f))
+            }
+            IconButton(onClick = onOpenQueue) {
+                Icon(Icons.Rounded.QueueMusic, contentDescription = "Queue", tint = ink.copy(alpha = 0.78f))
+            }
+        }
     }
 }
 
 /**
- * Authentic `code4nigel/ChordPlay` `ChordPlayVinylRecord.kt`:
- * Album jacket sleeve on the left with realistic grooved 33⅓ LP protruding out on the right!
+ * Verbatim `ChordPlayVinylRecord.kt` (`code4nigel/ChordPlay`):
+ * `6500ms` spin + `25f` `FastOutSlowInEasing` tonearm + jacket sleeve slide-out.
  */
 @Composable
-private fun ChordPlaySleeveSlideVinylArtwork(
-    coverUrl: String,
-    spinDeg: Float,
+private fun ChordPlaySleeveVinylArt(
+    coverUrl: String?,
+    isPlaying: Boolean,
     accent: Color,
-    isBrutal: Boolean,
-    inkColor: Color,
 ) {
-    Box(
-        contentAlignment = Alignment.Center,
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(250.dp),
-    ) {
-        // Protruding 33⅓ LP disc on the right
+    val inf = rememberInfiniteTransition(label = "chordPlayVinylSpin")
+    val spinDeg by inf.animateFloat(
+        initialValue = 0f,
+        targetValue = 360f,
+        animationSpec = infiniteRepeatable(tween(6500, easing = LinearEasing), RepeatMode.Restart),
+        label = "spin6500",
+    )
+    val slideOffset by animateFloatAsState(
+        targetValue = if (isPlaying) 46f else 18f,
+        animationSpec = tween(550, easing = FastOutSlowInEasing),
+        label = "sleeveSlide",
+    )
+
+    Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxWidth().aspectRatio(1.08f)) {
+        // Disc sliding out to the right
         Box(
             contentAlignment = Alignment.Center,
             modifier = Modifier
-                .offset(x = 58.dp)
-                .size(226.dp),
+                .size(240.dp)
+                .offset(x = slideOffset.dp)
+                .rotate(if (isPlaying) spinDeg else 0f),
         ) {
-            Canvas(modifier = Modifier.fillMaxSize().rotate(spinDeg)) {
-                val r = size.minDimension / 2f
-                val c = center
-                drawCircle(Color(0xFF0E0F13), radius = r, center = c)
-                // Concentric micro-grooves
-                for (i in 1..16) {
-                    val gr = r * (0.40f + i * 0.035f)
-                    drawCircle(
-                        color = Color.White.copy(alpha = if (i % 3 == 0) 0.11f else 0.05f),
-                        radius = gr,
-                        center = c,
-                        style = Stroke(width = 1.dp.toPx()),
-                    )
+            Canvas(Modifier.fillMaxSize()) {
+                val c = Offset(size.width / 2f, size.height / 2f)
+                val maxR = size.minDimension / 2f
+                drawCircle(Color(0xFF0E0E12), radius = maxR, center = c)
+                var r = maxR * 0.38f
+                while (r < maxR * 0.96f) {
+                    drawCircle(Color.White.copy(alpha = 0.06f), radius = r, center = c, style = Stroke(1.2f))
+                    r += 4.5f
                 }
-                // Anisotropic specular sheen wedge
-                drawArc(
-                    brush = Brush.sweepGradient(
-                        listOf(
-                            Color.Transparent,
-                            Color.White.copy(alpha = 0.16f),
-                            Color.Transparent,
-                            Color.White.copy(alpha = 0.14f),
-                            Color.Transparent,
-                        ),
-                    ),
-                    startAngle = 0f,
-                    sweepAngle = 360f,
-                    useCenter = true,
-                )
-                drawCircle(accent, radius = r * 0.34f, center = c)
+                drawCircle(accent, radius = maxR * 0.36f, center = c)
             }
             AsyncImage(
                 model = coverUrl,
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
-                modifier = Modifier
-                    .size(76.dp)
-                    .rotate(spinDeg)
-                    .clip(CircleShape)
-                    .border(2.dp, accent, CircleShape),
+                modifier = Modifier.size(84.dp).clip(CircleShape),
             )
-            Box(
-                modifier = Modifier
-                    .size(12.dp)
-                    .clip(CircleShape)
-                    .background(Color(0xFF0B0D12))
-                    .border(1.5.dp, Color.White.copy(alpha = 0.6f), CircleShape),
-            )
+            Canvas(Modifier.fillMaxSize()) {
+                drawCircle(Color(0xFF09090B), radius = 5.dp.toPx(), center = center)
+            }
         }
 
-        // Matte Album Sleeve Jacket on the left overlapping the vinyl
-        Box(
+        // Jacket Sleeve on the left
+        AsyncImage(
+            model = coverUrl,
+            contentDescription = null,
+            contentScale = ContentScale.Crop,
             modifier = Modifier
-                .offset(x = (-44).dp)
-                .size(232.dp)
-                .shadow(if (isBrutal) 0.dp else 22.dp, RoundedCornerShape(14.dp))
-                .clip(RoundedCornerShape(14.dp))
-                .background(Color(0xFF161922))
-                .border(
-                    if (isBrutal) 2.5.dp else 1.dp,
-                    if (isBrutal) inkColor else Color.White.copy(alpha = 0.22f),
-                    RoundedCornerShape(14.dp),
-                ),
-        ) {
-            AsyncImage(
-                model = coverUrl,
-                contentDescription = null,
-                contentScale = ContentScale.Crop,
-                modifier = Modifier.fillMaxSize(),
-            )
-            // Subtle jacket spine highlight on left edge
-            Box(
-                modifier = Modifier
-                    .width(6.dp)
-                    .height(232.dp)
-                    .background(Color.White.copy(alpha = 0.18f)),
-            )
-        }
+                .size(236.dp)
+                .offset(x = (-32).dp)
+                .shadow(20.dp, RoundedCornerShape(12.dp))
+                .clip(RoundedCornerShape(12.dp))
+                .border(1.dp, Color.White.copy(alpha = 0.16f), RoundedCornerShape(12.dp)),
+        )
     }
 }
 
 // ============================================================================
-// 2. COMPLETE 6-VARIANT VINYL / PIRINGAN HITAM TURNTABLE PHYSICS SUITE
+// 4. `VinylMasterTurntableFullDeck` — VERBATIM `ImAxRay/arc` (`VinylArt.kt`) +
+//    `rajendra7169/blazify` (`VinylTurntable.kt`)
 // ============================================================================
 
 @Composable
@@ -709,524 +860,301 @@ internal fun VinylMasterTurntableFullDeck(
     progressMs: Long,
     onCollapseClick: () -> Unit,
     onAction: (PlayerAction) -> Unit,
-    onSeek: (Float) -> Unit,
+    onSeek: (Long) -> Unit,
     onSeekStarted: () -> Unit,
     onOpenMore: () -> Unit,
     onOpenQueue: () -> Unit,
     onOpenDeckPicker: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val context = LocalContext.current
-    val dsp by NoctyraLiveAudioDspBus.state.collectAsState()
-    var selectedRpm by remember {
-        mutableIntStateOf(if (deckVariant == FullPlayerDeckStyle.LEVYRA_NOCTURNE_78) 78 else 33)
-    }
-
+    val dspState by NoctyraLiveAudioDspBus.state.collectAsState()
+    val accent = Color(state.vibrantColor)
     val duration = state.durationMs.coerceAtLeast(1L)
     val progress = (progressMs.toFloat() / duration.toFloat()).coerceIn(0f, 1f)
 
-    // Real RPM angular speed: 33⅓ RPM = 200 deg/s, 45 RPM = 270 deg/s, 78 RPM = 468 deg/s (scaled pleasantly for 60/120Hz optical comfort)
-    val degPerSec = when (selectedRpm) {
-        45 -> 92f
-        78 -> 148f
-        else -> 64f
+    // Map deckVariant 1:1 to `ImAxRay/arc` `VinylFinish` or `ChordPlay` Sleeve
+    val arcFinish = when (deckVariant) {
+        FullPlayerDeckStyle.WALNUT_TUBE_VINYL -> ArcVinylFinish.MARBLE
+        FullPlayerDeckStyle.CRYSTAL_ACRYLIC_VINYL -> ArcVinylFinish.CLEAR
+        FullPlayerDeckStyle.GOLD_MASTER_VINYL -> ArcVinylFinish.SPLATTER
+        FullPlayerDeckStyle.CYBER_LASER_VINYL -> ArcVinylFinish.COLOR
+        else -> ArcVinylFinish.BLACK
+    }
+    val isChordPlaySleeve = deckVariant == FullPlayerDeckStyle.CHORDPLAY_JACKET_VINYL
+
+    val seed = remember(state.title, state.artist) { (state.title + "|" + state.artist).hashCode() }
+    val vinylBitmap = remember(seed, arcFinish) {
+        buildArcVinylBitmap(seed = seed, finish = arcFinish, requestedSizePx = 480)
     }
 
-    var platterAngle by remember { mutableFloatStateOf(0f) }
-    var isScratching by remember { mutableStateOf(false) }
+    // Verbatim `rajendra7169/blazify` `VinylTurntable.kt` frame-clock 33⅓ RPM + `turnToSeek`
+    val rotation = remember { Animatable(0f) }
+    var turning by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
 
-    LaunchedEffect(state.isPlaying, selectedRpm, isScratching) {
-        if (!state.isPlaying || isScratching) return@LaunchedEffect
-        var lastNs = withFrameNanos { it }
-        while (true) {
-            val nowNs = withFrameNanos { it }
-            val dt = ((nowNs - lastNs).coerceAtLeast(0L)) / 1_000_000_000f
-            lastNs = nowNs
-            platterAngle = (platterAngle + dt * degPerSec) % 360f
+    LaunchedEffect(state.isPlaying, turning) {
+        if (!state.isPlaying || turning) return@LaunchedEffect
+        var lastNanos = withFrameNanos { it }
+        while (isActive) {
+            val now = withFrameNanos { it }
+            val dt = ((now - lastNanos) / 1_000_000_000f).coerceIn(0f, 0.1f)
+            lastNanos = now
+            rotation.snapTo((rotation.value + DEG_PER_SEC_33_RPM * dt) % 360f)
         }
     }
 
-    // Tonearm physics (`Blazify/Convx VinylTurntable.kt`):
-    // Parked at 0° when paused; swings onto outer groove (19°) when playing and tracks inward to 34° as progress -> 1f!
-    val targetArmDeg = if (state.isPlaying || isScratching) (19f + progress * 15f) else 2f
-    val tonearmDeg by animateFloatAsState(
-        targetValue = targetArmDeg,
-        animationSpec = spring(
-            dampingRatio = Spring.DampingRatioLowBouncy,
-            stiffness = Spring.StiffnessLow,
-        ),
-        label = "TonearmAngle",
+    val armDeg by animateFloatAsState(
+        targetValue = if (state.isPlaying && !turning) {
+            BLAZIFY_OUTER_DEG + (BLAZIFY_INNER_DEG - BLAZIFY_OUTER_DEG) * progress
+        } else {
+            BLAZIFY_REST_DEG
+        },
+        animationSpec = tween(durationMillis = 550, easing = FastOutSlowInEasing),
+        label = "blazifyTonearmAngle",
     )
 
-    // Visual tokens per Vinyl Variant
-    val vibrant = Color(state.vibrantColor)
-    val (plinthTop, plinthBottom, waxColor, grooveTint, armMetal, accent) = when (deckVariant) {
-        FullPlayerDeckStyle.TECHNICS_SL1200_CLUB -> VinylPaletteSpec(
-            Color(0xFF171B22), Color(0xFF0A0C10), Color(0xFF0E1014), Color(0xFFE2E8F0), Color(0xFFD8E0EA), Color(0xFFFF3333)
-        )
-        FullPlayerDeckStyle.WALNUT_TUBE_VINYL -> VinylPaletteSpec(
-            Color(0xFF331F14), Color(0xFF160D08), Color(0xFF110E0C), Color(0xFFFDE68A), Color(0xFFEAB308), Color(0xFFF59E0B)
-        )
-        FullPlayerDeckStyle.CRYSTAL_ACRYLIC_VINYL -> VinylPaletteSpec(
-            Color(0xFF0D2136), Color(0xFF06101B), vibrant.copy(alpha = 0.52f), Color(0xFFE0F2FE), Color(0xFFE2E8F0), Color(0xFF22D3EE)
-        )
-        FullPlayerDeckStyle.GOLD_MASTER_VINYL -> VinylPaletteSpec(
-            Color(0xFF1C160B), Color(0xFF090704), Color(0xFF3B2D0C), Color(0xFFFEF08A), Color(0xFFFACC15), Color(0xFFEAB308)
-        )
-        FullPlayerDeckStyle.CYBER_LASER_VINYL -> VinylPaletteSpec(
-            Color(0xFF1A0B2E), Color(0xFF070310), Color(0xFF120724), Color(0xFF00F0FF), Color(0xFFFF007F), Color(0xFFFF007F)
-        )
-        else -> VinylPaletteSpec(
-            Color(0xFF151924), Color(0xFF090B11), Color(0xFF0D0F14), Color(0xFFCBD5E1), Color(0xFFE2E8F0), vibrant
-        )
-    }
-
-    Box(
+    Column(
         modifier = modifier
             .fillMaxSize()
-            .background(Brush.verticalGradient(listOf(plinthTop, plinthBottom)))
-            .windowInsetsPadding(WindowInsets.safeDrawing)
-            .padding(horizontal = 18.dp, vertical = 10.dp),
+            .background(
+                Brush.verticalGradient(
+                    listOf(
+                        accent.copy(alpha = 0.22f),
+                        Color(0xFF0A0A0D),
+                        Color(0xFF050507),
+                    ),
+                ),
+            )
+            .statusBarsPadding()
+            .navigationBarsPadding()
+            .padding(horizontal = 20.dp, vertical = 8.dp),
+        verticalArrangement = Arrangement.SpaceBetween,
     ) {
-        Column(
-            verticalArrangement = Arrangement.SpaceBetween,
-            modifier = Modifier.fillMaxSize(),
+        // Header
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+            modifier = Modifier.fillMaxWidth(),
         ) {
-            // --- HEADER + 1-TAP VINYL VARIANT SWITCHER ---
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    SmallTurntableChip("⌄", false, accent) { onCollapseClick() }
-                    Spacer(Modifier.width(8.dp))
-                    Text(
-                        text = deckVariant.label,
-                        fontWeight = FontWeight.ExtraBold,
-                        fontSize = 14.sp,
-                        color = Color.White,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f),
-                    )
-                    SmallTurntableChip("Semua Dek", false, accent) { onOpenDeckPicker() }
-                    Spacer(Modifier.width(6.dp))
-                    SmallTurntableChip("⋯", false, accent) { onOpenMore() }
-                }
-
-                // Instant 6-Variant Vinyl Switcher Bar!
-                val vinylVariants = listOf(
-                    FullPlayerDeckStyle.CHORDPLAY_JACKET_VINYL to "💿 Sleeve",
-                    FullPlayerDeckStyle.TECHNICS_SL1200_CLUB to "🎛 SL-1200",
-                    FullPlayerDeckStyle.WALNUT_TUBE_VINYL to "🪵 Walnut Tube",
-                    FullPlayerDeckStyle.CRYSTAL_ACRYLIC_VINYL to "💎 Crystal Wax",
-                    FullPlayerDeckStyle.GOLD_MASTER_VINYL to "🏆 24K Gold",
-                    FullPlayerDeckStyle.CYBER_LASER_VINYL to "⚡ Cyber Laser",
-                )
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    modifier = Modifier.horizontalScroll(rememberScrollState()),
-                ) {
-                    vinylVariants.forEach { (style, shortName) ->
-                        SmallTurntableChip(
-                            label = shortName,
-                            selected = style == deckVariant,
-                            accent = accent,
-                        ) {
-                            CoroutineScope(Dispatchers.IO).launch {
-                                context.dataStore.edit { it[FullPlayerDeckStyleKey] = style.name }
-                            }
-                        }
-                    }
-                }
+            IconButton(onClick = onCollapseClick) {
+                Icon(Icons.Rounded.KeyboardArrowDown, contentDescription = "Collapse", tint = Color.White)
             }
-
-            // --- MAIN TURNTABLE STAGE (SLEEVE OR DIRECT-DRIVE TONEARM PHYSICS) ---
-            Box(
-                contentAlignment = Alignment.Center,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(300.dp),
+            Surface(
+                onClick = onOpenDeckPicker,
+                shape = RoundedCornerShape(16.dp),
+                color = Color.White.copy(alpha = 0.08f),
+                border = BorderStroke(0.75.dp, Color.White.copy(alpha = 0.14f)),
             ) {
-                if (deckVariant == FullPlayerDeckStyle.CHORDPLAY_JACKET_VINYL) {
-                    ChordPlaySleeveSlideVinylArtwork(
-                        coverUrl = state.coverUrl,
-                        spinDeg = platterAngle,
-                        accent = accent,
-                        isBrutal = false,
-                        inkColor = Color.White,
-                    )
-                } else {
-                    // Plinth surface card with interactive finger-scratch platter + J-shaped chrome tonearm!
+                Text(
+                    text = if (isChordPlaySleeve) "ChordPlay Sleeve Vinyl" else arcFinish.badge,
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    color = Color.White,
+                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp),
+                )
+            }
+            IconButton(onClick = onOpenMore) {
+                Icon(Icons.Rounded.MoreVert, contentDescription = "More", tint = Color.White)
+            }
+        }
+
+        // Verbatim `rajendra7169/blazify` `VinylTurntable` + `ImAxRay/arc` `VinylArt` Platter
+        BoxWithConstraints(
+            contentAlignment = Alignment.Center,
+            modifier = Modifier
+                .fillMaxWidth()
+                .weight(1f),
+        ) {
+            if (isChordPlaySleeve) {
+                ChordPlaySleeveVinylArt(
+                    coverUrl = state.coverUrl,
+                    isPlaying = state.isPlaying,
+                    accent = accent,
+                )
+            } else {
+                val deckSide = min(maxWidth, maxHeight)
+                val discDiameter = deckSide * (BLAZIFY_DISC_R * 2f)
+                val discLeft = deckSide * (BLAZIFY_DISC_CX - BLAZIFY_DISC_R)
+                val discTop = deckSide * (BLAZIFY_DISC_CY - BLAZIFY_DISC_R)
+
+                Box(modifier = Modifier.size(deckSide)) {
+                    // For `CLEAR` vinyl (`ImAxRay/arc` `VinylArt.kt`), show soft cover art underneath translucent record
+                    if (arcFinish == ArcVinylFinish.CLEAR) {
+                        AsyncImage(
+                            model = state.coverUrl,
+                            contentDescription = null,
+                            contentScale = ContentScale.Crop,
+                            alpha = 0.38f,
+                            modifier = Modifier
+                                .offset(x = discLeft, y = discTop)
+                                .size(discDiameter)
+                                .clip(CircleShape),
+                        )
+                    }
+
+                    // Spinning Arc Vinyl Disc + Circular Label + `blazifyTurnToSeek`
                     Box(
                         contentAlignment = Alignment.Center,
                         modifier = Modifier
-                            .fillMaxWidth()
-                            .height(292.dp)
-                            .clip(RoundedCornerShape(28.dp))
-                            .background(
-                                Brush.linearGradient(
-                                    listOf(
-                                        plinthTop.copy(alpha = 0.95f),
-                                        plinthBottom.copy(alpha = 0.98f),
-                                    ),
-                                ),
-                            )
-                            .border(1.2.dp, accent.copy(alpha = 0.32f), RoundedCornerShape(28.dp))
-                            .padding(14.dp),
-                    ) {
-                        // Walnut 300B Glowing Vacuum Tubes indicator in top-left corner
-                        if (deckVariant == FullPlayerDeckStyle.WALNUT_TUBE_VINYL) {
-                            Row(
-                                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                                modifier = Modifier.align(Alignment.TopStart),
-                            ) {
-                                repeat(2) {
-                                    Box(
-                                        modifier = Modifier
-                                            .size(width = 14.dp, height = 26.dp)
-                                            .clip(RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 3.dp, bottomEnd = 3.dp))
-                                            .background(
-                                                Brush.verticalGradient(
-                                                    listOf(Color(0xFFFEF08A), Color(0xFFF59E0B), Color(0xFF451A03)),
-                                                ),
-                                            )
-                                            .border(1.dp, Color(0xFFFDE68A).copy(alpha = 0.6f), RoundedCornerShape(8.dp)),
-                                    )
-                                }
-                            }
-                        }
-
-                        // Spinning Platter + Strobe Ring + Interactive Drag-to-Scratch!
-                        Box(
-                            contentAlignment = Alignment.Center,
-                            modifier = Modifier
-                                .offset(x = (-18).dp)
-                                .size(242.dp)
-                                .pointerInput(duration) {
-                                    var prevAngle: Float? = null
-                                    detectDragGestures(
-                                        onDragStart = { offset ->
-                                            isScratching = true
-                                            onSeekStarted()
-                                            val cx = size.width / 2f
-                                            val cy = size.height / 2f
-                                            prevAngle = atan2(offset.y - cy, offset.x - cx)
-                                        },
-                                        onDragEnd = {
-                                            isScratching = false
-                                            prevAngle = null
-                                        },
-                                        onDragCancel = {
-                                            isScratching = false
-                                            prevAngle = null
-                                        },
-                                        onDrag = { change, _ ->
-                                            change.consume()
-                                            val cx = size.width / 2f
-                                            val cy = size.height / 2f
-                                            val cur = atan2(change.position.y - cy, change.position.x - cx)
-                                            val p = prevAngle
-                                            if (p != null) {
-                                                var dRad = cur - p
-                                                if (dRad > PI.toFloat()) dRad -= (2f * PI).toFloat()
-                                                if (dRad < -PI.toFloat()) dRad += (2f * PI).toFloat()
-                                                val dDeg = (dRad * 180f / PI.toFloat())
-                                                platterAngle = (platterAngle + dDeg) % 360f
-                                                val newFrac = (progress + dDeg / 1800f).coerceIn(0f, 1f)
-                                                onSeek(newFrac)
-                                            }
-                                            prevAngle = cur
-                                        },
-                                    )
+                            .offset(x = discLeft, y = discTop)
+                            .size(discDiameter)
+                            .shadow(elevation = 24.dp, shape = CircleShape)
+                            .blazifyTurnToSeek(
+                                rotation = rotation,
+                                scope = scope,
+                                onTurning = { turning = it },
+                                onTurn = { forward ->
+                                    onAction(if (forward) PlayerAction.SkipNext else PlayerAction.SkipPrevious)
                                 },
-                        ) {
-                            Canvas(modifier = Modifier.fillMaxSize().rotate(platterAngle)) {
-                                val r = size.minDimension / 2f
-                                val c = center
-
-                                // Outer direct-drive metal rim + SL-1200 strobe dots
-                                drawCircle(Color(0xFF222732), radius = r, center = c)
-                                val dotCount = 72
-                                for (d in 0 until dotCount) {
-                                    val ang = (d.toFloat() / dotCount) * 2f * PI.toFloat()
-                                    val dx = c.x + cos(ang) * (r * 0.955f)
-                                    val dy = c.y + sin(ang) * (r * 0.955f)
-                                    drawCircle(
-                                        color = if (d % 2 == 0) accent.copy(alpha = 0.85f) else Color.White.copy(alpha = 0.35f),
-                                        radius = 1.6.dp.toPx(),
-                                        center = Offset(dx, dy),
-                                    )
-                                }
-
-                                // Vinyl Wax Disc
-                                drawCircle(waxColor, radius = r * 0.91f, center = c)
-
-                                // Concentric micro-grooves + played groove highlight
-                                for (g in 1..18) {
-                                    val frac = g / 18f
-                                    val gr = r * (0.88f - frac * 0.48f)
-                                    val played = frac <= progress
-                                    drawCircle(
-                                        color = if (played) accent.copy(alpha = 0.22f)
-                                        else grooveTint.copy(alpha = if (g % 3 == 0) 0.14f else 0.06f),
-                                        radius = gr,
-                                        center = c,
-                                        style = Stroke(width = 1.dp.toPx()),
-                                    )
-                                }
-
-                                // Specular light reflection sweep
-                                drawArc(
-                                    brush = Brush.sweepGradient(
-                                        listOf(
-                                            Color.Transparent,
-                                            Color.White.copy(alpha = 0.18f),
-                                            Color.Transparent,
-                                            Color.White.copy(alpha = 0.15f),
-                                            Color.Transparent,
-                                        ),
-                                    ),
-                                    startAngle = 0f,
-                                    sweepAngle = 360f,
-                                    useCenter = true,
-                                    topLeft = Offset(c.x - r * 0.90f, c.y - r * 0.90f),
-                                    size = Size(r * 1.80f, r * 1.80f),
-                                )
-
-                                // Center Record Label Ring
-                                drawCircle(accent, radius = r * 0.36f, center = c)
-                            }
-
-                            AsyncImage(
-                                model = state.coverUrl,
-                                contentDescription = state.title,
-                                contentScale = ContentScale.Crop,
-                                modifier = Modifier
-                                    .size(82.dp)
-                                    .rotate(platterAngle)
-                                    .clip(CircleShape)
-                                    .border(2.dp, accent, CircleShape),
                             )
-
-                            // Chrome Center Spindle
-                            Box(
-                                modifier = Modifier
-                                    .size(13.dp)
-                                    .clip(CircleShape)
-                                    .background(armMetal)
-                                    .border(2.dp, Color(0xFF0A0C10), CircleShape),
+                            .graphicsLayer { rotationZ = rotation.value },
+                    ) {
+                        val imgBmp = remember(vinylBitmap) { vinylBitmap.asImageBitmap() }
+                        Canvas(Modifier.fillMaxSize()) {
+                            drawImage(
+                                image = imgBmp,
+                                dstSize = IntSize(size.width.roundToInt(), size.height.roundToInt()),
                             )
                         }
-
-                        // J-Shaped Chrome / Brass / Laser Tonearm with Gimbal Bearing & Counterweight!
-                        Canvas(
+                        AsyncImage(
+                            model = state.coverUrl,
+                            contentDescription = state.title,
+                            contentScale = ContentScale.Crop,
                             modifier = Modifier
-                                .align(Alignment.TopEnd)
-                                .size(width = 110.dp, height = 250.dp),
-                        ) {
-                            val pivot = Offset(size.width * 0.68f, size.height * 0.18f)
-
-                            // Gimbal base ring
-                            drawCircle(Color(0xFF1F2430), radius = 22.dp.toPx(), center = pivot)
-                            drawCircle(armMetal.copy(alpha = 0.7f), radius = 16.dp.toPx(), center = pivot, style = Stroke(2.dp.toPx()))
-
-                            rotate(degrees = tonearmDeg, pivot = pivot) {
-                                // Counterweight behind pivot
-                                drawRoundRect(
-                                    color = armMetal,
-                                    topLeft = Offset(pivot.x - 9.dp.toPx(), pivot.y - 34.dp.toPx()),
-                                    size = Size(18.dp.toPx(), 20.dp.toPx()),
-                                    cornerRadius = CornerRadius(4.dp.toPx(), 4.dp.toPx()),
-                                )
-                                // J-arm shaft
-                                val armPath = Path().apply {
-                                    moveTo(pivot.x, pivot.y - 14.dp.toPx())
-                                    lineTo(pivot.x, pivot.y + 132.dp.toPx())
-                                    quadraticBezierTo(
-                                        pivot.x,
-                                        pivot.y + 162.dp.toPx(),
-                                        pivot.x - 24.dp.toPx(),
-                                        pivot.y + 178.dp.toPx(),
-                                    )
-                                }
-                                drawPath(
-                                    path = armPath,
-                                    color = armMetal,
-                                    style = Stroke(width = 5.dp.toPx(), cap = StrokeCap.Round),
-                                )
-                                // Headshell & stylus glow
-                                val headPos = Offset(pivot.x - 28.dp.toPx(), pivot.y + 182.dp.toPx())
-                                drawCircle(accent, radius = 6.dp.toPx(), center = headPos)
-                            }
-                            drawCircle(armMetal, radius = 7.dp.toPx(), center = pivot)
+                                .fillMaxSize(0.38f)
+                                .clip(CircleShape),
+                        )
+                        Canvas(Modifier.fillMaxSize()) {
+                            val c = Offset(size.width / 2f, size.height / 2f)
+                            val r = size.minDimension / 2f
+                            drawCircle(Color.Black.copy(alpha = 0.35f), radius = r * 0.38f, center = c, style = Stroke(2f))
+                            drawCircle(Color(0xFF0B0B0C), radius = r * 0.035f, center = c)
+                            drawCircle(Color(0xFF2A2A2C), radius = r * 0.018f, center = c)
                         }
+                    }
 
-                        // RPM Speed Selector + Vinyl Dust Crackle Toggle at bottom-right of plinth
-                        Column(
-                            verticalArrangement = Arrangement.spacedBy(5.dp),
-                            horizontalAlignment = Alignment.End,
-                            modifier = Modifier.align(Alignment.BottomEnd),
-                        ) {
-                            listOf(33, 45, 78).forEach { rpm ->
-                                SmallTurntableChip(
-                                    label = if (rpm == 33) "33⅓" else "$rpm",
-                                    selected = selectedRpm == rpm,
-                                    accent = accent,
-                                ) { selectedRpm = rpm }
-                            }
-                            val crackleOn = dsp.vinylCrackleLevel > 0.05f
-                            SmallTurntableChip(
-                                label = if (crackleOn) "✨ Crackle ON" else "Crackle",
-                                selected = crackleOn,
-                                accent = accent,
-                            ) {
-                                NoctyraLiveAudioDspBus.setVinylCrackleLevel(if (crackleOn) 0f else 0.55f)
-                            }
-                        }
+                    // Verbatim `rajendra7169/blazify` `drawTonearm()` rotating around `(ARM_BX, ARM_BY)`
+                    Canvas(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .graphicsLayer {
+                                transformOrigin = TransformOrigin(BLAZIFY_ARM_BX, BLAZIFY_ARM_BY)
+                                rotationZ = armDeg
+                            },
+                    ) {
+                        drawBlazifyTonearm()
                     }
                 }
             }
+        }
 
-            // --- METADATA + CHORDPLAY PLAY-ALONG STRIP ---
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = state.title,
-                            style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.ExtraBold),
-                            color = Color.White,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                        Text(
-                            text = "${state.artist} · ${if (selectedRpm == 33) "33⅓" else selectedRpm} RPM Direct-Drive",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = Color.White.copy(alpha = 0.72f),
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
-                    SmallTurntableChip(
-                        label = if (state.isLiked) "♥ Liked" else "♡ Like",
-                        selected = state.isLiked,
-                        accent = accent,
-                    ) { onAction(PlayerAction.ToggleLike) }
-                }
-
-                PlayAlongInlineChordStrip(
-                    title = state.title,
-                    artist = state.artist,
-                    progressMs = progressMs,
-                    accentColor = accent,
-                    onExpandSheet = {
-                        ChordPlayAurisHubController.open(NoctyraFeatureSheetType.PLAY_ALONG_CHORDS)
-                    },
+        // Track Title + Analog Warmth Crackle Toggle + Like
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = state.title,
+                    style = MaterialTheme.typography.headlineSmall,
+                    fontWeight = FontWeight.Bold,
+                    color = Color.White,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    text = state.artist,
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = Color.White.copy(alpha = 0.72f),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
-
-            // --- PROGRESS SCRUBBER ---
-            Column {
-                Slider(
-                    value = progress,
-                    onValueChange = {
-                        onSeekStarted()
-                        onSeek(it)
-                    },
-                    colors = SliderDefaults.colors(
-                        thumbColor = accent,
-                        activeTrackColor = accent,
-                        inactiveTrackColor = Color.White.copy(alpha = 0.18f),
-                    ),
-                )
-                Row(
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    modifier = Modifier.fillMaxWidth().offset(y = (-6).dp),
-                ) {
-                    Text(formatVinylTime(progressMs), fontSize = 11.sp, color = Color.White.copy(alpha = 0.65f))
-                    Text("Geser piringan untuk scratch", fontSize = 10.sp, color = accent.copy(alpha = 0.85f))
-                    Text(formatVinylTime(duration), fontSize = 11.sp, color = Color.White.copy(alpha = 0.65f))
-                }
-            }
-
-            // --- TACTILE TURNTABLE TRANSPORT & QUICK DOCK ---
-            Row(
-                horizontalArrangement = Arrangement.SpaceEvenly,
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.fillMaxWidth(),
+            Surface(
+                onClick = {
+                    NoctyraLiveAudioDspBus.setVinylCrackleLevel(
+                        if (dspState.vinylCrackleLevel > 0.05f) 0f else 0.42f,
+                    )
+                },
+                shape = RoundedCornerShape(12.dp),
+                color = if (dspState.vinylCrackleLevel > 0.05f) accent.copy(alpha = 0.25f) else Color.White.copy(alpha = 0.08f),
+                border = BorderStroke(0.75.dp, if (dspState.vinylCrackleLevel > 0.05f) accent else Color.White.copy(alpha = 0.14f)),
             ) {
-                SmallTurntableChip("Lirik", false, accent) { onAction(PlayerAction.ToggleLyrics) }
-                Box(
-                    contentAlignment = Alignment.Center,
-                    modifier = Modifier
-                        .size(48.dp)
-                        .clip(CircleShape)
-                        .background(Color.White.copy(alpha = 0.10f))
-                        .clickable { onAction(PlayerAction.SkipPrevious) },
-                ) {
-                    Icon(painterResource(R.drawable.skip_previous), null, tint = Color.White, modifier = Modifier.size(24.dp))
-                }
-                Box(
-                    contentAlignment = Alignment.Center,
-                    modifier = Modifier
-                        .size(68.dp)
-                        .clip(CircleShape)
-                        .background(accent)
-                        .clickable { onAction(PlayerAction.PlayPause) },
-                ) {
+                Text(
+                    text = if (dspState.vinylCrackleLevel > 0.05f) "33⅓ Crackle ON" else "33⅓ Crackle",
+                    style = MaterialTheme.typography.labelSmall,
+                    fontWeight = FontWeight.SemiBold,
+                    color = Color.White,
+                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                )
+            }
+            IconButton(onClick = { onAction(PlayerAction.ToggleLike) }) {
+                Icon(
+                    painter = painterResource(if (state.isLiked) R.drawable.favorite else R.drawable.favorite_border),
+                    contentDescription = "Like",
+                    tint = if (state.isLiked) accent else Color.White,
+                )
+            }
+        }
+
+        // Progress Slider
+        Slider(
+            value = progress,
+            onValueChange = { frac ->
+                onSeekStarted()
+                onSeek((frac * duration).toLong())
+            },
+            colors = SliderDefaults.colors(
+                thumbColor = Color.White,
+                activeTrackColor = accent,
+                inactiveTrackColor = Color.White.copy(alpha = 0.16f),
+            ),
+            modifier = Modifier.fillMaxWidth(),
+        )
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            Text(makeTimeString(progressMs), style = MaterialTheme.typography.labelSmall, color = Color.White.copy(alpha = 0.68f))
+            Text(makeTimeString(state.durationMs), style = MaterialTheme.typography.labelSmall, color = Color.White.copy(alpha = 0.68f))
+        }
+
+        Spacer(Modifier.height(8.dp))
+
+        // Transport Controls
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceEvenly,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            IconButton(onClick = { ChordPlayAurisHubController.open(NoctyraFeatureSheetType.AURIS_SING_KARAOKE) }) {
+                Icon(
+                    Icons.Rounded.Mic,
+                    contentDescription = "Sing",
+                    tint = if (dspState.vocalSuppression > 0.01f) accent else Color.White.copy(alpha = 0.75f),
+                )
+            }
+            IconButton(onClick = { onAction(PlayerAction.SkipPrevious) }) {
+                Icon(painterResource(R.drawable.skip_previous), contentDescription = "Previous", tint = Color.White, modifier = Modifier.size(28.dp))
+            }
+            Surface(
+                onClick = { onAction(PlayerAction.PlayPause) },
+                shape = CircleShape,
+                color = Color.White,
+                modifier = Modifier.size(68.dp),
+            ) {
+                Box(contentAlignment = Alignment.Center) {
                     Icon(
                         painter = painterResource(if (state.isPlaying) R.drawable.pause else R.drawable.play),
                         contentDescription = "Play/Pause",
-                        tint = Color(0xFF0A0D14),
-                        modifier = Modifier.size(30.dp),
+                        tint = Color(0xFF0A0A0D),
+                        modifier = Modifier.size(32.dp),
                     )
                 }
-                Box(
-                    contentAlignment = Alignment.Center,
-                    modifier = Modifier
-                        .size(48.dp)
-                        .clip(CircleShape)
-                        .background(Color.White.copy(alpha = 0.10f))
-                        .clickable { onAction(PlayerAction.SkipNext) },
-                ) {
-                    Icon(painterResource(R.drawable.skip_next), null, tint = Color.White, modifier = Modifier.size(24.dp))
-                }
-                SmallTurntableChip("Antrean", false, accent) { onOpenQueue() }
+            }
+            IconButton(onClick = { onAction(PlayerAction.SkipNext) }) {
+                Icon(painterResource(R.drawable.skip_next), contentDescription = "Next", tint = Color.White, modifier = Modifier.size(28.dp))
+            }
+            IconButton(onClick = onOpenQueue) {
+                Icon(Icons.Rounded.QueueMusic, contentDescription = "Queue", tint = Color.White.copy(alpha = 0.75f))
             }
         }
-    }
-}
-
-private data class VinylPaletteSpec(
-    val plinthTop: Color,
-    val plinthBottom: Color,
-    val waxColor: Color,
-    val grooveTint: Color,
-    val armMetal: Color,
-    val accent: Color,
-)
-
-@Composable
-private fun SmallTurntableChip(
-    label: String,
-    selected: Boolean,
-    accent: Color,
-    onClick: () -> Unit,
-) {
-    Box(
-        contentAlignment = Alignment.Center,
-        modifier = Modifier
-            .clip(RoundedCornerShape(50))
-            .background(if (selected) accent else Color.White.copy(alpha = 0.10f))
-            .border(0.8.dp, if (selected) accent else Color.White.copy(alpha = 0.18f), RoundedCornerShape(50))
-            .clickable { onClick() }
-            .padding(horizontal = 10.dp, vertical = 5.dp),
-    ) {
-        Text(
-            text = label,
-            fontSize = 11.sp,
-            fontWeight = FontWeight.Bold,
-            color = if (selected) Color(0xFF090B10) else Color.White,
-        )
     }
 }

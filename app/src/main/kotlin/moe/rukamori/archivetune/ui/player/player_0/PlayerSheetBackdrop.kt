@@ -62,6 +62,9 @@ internal fun resolveEffectiveMiniPlayerStyle(
     return when (themePreset) {
         AppThemePreset.CHORDPLAY_MELO_FUSION,
         AppThemePreset.CHORDPLAY_FROST,
+        AppThemePreset.CHORDPLAY_SUNSET_AMBER,
+        AppThemePreset.CHORDPLAY_EMERALD_NOIR,
+        AppThemePreset.CHORDPLAY_MONOCHROME,
         AppThemePreset.MELO_NEO_BRUTAL_PAPER,
         AppThemePreset.MELO_NEO_BRUTAL_NIGHT,
         AppThemePreset.AURIS_LOSSLESS_INK,

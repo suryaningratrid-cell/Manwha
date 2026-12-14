@@ -28,6 +28,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Mic
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -190,10 +193,13 @@ fun LyricsHeader(
                             moe.rukamori.archivetune.ui.screens.noctyra.NoctyraFeatureSheetType.PLAY_ALONG_CHORDS,
                         )
                     }
-                    .padding(horizontal = 8.dp, vertical = 5.dp),
+                    .padding(horizontal = 8.dp, vertical = 6.dp),
                 contentAlignment = Alignment.Center,
             ) {
-                Text("🎸", fontSize = 11.sp)
+                moe.rukamori.archivetune.ui.screens.noctyra.PlayAlongGuitarVectorIcon(
+                    color = Color.White,
+                    modifier = Modifier.size(14.dp),
+                )
             }
 
             Spacer(modifier = Modifier.width(4.dp))
@@ -208,10 +214,15 @@ fun LyricsHeader(
                             moe.rukamori.archivetune.ui.screens.noctyra.NoctyraFeatureSheetType.AURIS_SING_KARAOKE,
                         )
                     }
-                    .padding(horizontal = 8.dp, vertical = 5.dp),
+                    .padding(horizontal = 8.dp, vertical = 6.dp),
                 contentAlignment = Alignment.Center,
             ) {
-                Text("🎤", fontSize = 11.sp)
+                Icon(
+                    imageVector = Icons.Rounded.Mic,
+                    contentDescription = "Sing",
+                    tint = Color.White,
+                    modifier = Modifier.size(14.dp),
+                )
             }
 
             Spacer(modifier = Modifier.width(4.dp))
