@@ -7,6 +7,9 @@ import android.content.IntentFilter
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.graphics.Canvas
+import android.graphics.ColorMatrix
+import android.graphics.ColorMatrixColorFilter
+import android.graphics.Paint
 import android.graphics.drawable.Drawable
 import android.net.Uri
 import android.os.BatteryManager
@@ -38,8 +41,19 @@ fun Drawable.toBitmapOrNull(sizePx: Int = 144): Bitmap? {
     }
 }
 
+/** Grayscale copy used by the monochrome icon mode (CALMA-style trait, AUDIT.md v0.3). */
+private fun Bitmap.toMonochrome(): Bitmap {
+    val out = Bitmap.createBitmap(width.coerceAtLeast(1), height.coerceAtLeast(1), Bitmap.Config.ARGB_8888)
+    val canvas = Canvas(out)
+    val paint = Paint().apply {
+        colorFilter = ColorMatrixColorFilter(ColorMatrix().apply { setSaturation(0f) })
+    }
+    canvas.drawBitmap(this, 0f, 0f, paint)
+    return out
+}
+
 /** Loads every app that can be launched from a home screen (uses <queries>, no QUERY_ALL_PACKAGES). */
-fun loadLauncherApps(context: Context): List<LauncherApp> {
+fun loadLauncherApps(context: Context, monochrome: Boolean = false): List<LauncherApp> {
     val pm = context.packageManager
     val intent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
     val resolved = try {
@@ -55,7 +69,8 @@ fun loadLauncherApps(context: Context): List<LauncherApp> {
         val flat = component.flattenToString()
         if (!seen.add(flat)) continue
         val label = info.loadLabel(pm)?.toString()?.ifBlank { activity.packageName } ?: activity.packageName
-        val icon = info.loadIcon(pm)?.toBitmapOrNull()
+        val baseIcon = info.loadIcon(pm)?.toBitmapOrNull()
+        val icon = if (monochrome && baseIcon != null) baseIcon.toMonochrome() else baseIcon
         apps.add(
             LauncherApp(
                 label = label,

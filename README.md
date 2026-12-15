@@ -1,4 +1,4 @@
-# Manwha Launcher 0.2.0
+# Manwha Launcher 0.3.0
 
 Satu aplikasi Android (tanpa root) yang menggabungkan:
 
@@ -9,7 +9,9 @@ Satu aplikasi Android (tanpa root) yang menggabungkan:
 5. **Control Center dengan animasi bintang** — saat Control Center dibuka (swipe bawah dari kanan atas, atau tombol "Kontrol ★"), latar langit malam ala HarmonyOS berkelip: 3 lapisan bintang twinkle + bintang jatuh. Implementasi Canvas orisinal;
 6. **Gaya Circle** — layar hitam ala CircleLauncher: lingkaran grup berwarna, ketuk membuka cincin maks. 8 app, tahan lama lingkaran tengah untuk menambah app, tahan lama app untuk memindah/keluarkan, tahan lama lalu geser lingkaran untuk menukar;
 7. **Snap Key perangkat lunak + layar kunci gaya + saran pintar** — konsep dari README repo `Feenna0ss/Coloros-17-launcher-for-any-android` (repo itu hanya README tanpa kode — lihat `AUDIT.md` addendum): sheet Snap Key (tile Control Center / tahan bola lingkaran), layar kunci gaya dengan jam berganti (ColorOS/iOS/klasik), dan baris saran app sesuai waktu di halaman pertama;
-8. **Aktif sebagai launcher utama** — tombol "Jadikan launcher utama" memakai `RoleManager` resmi Android (dan tombol Home langsung membuka app ini setelah dipilih).
+8. **One UI style** — gaya keempat: header kartu widget One UI, latar biru, grid standar 4×5, dock kaca, label di bawah ikon. Traits dari halaman resmi Samsung (kurva/blur/widget konsisten), diimplementasikan orisinal;
+9. **Tema ColorOS kedua (ColorOS 16-inspired) + aksen & ikon** — gaya kelima dengan palet aksen (Sistem Material You / Biru / Mint / Violet / Pink / Oranye / Langit / Netral), bentuk ikon Squircle/Rounded/Lingkaran, label aplikasi bisa dimatikan, dan mode ikon monokrom. Traits diaudit dari repo ColorOS 16-inspired di GitHub, kode tetap orisinal (repo itu tanpa lisensi);
+10. **Aktif sebagai launcher utama** — tombol "Jadikan launcher utama" memakai `RoleManager` resmi Android (dan tombol Home langsung membuka app ini setelah dipilih).
 
 Semua itu digabung **setelah audit GitHub** — bukan asal buat.
 Alasan tiap keputusan, repo yang ditolak (mis. APK ColorOS 17 binary tanpa
@@ -19,8 +21,8 @@ source/lisensi **tidak** disisipkan), dan batas jujurnya ada di
 Atribusi: [`THIRD_PARTY.md`](THIRD_PARTY.md) · Lisensi app ini: MIT.
 
 > Manwha Launcher adalah proyek komunitas independen. Bukan produk resmi
-> Apple, OPPO, atau Huawei, dan tidak mengandung kode/ikon/font mereka.
-> "ColorOS 17" dan "HarmonyOS" di sini adalah nama gaya visual yang
+> Apple, OPPO, Samsung, atau Huawei, dan tidak mengandung kode/ikon/font mereka.
+> "ColorOS 17", "ColorOS 16", "One UI", dan "HarmonyOS" di sini adalah nama gaya visual yang
 > diimplementasikan ulang dari nol berdasarkan dokumentasi publik.
 
 ## Cara memakai (semua tanpa root)

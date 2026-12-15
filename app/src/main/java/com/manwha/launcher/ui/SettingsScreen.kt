@@ -31,6 +31,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.manwha.launcher.data.IconShape
 import com.manwha.launcher.data.IslandMode
 import com.manwha.launcher.data.IslandStyle
 import com.manwha.launcher.data.LauncherStyle
@@ -54,6 +55,14 @@ fun SettingsScreen(
     onCircleEnabledChange: (Boolean) -> Unit,
     starsEnabled: Boolean,
     onStarsEnabledChange: (Boolean) -> Unit,
+    accentColorArgb: Int = 0,
+    onAccentColorChange: (Int) -> Unit = {},
+    iconShape: IconShape = IconShape.SQUIRCLE,
+    onIconShapeChange: (IconShape) -> Unit = {},
+    showLabels: Boolean = true,
+    onShowLabelsChange: (Boolean) -> Unit = {},
+    monoIcons: Boolean = false,
+    onMonoIconsChange: (Boolean) -> Unit = {},
     onOpenLock: () -> Unit,
     onBack: () -> Unit
 ) {
@@ -69,6 +78,8 @@ fun SettingsScreen(
             .background(
                 when (style) {
                     LauncherStyle.COLOROS17 -> Color(0xFF07182E)
+                    LauncherStyle.COLOROS16 -> Color(0xFF0A1F33)
+                    LauncherStyle.ONEUI -> Color(0xFF0B1D33)
                     LauncherStyle.CIRCLE -> Color.Black
                     LauncherStyle.IOS27 -> Color(0xFF0B1026)
                 }
@@ -99,7 +110,7 @@ fun SettingsScreen(
         Spacer(modifier = Modifier.height(18.dp))
         SettingsSectionTitle("GAYA LAUNCHER")
         Text(
-            text = "Dua gaya dalam satu aplikasi. ColorOS 17 adalah implementasi orisinal bahasa desain Living Flow (audit di AUDIT.md) — bukan APK Oppo.",
+            text = "Empat launcher dalam satu aplikasi (+1 tema ColorOS lain). Semua implementasi orisinal dari dokumentasi publik resmi — bukan APK/tema proprietary Apple, OPPO, atau Samsung (audit di AUDIT.md).",
             color = Color(0xFFAAB7E8),
             fontSize = 13.sp
         )
@@ -119,12 +130,83 @@ fun SettingsScreen(
             ) { onStyleChange(LauncherStyle.COLOROS17) }
         }
         Spacer(modifier = Modifier.height(12.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            StyleCard(
+                modifier = Modifier.weight(1f),
+                title = "Circle",
+                description = "Layar hitam · grup lingkaran · cincin maks. 8 app",
+                selected = style == LauncherStyle.CIRCLE
+            ) { onStyleChange(LauncherStyle.CIRCLE) }
+            StyleCard(
+                modifier = Modifier.weight(1f),
+                title = "One UI",
+                description = "Kurva & blur · grid standar · kartu widget",
+                selected = style == LauncherStyle.ONEUI
+            ) { onStyleChange(LauncherStyle.ONEUI) }
+        }
+        Spacer(modifier = Modifier.height(12.dp))
         StyleCard(
             modifier = Modifier.fillMaxWidth(),
-            title = "Circle",
-            description = "Layar hitam · grup lingkaran dituk · cincin maks. 8 app · tahan+geser untuk menukar",
-            selected = style == LauncherStyle.CIRCLE
-        ) { onStyleChange(LauncherStyle.CIRCLE) }
+            title = "ColorOS 16 (tema kedua)",
+            description = "Palet aksen · bentuk ikon squircle/bulat/lingkaran · label bisa dimatikan",
+            selected = style == LauncherStyle.COLOROS16
+        ) { onStyleChange(LauncherStyle.COLOROS16) }
+
+        Spacer(modifier = Modifier.height(22.dp))
+        SettingsSectionTitle("AKSEN, IKON & LABEL (traits ColorOS 16 / One UI)")
+        Text(
+            text = "Palet mengikuti wallpaper (API 31+) bila dipilih \"Sistem\", seperti perilaku aksen ColorOS yang diaudit. Bentuk ikon & monokrom berlaku di semua gaya.",
+            color = Color(0xFFAAB7E8),
+            fontSize = 12.sp
+        )
+        Spacer(modifier = Modifier.height(8.dp))
+        Text("Warna aksen:", color = Color.White, fontSize = 14.sp)
+        Spacer(modifier = Modifier.height(8.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            ChoiceChip("Sistem", accentColorArgb == 0) { onAccentColorChange(0) }
+            ChoiceChip("Biru", accentColorArgb == 0xFF2563EB.toInt()) { onAccentColorChange(0xFF2563EB.toInt()) }
+            ChoiceChip("Mint", accentColorArgb == 0xFF10B981.toInt()) { onAccentColorChange(0xFF10B981.toInt()) }
+            ChoiceChip("Violet", accentColorArgb == 0xFF7C3AED.toInt()) { onAccentColorChange(0xFF7C3AED.toInt()) }
+        }
+        Spacer(modifier = Modifier.height(8.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            ChoiceChip("Pink", accentColorArgb == 0xFFEC4899.toInt()) { onAccentColorChange(0xFFEC4899.toInt()) }
+            ChoiceChip("Oranye", accentColorArgb == 0xFFF97316.toInt()) { onAccentColorChange(0xFFF97316.toInt()) }
+            ChoiceChip("Langit", accentColorArgb == 0xFF38BDF8.toInt()) { onAccentColorChange(0xFF38BDF8.toInt()) }
+            ChoiceChip("Netral", accentColorArgb == 0xFF64748B.toInt()) { onAccentColorChange(0xFF64748B.toInt()) }
+        }
+        Spacer(modifier = Modifier.height(12.dp))
+        Text("Bentuk ikon:", color = Color.White, fontSize = 14.sp)
+        Spacer(modifier = Modifier.height(8.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            ChoiceChip("Squircle", iconShape == IconShape.SQUIRCLE) { onIconShapeChange(IconShape.SQUIRCLE) }
+            ChoiceChip("Rounded", iconShape == IconShape.ROUNDED) { onIconShapeChange(IconShape.ROUNDED) }
+            ChoiceChip("Lingkaran", iconShape == IconShape.CIRCLE) { onIconShapeChange(IconShape.CIRCLE) }
+        }
+        Spacer(modifier = Modifier.height(12.dp))
+        Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text("Label aplikasi", color = Color.White, fontSize = 15.sp)
+                Text(
+                    "Tampilkan nama di bawah ikon (One UI 7 / ColorOS 16).",
+                    color = Color(0xFFAAB7E8),
+                    fontSize = 12.sp
+                )
+            }
+            Switch(checked = showLabels, onCheckedChange = onShowLabelsChange)
+        }
+        Spacer(modifier = Modifier.height(8.dp))
+        Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text("Ikon monokrom", color = Color.White, fontSize = 15.sp)
+                Text(
+                    "Semua ikon dibuat hitam-putih (gaya icon pack monokrom ColorOS 16).",
+                    color = Color(0xFFAAB7E8),
+                    fontSize = 12.sp
+                )
+            }
+            Switch(checked = monoIcons, onCheckedChange = onMonoIconsChange)
+        }
 
         Spacer(modifier = Modifier.height(22.dp))
         SettingsSectionTitle("LAUNCHER UTAMA")
@@ -266,7 +348,7 @@ fun SettingsScreen(
 
         Spacer(modifier = Modifier.height(26.dp))
         Text(
-            text = "Manwha Launcher 0.2.0 · Tanpa root · Bukan produk resmi Apple, OPPO, atau Huawei.",
+            text = "Manwha Launcher 0.3.0 · Tanpa root · Bukan produk resmi Apple, OPPO, Samsung, atau Huawei.",
             color = Color(0xFF8FA0D8),
             fontSize = 12.sp
         )

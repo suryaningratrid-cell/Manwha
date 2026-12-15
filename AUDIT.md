@@ -139,3 +139,51 @@ pada lingkaran untuk ganti nama/warna/hapus grup, **tahan lama lalu geser**
 lingkaran ke lingkaran lain untuk menukar posisi, bar bawah
 Telepon (kiri) / Opsi (tengah) / Kamera (kanan). Grup tersimpan sebagai
 JSON di SharedPreferences (model datanya konsep umum, kode orisinal).
+
+
+---
+
+## Addendum audit v0.3 (14 Des 2026) — bukti sumber ColorOS, tema ColorOS kedua, One UI
+
+### Dari mana tema ColorOS 17 kita? (bukan karangan)
+Sumbernya halaman **resmi OPPO** tentang ColorOS 17:
+- https://www.oppo.com/en/newsroom/stories/oppo-color-os-17-smooth/
+- https://www.oppo.com/en/newsroom/press/oppo-color-os-17/
+
+Traits yang diambil dari halaman itu dan sudah diimplementasikan orisinal:
+**Living Flow Design** = Luminous Effect (translusensi lembut, cahaya mengikuti sentuhan),
+Fluid Motion (**Living Clock** yang bisa berubah ukuran/posisi mengikuti state),
+Flexible Feedback (elemen memampat-membal mengikuti kecepatan gesture), dan
+**Fluid Cloud** (kapsul progresi bercahaya di musik/alarm/panggilan).
+Tidak ada kode/aset proprietary OPPO yang disalin; istilah publik ini ditulis ulang
+dengan kata-kata & kode sendiri. Repo `Feenna0ss` hanya README (0 kode) — bukan sumber tema ini.
+
+### Apa tema ColorOS lain di GitHub? Ada — dan traits-nya ditambahkan sebagai gaya ke-5
+| Repo | Fakta audit | Keputusan |
+|---|---|---|
+| `marcosabelino039-beep/Android-launcher-inspired-by-OPPO-ColorOS-16` (Kotlin/Compose, ColorOS 16-inspired, v0.6 claim) | Tanpa lisensi; source sangat kecil (1 file Kotlin) — **kode tidak disalin** | Traits generiknya diimplementasikan orisinal sebagai gaya **ColorOS 16 (tema kedua)**: palet aksen (mint/biru/violet/pink/oranye/netral), bentuk ikon squircle/rounded/lingkaran, label bisa dimatikan, grid/dock dapat diatur palsu lewat Pengaturan |
+| `creolben/Oppo_N6_Louncher` (Flutter/Dart, tanpa lisensi) | Aksen mengikuti palet Material You sistem (`system_accent*`, API 31+) | Konsepnya diimplementasikan orisinal: aksen "Sistem" = `android.R.color.system_accent1_200` via `resolveAccentColor()` |
+| `educasag83/gpt` (CALMA icon packs ColorOS 16) | Icon pack monokrom, bukan launcher | Trait monokrom diimplementasikan orisinal: bitmap ikon diubah grayscale di perangkat (`toMonochrome()`) |
+| `Xposed-Modules-Repo/moe.shiomi.hometint` | Module LSPosed/Xposed | ❌ Ditolak: butuh framework root-adjacent, melanggar syarat tanpa root |
+
+### One UI (gaya ke-4)
+| Kandidat | Lisensi GitHub API | Keputusan |
+|---|---|---|
+| `SysAdminDoc/one-ui-home-clone` (Kotlin/Compose, ⭐7, 54 file .kt) | MIT | **Tidak di-graft**: butuh API 37 & stack besar — cukup jadi bukti clone One UI bisa tanpa root; pola umum (grid, folder, dock, widget) dibuat ulang sendiri |
+| `deciocrytek/Launchii` (One UI 8.5 Home,font Inter OFL bukan font Samsung) | **GPL-3.0** | ❌ Kode **tidak** disalin (copyleft vs MIT kita); hanya traits publiknya yang dipakai |
+| `Woodjamesley201/OneOS`, `samohl99/Sam-s-Home-Base` | tanpa lisensi | Konsep saja, tidak disalin |
+
+Traits One UI diambil dari **halaman resmi Samsung** (https://www.samsung.com/in/one-ui/features/):
+kurva & lingkaran, blur lembut, ikon segar, widget dengan ukuran/bentuk konsisten,
+folder lebih besar, grid standar 4 kolom, label di bawah ikon yang bisa diatur.
+Diimplementasikan orisinal sebagai `LauncherStyle.ONEUI`: header widget-card One UI,
+latar biru dalam, grid 4×5, dock kaca putih, aksen + bentuk ikon + label dari Pengaturan.
+
+### Yang ditambahkan di v0.3.0
+- Gaya **One UI** dan **ColorOS 16 (tema kedua)** — total 5 gaya dalam 1 APK, tetap bisa jadi HOME default.
+- Pengaturan **aksen** (Sistem Material You / Biru / Mint / Violet / Pink / Oranye / Langit / Netral)
+  dipakai di header chip, dock, tepi ikon ColorOS, tile senter Control Center aktif, dan island Fluid Glow.
+- Pengaturan **bentuk ikon** (Squircle/Rounded/Lingkaran), **label aplikasi**, dan **ikon monokrom**
+  (memuat ulang daftar app dengan bitmap grayscale).
+- Batas jujur: ini *inspired by*, bukan port One UI Home/Good Lock Samsung maupun ColorOS proprietary OPPO;
+  font/ikon/kode Samsung & OPPO tidak disertakan. Widget asli AppWidgetHost tetap roadmap.

@@ -54,6 +54,24 @@ fun openHomeSettings(context: Context) {
     }
 }
 
+/**
+ * Stored accent 0 means "follow the system Material You palette"
+ * (API 31+ system_accent1_200 — the wallpaper-colour behaviour audited from
+ * creolben/Oppo_N6_Louncher). Any other stored value is used as-is.
+ */
+fun resolveAccentColor(context: Context, storedArgb: Int): Int {
+    if (storedArgb != 0) return storedArgb
+    return try {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            context.resources.getColor(android.R.color.system_accent1_200, null)
+        } else {
+            0xFF38BDF8.toInt()
+        }
+    } catch (_: Exception) {
+        0xFF38BDF8.toInt()
+    }
+}
+
 fun isNotificationAccessGranted(context: Context): Boolean {
     return try {
         val enabled = Settings.Secure.getString(

@@ -69,7 +69,8 @@ fun ControlCenterSheet(
     onOpenNotifications: () -> Unit,
     onToggleCircle: () -> Unit,
     onOpenSnapKey: () -> Unit,
-    onOpenLock: () -> Unit
+    onOpenLock: () -> Unit,
+    accentColorArgb: Int = 0xFF38BDF8.toInt()
 ) {
     val context = LocalContext.current
     val notifications by IslandStore.notifications.collectAsState()
@@ -125,10 +126,11 @@ fun ControlCenterSheet(
                         fontWeight = FontWeight.Bold
                     )
                     Text(
-                        text = if (style == LauncherStyle.COLOROS17) {
-                            "Living Flow · Luminous"
-                        } else {
-                            "Manwha · Glass"
+                        text = when (style) {
+                            LauncherStyle.COLOROS17 -> "Living Flow · Luminous"
+                            LauncherStyle.COLOROS16 -> "ColorOS 16 · Aksen & ikon"
+                            LauncherStyle.ONEUI -> "One UI · Kurva & blur"
+                            else -> "Manwha · Glass"
                         },
                         color = Color(0xFFB9C8F5),
                         fontSize = 13.sp
@@ -166,7 +168,8 @@ fun ControlCenterSheet(
                     ToggleCircle(
                         label = if (torchOn) "Senter: Nyala" else "Senter",
                         active = torchOn,
-                        style = style
+                        style = style,
+                        accentColorArgb = accentColorArgb
                     ) {
                         torchOn = toggleTorch(context, torchOn)
                     }
@@ -299,6 +302,7 @@ private fun ToggleCircle(
     label: String,
     active: Boolean = false,
     style: LauncherStyle,
+    accentColorArgb: Int = 0xFF38BDF8.toInt(),
     onClick: () -> Unit
 ) {
     val interactionSource = remember { MutableInteractionSource() }
@@ -325,7 +329,7 @@ private fun ToggleCircle(
             }
             .clip(CircleShape)
             .background(
-                if (active) Color(0xFF60A5FA).copy(alpha = 0.85f)
+                if (active) Color(accentColorArgb).copy(alpha = 0.85f)
                 else if (style == LauncherStyle.COLOROS17) Color(0xFF1E3A5F).copy(alpha = 0.75f)
                 else Color.White.copy(alpha = 0.16f)
             )

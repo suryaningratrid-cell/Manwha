@@ -57,7 +57,8 @@ fun CircleMenuScreen(onClose: () -> Unit) {
     var rotation by remember { mutableFloatStateOf(0f) }
 
     LaunchedEffect(Unit) {
-        val all = withContext(Dispatchers.IO) { loadLauncherApps(context) }
+        val mono = withContext(Dispatchers.IO) { Prefs(context).monoIcons() }
+        val all = withContext(Dispatchers.IO) { loadLauncherApps(context, mono) }
         val favourites = withContext(Dispatchers.IO) { Prefs(context).circleFavorites() }
         apps = if (favourites.isNotEmpty()) {
             val picked = favourites.mapNotNull { flat ->

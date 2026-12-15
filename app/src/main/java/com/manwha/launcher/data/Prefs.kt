@@ -9,14 +9,22 @@ import org.json.JSONObject
 /**
  * Home-screen visual style.
  * COLOROS17 = Living Flow concept implemented originally (see AUDIT.md).
- * CIRCLE = group-circles home screen (CircleLauncher concept, AUDIT.md addendum).
+ * CIRCLE   = group-circles home screen (CircleLauncher concept, AUDIT.md addendum).
+ * ONEUI    = Samsung One UI-inspired style from official Samsung descriptions
+ *            (curves/circles, blur, standard grid, widget cards — AUDIT.md v0.3).
+ * COLOROS16 = second ColorOS theme: generic traits audited from a ColorOS 16
+ *            inspired GitHub launcher (accent palettes, icon shapes, label
+ *            toggle) reimplemented originally — no code copied (no licence).
  */
-enum class LauncherStyle { IOS27, COLOROS17, CIRCLE }
+enum class LauncherStyle { IOS27, COLOROS17, CIRCLE, ONEUI, COLOROS16 }
 
 enum class IslandMode { POPUP, ALWAYS, OFF }
 
 /** IOS_BLACK = iPhone-style black pill. FLUID_GLOW = ColorOS Fluid Cloud luminous capsule. */
 enum class IslandStyle { IOS_BLACK, FLUID_GLOW }
+
+/** Icon corner shapes (ColorOS 16 launcher trait audited in AUDIT.md: squircle / rounded / circular). */
+enum class IconShape { SQUIRCLE, ROUNDED, CIRCLE }
 
 /**
  * A circle-launcher group: a coloured circle holding up to 8 apps,
@@ -58,6 +66,28 @@ class Prefs(context: Context) {
 
     fun lockClockStyle(): Int = sp.getInt(KEY_LOCK_CLOCK, 0)
     fun setLockClockStyle(index: Int) = sp.edit().putInt(KEY_LOCK_CLOCK, index).apply()
+
+    /**
+     * Accent colour (ARGB). 0 = follow the system Material You palette
+     * (API 31+, the ColorOS wallpaper-colour behaviour audited from
+     * creolben/Oppo_N6_Louncher); resolve via resolveAccentColor().
+     */
+    fun accentColor(): Int = sp.getInt(KEY_ACCENT, 0)
+    fun setAccentColor(colorArgb: Int) = sp.edit().putInt(KEY_ACCENT, colorArgb).apply()
+
+    fun iconShape(): IconShape =
+        runCatching { IconShape.valueOf(sp.getString(KEY_ICON_SHAPE, IconShape.SQUIRCLE.name)!!) }
+            .getOrDefault(IconShape.SQUIRCLE)
+
+    fun setIconShape(shape: IconShape) = sp.edit().putString(KEY_ICON_SHAPE, shape.name).apply()
+
+    /** Show app labels under home-screen icons (One UI 7 / ColorOS 16 trait). */
+    fun showLabels(): Boolean = sp.getBoolean(KEY_SHOW_LABELS, true)
+    fun setShowLabels(show: Boolean) = sp.edit().putBoolean(KEY_SHOW_LABELS, show).apply()
+
+    /** Grayscale/monochrome icons (CALMA icon-pack trait for ColorOS 16). */
+    fun monoIcons(): Boolean = sp.getBoolean(KEY_MONO_ICONS, false)
+    fun setMonoIcons(enabled: Boolean) = sp.edit().putBoolean(KEY_MONO_ICONS, enabled).apply()
 
     /** Favourite apps shown on the circular launcher, stored as flattened component names. */
     fun circleFavorites(): List<String> =
@@ -124,8 +154,13 @@ class Prefs(context: Context) {
         private const val KEY_CIRCLE_FAVS = "circle_favorites"
         private const val KEY_CIRCLE_GROUPS = "circle_groups"
         private const val KEY_LOCK_CLOCK = "lock_clock_style"
+        private const val KEY_ACCENT = "accent_color"
+        private const val KEY_ICON_SHAPE = "icon_shape"
+        private const val KEY_SHOW_LABELS = "show_labels"
+        private const val KEY_MONO_ICONS = "mono_icons"
 
         const val DEFAULT_GROUP_COLOR: Int = 0xFF2563EB.toInt()
+        const val DEFAULT_ACCENT: Int = 0xFF38BDF8.toInt()
 
         fun componentFromFlat(flat: String): ComponentName? = ComponentName.unflattenFromString(flat)
     }

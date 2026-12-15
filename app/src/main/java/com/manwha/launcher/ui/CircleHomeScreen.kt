@@ -117,7 +117,7 @@ fun CircleHomeScreen(
     }
 
     LaunchedEffect(Unit) {
-        val loadedApps = withContext(Dispatchers.IO) { loadLauncherApps(context) }
+        val loadedApps = withContext(Dispatchers.IO) { loadLauncherApps(context, prefs.monoIcons()) }
         allApps = loadedApps
         val saved = withContext(Dispatchers.IO) { prefs.loadCircleGroups() }
         val initial = saved ?: com.manwha.launcher.data.defaultCircleGroups(loadedApps)

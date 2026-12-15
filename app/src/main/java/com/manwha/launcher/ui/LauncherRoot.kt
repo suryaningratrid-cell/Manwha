@@ -74,6 +74,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.manwha.launcher.circle.CircleBubbleService
+import com.manwha.launcher.data.IconShape
 import com.manwha.launcher.data.IslandMode
 import com.manwha.launcher.data.IslandStyle
 import com.manwha.launcher.data.LauncherApp
@@ -90,6 +91,7 @@ import com.manwha.launcher.util.canDrawOverlays
 import com.manwha.launcher.util.homeRoleRequestIntent
 import com.manwha.launcher.util.isHomeRoleHeld
 import com.manwha.launcher.util.openOverlayPermissionSettings
+import com.manwha.launcher.util.resolveAccentColor
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
@@ -113,6 +115,12 @@ fun LauncherRoot() {
     var islandStyle by remember { mutableStateOf(prefs.islandStyle()) }
     var circleEnabled by remember { mutableStateOf(prefs.circleEnabled()) }
     var starsEnabled by remember { mutableStateOf(prefs.starsEnabled()) }
+    var accentStored by remember { mutableStateOf(prefs.accentColor()) }
+    var iconShape by remember { mutableStateOf(prefs.iconShape()) }
+    var showLabels by remember { mutableStateOf(prefs.showLabels()) }
+    var monoIcons by remember { mutableStateOf(prefs.monoIcons()) }
+    val accentResolvedArgb = remember(accentStored) { resolveAccentColor(context, accentStored) }
+    val accentColor = Color(accentResolvedArgb)
 
     var apps by remember { mutableStateOf<List<LauncherApp>>(emptyList()) }
     var dockApps by remember { mutableStateOf<List<LauncherApp>>(emptyList()) }
@@ -168,8 +176,8 @@ fun LauncherRoot() {
         }
     }
 
-    LaunchedEffect(Unit) {
-        val loaded = withContext(Dispatchers.IO) { loadLauncherApps(context) }
+    LaunchedEffect(monoIcons) {
+        val loaded = withContext(Dispatchers.IO) { loadLauncherApps(context, monoIcons) }
         apps = loaded
         dockApps = withContext(Dispatchers.IO) { resolveDockApps(context, loaded) }
         if (prefs.circleEnabled() && canDrawOverlays(context)) {
@@ -205,7 +213,10 @@ fun LauncherRoot() {
         }
     }
 
-    val isColorOs = style == LauncherStyle.COLOROS17
+    val isColorOs17 = style == LauncherStyle.COLOROS17
+    val isColorOs16 = style == LauncherStyle.COLOROS16
+    val isColorOs = isColorOs17 || isColorOs16
+    val isOneUi = style == LauncherStyle.ONEUI
     val columns = 4
     val rowsPerPage = if (isColorOs) 4 else 5
     val pageSize = columns * rowsPerPage
@@ -229,12 +240,17 @@ fun LauncherRoot() {
         modifier = Modifier
             .fillMaxSize()
             .background(
-                brush = if (isColorOs) {
-                    Brush.verticalGradient(
+                brush = when {
+                    isColorOs17 -> Brush.verticalGradient(
                         listOf(Color(0xFF0A1633), Color(0xFF123B5C), Color(0xFF071018))
                     )
-                } else {
-                    Brush.verticalGradient(
+                    isColorOs16 -> Brush.verticalGradient(
+                        listOf(Color(0xFF0A1F33), accentColor.copy(alpha = 0.55f), Color(0xFF071018))
+                    )
+                    isOneUi -> Brush.verticalGradient(
+                        listOf(Color(0xFF0B2A4A), Color(0xFF144A7A), Color(0xFF071527))
+                    )
+                    else -> Brush.verticalGradient(
                         listOf(Color(0xFF1B1035), Color(0xFF274690), Color(0xFF0B1026))
                     )
                 }
@@ -248,7 +264,7 @@ fun LauncherRoot() {
         } else {
         Column(modifier = Modifier.fillMaxSize().statusBarsPadding()) {
             // Header: clock block differs per style (iOS bold / ColorOS thin Living Clock)
-            if (isColorOs) {
+            if (isColorOs17) {
                 Column(
                     modifier = Modifier.fillMaxWidth().padding(top = 6.dp),
                     horizontalAlignment = Alignment.CenterHorizontally
@@ -263,15 +279,74 @@ fun LauncherRoot() {
                     )
                     Text(
                         text = "Living Flow",
-                        color = Color(0xFF7DD3FC),
+                        color = accentColor,
                         fontSize = 11.sp,
                         fontWeight = FontWeight.SemiBold,
                         modifier = Modifier
                             .clip(RoundedCornerShape(999.dp))
-                            .background(Color(0xFF38BDF8).copy(alpha = 0.16f))
-                            .border(1.dp, Color(0xFF7DD3FC).copy(alpha = 0.55f), RoundedCornerShape(999.dp))
+                            .background(accentColor.copy(alpha = 0.16f))
+                            .border(1.dp, accentColor.copy(alpha = 0.55f), RoundedCornerShape(999.dp))
                             .padding(horizontal = 12.dp, vertical = 4.dp)
                     )
+                }
+            } else if (isColorOs16) {
+                Column(
+                    modifier = Modifier.fillMaxWidth().padding(top = 6.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Text(dateText, color = Color.White.copy(alpha = 0.85f), fontSize = 14.sp)
+                    Text(
+                        text = timeText,
+                        color = Color.White,
+                        fontSize = 52.sp,
+                        fontWeight = FontWeight.Medium,
+                        letterSpacing = 1.sp
+                    )
+                    Text(
+                        text = "ColorOS 16 · aksen & bentuk ikon",
+                        color = accentColor,
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(999.dp))
+                            .background(accentColor.copy(alpha = 0.18f))
+                            .border(1.dp, accentColor.copy(alpha = 0.6f), RoundedCornerShape(999.dp))
+                            .padding(horizontal = 12.dp, vertical = 4.dp)
+                    )
+                }
+            } else if (isOneUi) {
+                Column(modifier = Modifier.padding(start = 24.dp, top = 6.dp)) {
+                    Text(dateText, color = Color.White.copy(alpha = 0.85f), fontSize = 13.sp)
+                    Text(
+                        text = timeText,
+                        color = Color.White,
+                        fontSize = 44.sp,
+                        fontWeight = FontWeight.Medium
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+                    // One UI-style widget card (official trait: standardised
+                    // widget cards with soft curves — implemented originally).
+                    Row(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(24.dp))
+                            .background(Color.White.copy(alpha = 0.14f))
+                            .border(1.dp, accentColor.copy(alpha = 0.5f), RoundedCornerShape(24.dp))
+                            .padding(horizontal = 16.dp, vertical = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Box(
+                            modifier = Modifier.size(12.dp).clip(CircleShape).background(accentColor)
+                        )
+                        Spacer(modifier = Modifier.size(10.dp))
+                        Column {
+                            Text("One UI", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                            Text(
+                                "Kurva · blur · grid standar",
+                                color = Color.White.copy(alpha = 0.75f),
+                                fontSize = 11.sp
+                            )
+                        }
+                    }
                 }
             } else {
                 Column(modifier = Modifier.padding(start = 24.dp, top = 6.dp)) {
@@ -366,32 +441,39 @@ fun LauncherRoot() {
                                             horizontalAlignment = Alignment.CenterHorizontally
                                         ) {
                                             val suggBitmap = suggApp.icon
+                                            val suggCorner = when (iconShape) {
+                                                IconShape.CIRCLE -> RoundedCornerShape(50)
+                                                IconShape.ROUNDED -> RoundedCornerShape(9.dp)
+                                                IconShape.SQUIRCLE -> RoundedCornerShape(13.dp)
+                                            }
                                             if (suggBitmap != null) {
                                                 Image(
                                                     bitmap = suggBitmap.asImageBitmap(),
                                                     contentDescription = suggApp.label,
                                                     contentScale = ContentScale.Crop,
                                                     modifier = Modifier.size(46.dp)
-                                                        .clip(RoundedCornerShape(13.dp))
+                                                        .clip(suggCorner)
                                                         .background(Color.White.copy(alpha = 0.14f))
                                                 )
                                             } else {
                                                 Box(
                                                     modifier = Modifier.size(46.dp)
-                                                        .clip(RoundedCornerShape(13.dp))
+                                                        .clip(suggCorner)
                                                         .background(Color.White.copy(alpha = 0.2f)),
                                                     contentAlignment = Alignment.Center
                                                 ) {
                                                     Text(suggApp.label.take(1), color = Color.White, fontWeight = FontWeight.Bold)
                                                 }
                                             }
-                                            Text(
-                                                suggApp.label,
-                                                color = Color.White,
-                                                fontSize = 10.sp,
-                                                maxLines = 1,
-                                                modifier = Modifier.padding(top = 3.dp)
-                                            )
+                                            if (showLabels) {
+                                                Text(
+                                                    suggApp.label,
+                                                    color = Color.White,
+                                                    fontSize = 10.sp,
+                                                    maxLines = 1,
+                                                    modifier = Modifier.padding(top = 3.dp)
+                                                )
+                                            }
                                         }
                                     }
                                 }
@@ -408,6 +490,9 @@ fun LauncherRoot() {
                                         app = app,
                                         style = style,
                                         badgeCount = badges[app.packageName] ?: 0,
+                                        iconShape = iconShape,
+                                        accentColorArgb = accentResolvedArgb,
+                                        showLabel = showLabels,
                                         modifier = Modifier.weight(1f),
                                         onClick = { launchApp(context, app) },
                                         onLongClick = { selectedApp = app }
@@ -449,14 +534,18 @@ fun LauncherRoot() {
                     .padding(horizontal = 20.dp)
                     .clip(RoundedCornerShape(30.dp))
                     .background(
-                        if (isColorOs) Color(0xFF1D3A5F).copy(alpha = 0.45f)
-                        else Color.White.copy(alpha = 0.16f)
+                        when {
+                            isColorOs17 -> Color(0xFF1D3A5F).copy(alpha = 0.45f)
+                            isColorOs16 -> accentColor.copy(alpha = 0.28f)
+                            isOneUi -> Color.White.copy(alpha = 0.18f)
+                            else -> Color.White.copy(alpha = 0.16f)
+                        }
                     )
                     .then(
-                        if (isColorOs) {
-                            Modifier.border(1.dp, Color(0xFF7DD3FC).copy(alpha = 0.5f), RoundedCornerShape(30.dp))
-                        } else {
-                            Modifier
+                        when {
+                            isColorOs -> Modifier.border(1.dp, accentColor.copy(alpha = 0.5f), RoundedCornerShape(30.dp))
+                            isOneUi -> Modifier.border(1.dp, Color.White.copy(alpha = 0.28f), RoundedCornerShape(30.dp))
+                            else -> Modifier
                         }
                     )
                     .padding(horizontal = 18.dp, vertical = 10.dp)
@@ -470,6 +559,8 @@ fun LauncherRoot() {
                             app = app,
                             style = style,
                             badgeCount = badges[app.packageName] ?: 0,
+                            iconShape = iconShape,
+                            accentColorArgb = accentResolvedArgb,
                             showLabel = false,
                             modifier = Modifier.weight(1f),
                             onClick = { launchApp(context, app) },
@@ -550,7 +641,7 @@ fun LauncherRoot() {
                     )
                     .then(
                         if (islandStyle == IslandStyle.FLUID_GLOW) {
-                            Modifier.border(1.dp, Color(0xFF7DD3FC).copy(alpha = 0.7f), RoundedCornerShape(999.dp))
+                            Modifier.border(1.dp, accentColor.copy(alpha = 0.7f), RoundedCornerShape(999.dp))
                         } else {
                             Modifier
                         }
@@ -567,6 +658,7 @@ fun LauncherRoot() {
             ControlCenterSheet(
                 style = style,
                 starsEnabled = starsEnabled,
+                accentColorArgb = accentResolvedArgb,
                 onDismiss = { showControlCenter = false },
                 onOpenSettings = {
                     showControlCenter = false
@@ -631,6 +723,9 @@ fun LauncherRoot() {
                 apps = apps,
                 style = style,
                 badges = badges,
+                iconShape = iconShape,
+                accentColorArgb = accentResolvedArgb,
+                showLabels = showLabels,
                 onClose = { showLibrary = false },
                 onOpen = { app ->
                     launchApp(context, app)
@@ -655,6 +750,26 @@ fun LauncherRoot() {
                 onCircleEnabledChange = { enabled -> setCircleEnabled(enabled) },
                 starsEnabled = starsEnabled,
                 onStarsEnabledChange = { enabled -> starsEnabled = enabled },
+                accentColorArgb = accentStored,
+                onAccentColorChange = { argb ->
+                    accentStored = argb
+                    prefs.setAccentColor(argb)
+                },
+                iconShape = iconShape,
+                onIconShapeChange = { shape ->
+                    iconShape = shape
+                    prefs.setIconShape(shape)
+                },
+                showLabels = showLabels,
+                onShowLabelsChange = { show ->
+                    showLabels = show
+                    prefs.setShowLabels(show)
+                },
+                monoIcons = monoIcons,
+                onMonoIconsChange = { enabled ->
+                    monoIcons = enabled
+                    prefs.setMonoIcons(enabled)
+                },
                 onOpenLock = { showLock = true },
                 onBack = { showSettings = false }
             )
@@ -737,6 +852,8 @@ private fun AppIcon(
     app: LauncherApp,
     style: LauncherStyle,
     badgeCount: Int,
+    iconShape: IconShape = IconShape.SQUIRCLE,
+    accentColorArgb: Int = 0xFF38BDF8.toInt(),
     modifier: Modifier = Modifier,
     showLabel: Boolean = true,
     onClick: () -> Unit,
@@ -744,12 +861,15 @@ private fun AppIcon(
 ) {
     val interactionSource = remember { MutableInteractionSource() }
     val pressed by interactionSource.collectIsPressedAsState()
-    val isColorOs = style == LauncherStyle.COLOROS17
+    val isColorOs17 = style == LauncherStyle.COLOROS17
+    val isColorOs16 = style == LauncherStyle.COLOROS16
+    val isColorOs = isColorOs17 || isColorOs16
 
-    // Flexible Feedback (ColorOS): stronger squash; iOS: subtle press.
+    // Flexible Feedback (ColorOS): stronger squash; iOS/One UI: subtle press.
     val targetScale = when {
         !pressed -> 1f
-        isColorOs -> 0.82f
+        isColorOs17 -> 0.82f
+        isColorOs16 -> 0.88f
         else -> 0.92f
     }
     val scale by animateFloatAsState(
@@ -761,8 +881,11 @@ private fun AppIcon(
         label = "iconScale"
     )
 
-    val cornerPercent = if (isColorOs) 30 else 24
-    val cornerShape = RoundedCornerShape(cornerPercent)
+    val cornerShape = when (iconShape) {
+        IconShape.CIRCLE -> RoundedCornerShape(50)
+        IconShape.ROUNDED -> RoundedCornerShape(18)
+        IconShape.SQUIRCLE -> RoundedCornerShape(if (isColorOs) 30 else 26)
+    }
 
     Column(
         modifier = modifier
@@ -795,7 +918,10 @@ private fun AppIcon(
                         .background(
                             if (isColorOs) {
                                 Brush.linearGradient(
-                                    listOf(Color.White.copy(alpha = 0.20f), Color(0xFF7DD3FC).copy(alpha = 0.10f))
+                                    listOf(
+                                        Color.White.copy(alpha = 0.20f),
+                                        Color(accentColorArgb).copy(alpha = 0.12f)
+                                    )
                                 )
                             } else {
                                 Brush.linearGradient(
@@ -805,7 +931,7 @@ private fun AppIcon(
                         )
                         .then(
                             if (isColorOs) {
-                                Modifier.border(1.dp, Color(0xFF7DD3FC).copy(alpha = 0.45f), cornerShape)
+                                Modifier.border(1.dp, Color(accentColorArgb).copy(alpha = 0.45f), cornerShape)
                             } else {
                                 Modifier
                             }
@@ -863,6 +989,9 @@ private fun AppLibraryScreen(
     apps: List<LauncherApp>,
     style: LauncherStyle,
     badges: Map<String, Int>,
+    iconShape: IconShape = IconShape.SQUIRCLE,
+    accentColorArgb: Int = 0xFF38BDF8.toInt(),
+    showLabels: Boolean = true,
     onClose: () -> Unit,
     onOpen: (LauncherApp) -> Unit,
     onLongClick: (LauncherApp) -> Unit
@@ -923,6 +1052,9 @@ private fun AppLibraryScreen(
                         app = app,
                         style = style,
                         badgeCount = badges[app.packageName] ?: 0,
+                        iconShape = iconShape,
+                        accentColorArgb = accentColorArgb,
+                        showLabel = showLabels,
                         onClick = { onOpen(app) },
                         onLongClick = { onLongClick(app) }
                     )

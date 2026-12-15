@@ -16,6 +16,7 @@ import com.manwha.launcher.data.IslandMode
 import com.manwha.launcher.data.IslandStyle
 import com.manwha.launcher.data.Prefs
 import com.manwha.launcher.util.canDrawOverlays
+import com.manwha.launcher.util.resolveAccentColor
 
 /**
  * Dynamic Island engine — original implementation following the standard
@@ -107,7 +108,8 @@ class IslandNotificationListener : NotificationListenerService() {
             listOf(latest.title, latest.text).filter { it.isNotBlank() }.joinToString(": ")
                 .ifBlank { "Notifikasi baru" }.take(48)
         }
-        showIslandView(label, prefs.islandStyle())
+        val accent = resolveAccentColor(this, prefs.accentColor())
+        showIslandView(label, prefs.islandStyle(), accent)
 
         if (mode == IslandMode.POPUP) {
             hideRunnable?.let { mainHandler.removeCallbacks(it) }
@@ -117,9 +119,9 @@ class IslandNotificationListener : NotificationListenerService() {
         }
     }
 
-    private fun showIslandView(label: String, style: IslandStyle) {
+    private fun showIslandView(label: String, style: IslandStyle, accent: Int) {
         val wm = windowManager ?: return
-        val view = islandView ?: createIslandView(style).also { created ->
+        val view = islandView ?: createIslandView(style, accent).also { created ->
             islandView = created
             val params = WindowManager.LayoutParams(
                 WindowManager.LayoutParams.WRAP_CONTENT,
@@ -138,28 +140,28 @@ class IslandNotificationListener : NotificationListenerService() {
                 return
             }
         }
-        view.background = pillBackground(style)
+        view.background = pillBackground(style, accent)
         view.text = label
     }
 
-    private fun createIslandView(style: IslandStyle): TextView {
+    private fun createIslandView(style: IslandStyle, accent: Int): TextView {
         return TextView(this).apply {
             textSize = 14f
             setTextColor(Color.WHITE)
             maxLines = 1
             setPadding(dpToPx(18), dpToPx(9), dpToPx(18), dpToPx(9))
-            background = pillBackground(style)
+            background = pillBackground(style, accent)
         }
     }
 
-    private fun pillBackground(style: IslandStyle): GradientDrawable {
+    private fun pillBackground(style: IslandStyle, accent: Int): GradientDrawable {
         return GradientDrawable().apply {
             shape = GradientDrawable.RECTANGLE
             cornerRadius = dpToPx(999).toFloat()
             if (style == IslandStyle.FLUID_GLOW) {
                 // ColorOS Fluid Cloud inspired: translucent luminous capsule.
                 setColor(Color.argb(225, 16, 24, 48))
-                setStroke(dpToPx(1), Color.argb(200, 125, 211, 252))
+                setStroke(dpToPx(1), accent)
             } else {
                 setColor(Color.BLACK)
             }
