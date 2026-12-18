@@ -96,8 +96,8 @@ class PillView(context: Context) : View(context) {
 			wavePaint.color = colorFor(IslandCardKind.MEDIA)
 			for (i in 0 until 5) {
 				val x = waveRight - context.dp(4 * (4 - i)).toFloat()
-				val amp = 1.0 + 0.9 * sin(phase + i * 1.1)
-				val r = (context.dp(1.4).toFloat() * amp).coerceAtLeast(1f)
+				val amp = (1.0 + 0.9 * sin(phase + i * 1.1)).toFloat()
+				val r = (context.dp(2).toFloat() * amp).coerceAtLeast(1f)
 				canvas.drawCircle(x, h / 2f, r, wavePaint)
 			}
 		}
