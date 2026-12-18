@@ -109,7 +109,7 @@ class IslandNotificationListener : NotificationListenerService() {
 				activeSbns.remove(key)
 			} ?: return
 		try {
-			cancelNotification(sbn)
+			cancelNotification(sbn.key)
 		} catch (_: Exception) {
 		}
 		IslandController.removeCard(cardId(key))

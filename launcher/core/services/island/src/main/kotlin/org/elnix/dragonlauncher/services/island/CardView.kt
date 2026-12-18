@@ -2,7 +2,6 @@ package org.elnix.dragonlauncher.services.island
 
 import android.animation.Animator
 import android.animation.AnimatorListenerAdapter
-import android.animation.ValueAnimator
 import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Color
@@ -49,7 +48,7 @@ class CardView(context: Context) : View(context) {
 	private val subtitlePaint =
 		TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
 			color = Color.argb(200, 255, 255, 255)
-			textSize = context.dp(12.5).toFloat()
+			textSize = context.dp(13).toFloat()
 		}
 	private val buttonPaint =
 		Paint(Paint.ANTI_ALIAS_FLAG).apply {
