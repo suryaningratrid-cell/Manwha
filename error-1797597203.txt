@@ -1,0 +1,566 @@
+Starting a Gradle Daemon (subsequent builds will be faster)
+Calculating task graph as no cached configuration is available for tasks: :app:assembleDebug
+
+> Configure project :
+The Dependency Analysis plugin is only known to work with versions of AGP between 8.10.0 and 9.3.1. You are using 9.4.1. Proceed at your own risk.
+
+> Task :build-logic:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :build-logic:pluginDescriptors
+> Task :build-logic:processResources
+> Task :build-logic:compileKotlin
+> Task :build-logic:compileJava NO-SOURCE
+> Task :build-logic:classes
+> Task :build-logic:jar
+
+> Configure project :app
+No signing config found, APK will be unsigned
+
+> Task :core:ktx:preBuild UP-TO-DATE
+> Task :core:i18n:preBuild UP-TO-DATE
+> Task :core:i18n:preDebugBuild UP-TO-DATE
+> Task :core:ktx:preDebugBuild UP-TO-DATE
+> Task :core:base:preBuild UP-TO-DATE
+> Task :core:base:preDebugBuild UP-TO-DATE
+> Task :core:ktx:processDebugNavigationResources
+> Task :core:models:preBuild UP-TO-DATE
+> Task :core:models:preDebugBuild UP-TO-DATE
+> Task :core:models:processDebugNavigationResources
+> Task :core:permissions:preBuild UP-TO-DATE
+> Task :core:permissions:preDebugBuild UP-TO-DATE
+> Task :core:permissions:processDebugNavigationResources
+> Task :core:profiles:preBuild UP-TO-DATE
+> Task :core:profiles:preDebugBuild UP-TO-DATE
+> Task :core:profiles:processDebugNavigationResources
+> Task :core:settings:preBuild UP-TO-DATE
+> Task :core:settings:preDebugBuild UP-TO-DATE
+> Task :core:settings:processDebugNavigationResources
+> Task :core:shizuku:preBuild UP-TO-DATE
+> Task :core:shizuku:preDebugBuild UP-TO-DATE
+> Task :core:shizuku:processDebugNavigationResources
+> Task :data:applications:preBuild UP-TO-DATE
+> Task :data:applications:preDebugBuild UP-TO-DATE
+> Task :data:applications:processDebugNavigationResources
+> Task :data:appoverrides:preBuild UP-TO-DATE
+> Task :data:appoverrides:preDebugBuild UP-TO-DATE
+> Task :app:copyChangelogsToAssets
+> Task :app:preBuild
+> Task :app:preDebugBuild
+> Task :app:mergeDebugNativeDebugMetadata NO-SOURCE
+> Task :data:appoverrides:processDebugNavigationResources
+> Task :core:base:processDebugNavigationResources
+> Task :data:database:preBuild UP-TO-DATE
+> Task :data:database:preDebugBuild UP-TO-DATE
+> Task :app:generateDebugResValues
+> Task :data:database:processDebugNavigationResources
+> Task :data:notifications:preBuild UP-TO-DATE
+> Task :data:notifications:preDebugBuild UP-TO-DATE
+> Task :app:generateDebugResources
+> Task :app:generateDebugBuildConfig
+> Task :data:workspaces:preBuild UP-TO-DATE
+> Task :data:workspaces:preDebugBuild UP-TO-DATE
+> Task :data:notifications:processDebugNavigationResources
+> Task :core:i18n:processDebugNavigationResources
+> Task :ui:base:preBuild UP-TO-DATE
+> Task :ui:base:preDebugBuild UP-TO-DATE
+> Task :ui:composition:preBuild UP-TO-DATE
+> Task :ui:composition:preDebugBuild UP-TO-DATE
+> Task :data:workspaces:processDebugNavigationResources
+> Task :ui:main:preBuild UP-TO-DATE
+> Task :ui:main:preDebugBuild UP-TO-DATE
+> Task :ui:base:processDebugNavigationResources
+> Task :ui:theme:preBuild UP-TO-DATE
+> Task :ui:theme:preDebugBuild UP-TO-DATE
+> Task :ui:composition:processDebugNavigationResources
+> Task :core:libs:material-shapes:preBuild UP-TO-DATE
+> Task :core:libs:material-shapes:preDebugBuild UP-TO-DATE
+> Task :ui:main:processDebugNavigationResources
+> Task :core:services:applaunch:preBuild UP-TO-DATE
+> Task :ui:theme:processDebugNavigationResources
+> Task :core:services:appshortcuts:preBuild UP-TO-DATE
+> Task :core:services:applaunch:preDebugBuild UP-TO-DATE
+> Task :core:services:appshortcuts:preDebugBuild UP-TO-DATE
+> Task :core:libs:material-shapes:processDebugNavigationResources
+> Task :core:services:backup:preBuild UP-TO-DATE
+> Task :core:services:appshortcuts:processDebugNavigationResources
+> Task :core:services:backup:preDebugBuild UP-TO-DATE
+> Task :core:services:badges:preBuild UP-TO-DATE
+> Task :core:services:badges:preDebugBuild UP-TO-DATE
+> Task :core:services:applaunch:processDebugNavigationResources
+> Task :core:services:colors:preBuild UP-TO-DATE
+> Task :core:services:colors:preDebugBuild UP-TO-DATE
+> Task :core:services:colors:processDebugNavigationResources
+> Task :core:services:compat:preBuild UP-TO-DATE
+> Task :core:services:compat:preDebugBuild UP-TO-DATE
+> Task :core:services:badges:processDebugNavigationResources
+> Task :core:services:backup:processDebugNavigationResources
+> Task :core:services:fonts:preBuild UP-TO-DATE
+> Task :core:services:fonts:preDebugBuild UP-TO-DATE
+> Task :core:services:icons:preBuild UP-TO-DATE
+> Task :core:services:icons:preDebugBuild UP-TO-DATE
+> Task :core:services:compat:processDebugNavigationResources
+> Task :core:services:island:preBuild UP-TO-DATE
+> Task :core:services:island:preDebugBuild UP-TO-DATE
+> Task :core:services:fonts:processDebugNavigationResources
+> Task :core:services:lifecycle:preBuild UP-TO-DATE
+> Task :core:services:lifecycle:preDebugBuild UP-TO-DATE
+> Task :core:services:icons:processDebugNavigationResources
+> Task :core:services:logs:preBuild UP-TO-DATE
+> Task :core:services:logs:preDebugBuild UP-TO-DATE
+> Task :core:services:island:processDebugNavigationResources
+> Task :core:services:points:preBuild UP-TO-DATE
+> Task :core:services:points:preDebugBuild UP-TO-DATE
+> Task :app:packageDebugResources
+> Task :core:services:lifecycle:processDebugNavigationResources
+> Task :core:services:recents:preBuild UP-TO-DATE
+> Task :core:services:security:preBuild UP-TO-DATE
+> Task :core:services:security:preDebugBuild UP-TO-DATE
+> Task :core:services:recents:preDebugBuild UP-TO-DATE
+> Task :core:services:logs:processDebugNavigationResources
+> Task :core:services:swipe:preBuild UP-TO-DATE
+> Task :core:services:swipe:preDebugBuild UP-TO-DATE
+> Task :core:services:points:processDebugNavigationResources
+> Task :core:services:system:preBuild UP-TO-DATE
+> Task :core:services:system:preDebugBuild UP-TO-DATE
+> Task :core:services:recents:processDebugNavigationResources
+> Task :core:services:security:processDebugNavigationResources
+> Task :core:services:timer:preBuild UP-TO-DATE
+> Task :core:services:timer:preDebugBuild UP-TO-DATE
+> Task :core:services:usagestats:preBuild UP-TO-DATE
+> Task :core:services:usagestats:preDebugBuild UP-TO-DATE
+> Task :core:services:swipe:processDebugNavigationResources
+> Task :core:services:widgets:preBuild UP-TO-DATE
+> Task :core:services:widgets:preDebugBuild UP-TO-DATE
+> Task :core:services:system:processDebugNavigationResources
+> Task :core:services:timer:processDebugNavigationResources
+> Task :core:services:usagestats:processDebugNavigationResources
+> Task :core:services:widgets:processDebugNavigationResources
+> Task :core:base:generateDebugResources
+> Task :core:i18n:generateDebugResources
+> Task :core:base:packageDebugResources
+> Task :core:i18n:packageDebugResources
+> Task :app:processDebugNavigationResources
+> Task :core:i18n:javaPreCompileDebug
+> Task :core:ktx:generateDebugResources
+> Task :core:ktx:packageDebugResources
+> Task :core:ktx:parseDebugLocalResources
+> Task :core:base:parseDebugLocalResources
+> Task :core:ktx:generateDebugRFile
+> Task :core:base:generateDebugRFile
+> Task :core:permissions:generateDebugResources
+> Task :core:ktx:javaPreCompileDebug
+> Task :core:permissions:javaPreCompileDebug
+> Task :core:libs:material-shapes:generateDebugResources
+> Task :core:permissions:packageDebugResources
+> Task :core:permissions:parseDebugLocalResources
+> Task :core:libs:material-shapes:packageDebugResources
+> Task :core:permissions:generateDebugRFile
+> Task :core:libs:material-shapes:parseDebugLocalResources
+> Task :core:libs:material-shapes:javaPreCompileDebug
+> Task :core:base:javaPreCompileDebug
+> Task :core:models:generateDebugResources
+> Task :core:libs:material-shapes:generateDebugRFile
+> Task :core:models:packageDebugResources
+> Task :core:models:parseDebugLocalResources
+> Task :core:models:generateDebugRFile
+> Task :core:profiles:generateDebugResources
+> Task :core:profiles:packageDebugResources
+> Task :core:profiles:parseDebugLocalResources
+> Task :core:profiles:generateDebugRFile
+> Task :core:profiles:javaPreCompileDebug
+> Task :core:settings:generateDebugResources
+> Task :core:settings:packageDebugResources
+> Task :app:parseDebugLocalResources
+> Task :core:settings:parseDebugLocalResources
+> Task :app:generateDebugRFile
+> Task :core:settings:javaPreCompileDebug
+> Task :core:settings:generateDebugRFile
+> Task :core:shizuku:generateDebugResources
+> Task :core:shizuku:javaPreCompileDebug
+> Task :data:applications:generateDebugResources
+> Task :data:applications:packageDebugResources
+> Task :core:shizuku:packageDebugResources
+> Task :data:applications:parseDebugLocalResources
+> Task :core:shizuku:parseDebugLocalResources
+> Task :core:shizuku:generateDebugRFile
+> Task :data:appoverrides:generateDebugResources
+> Task :data:applications:generateDebugRFile
+> Task :data:appoverrides:javaPreCompileDebug
+> Task :data:appoverrides:packageDebugResources
+> Task :data:workspaces:generateDebugResources
+> Task :data:appoverrides:parseDebugLocalResources
+> Task :data:workspaces:packageDebugResources
+> Task :data:appoverrides:generateDebugRFile
+> Task :data:workspaces:parseDebugLocalResources
+> Task :core:i18n:parseDebugLocalResources
+> Task :data:workspaces:javaPreCompileDebug
+> Task :core:services:compat:generateDebugResources
+> Task :core:services:compat:packageDebugResources
+> Task :data:workspaces:generateDebugRFile
+> Task :core:services:compat:javaPreCompileDebug
+> Task :core:services:compat:parseDebugLocalResources
+> Task :core:services:points:generateDebugResources
+> Task :core:i18n:generateDebugRFile
+> Task :core:services:points:packageDebugResources
+> Task :core:services:compat:generateDebugRFile
+> Task :data:notifications:generateDebugResources
+> Task :data:notifications:packageDebugResources
+> Task :core:services:points:parseDebugLocalResources
+> Task :data:notifications:parseDebugLocalResources
+> Task :core:services:points:generateDebugRFile
+> Task :data:notifications:generateDebugRFile
+> Task :core:services:usagestats:generateDebugResources
+> Task :data:notifications:javaPreCompileDebug
+> Task :core:services:usagestats:packageDebugResources
+> Task :core:services:usagestats:javaPreCompileDebug
+> Task :core:services:usagestats:parseDebugLocalResources
+> Task :core:services:points:javaPreCompileDebug
+> Task :data:applications:javaPreCompileDebug
+> Task :core:services:usagestats:generateDebugRFile
+> Task :data:database:generateDebugResources
+> Task :data:database:javaPreCompileDebug
+> Task :core:services:applaunch:generateDebugResources
+> Task :data:database:packageDebugResources
+> Task :data:database:parseDebugLocalResources
+> Task :core:services:applaunch:packageDebugResources
+> Task :core:services:applaunch:parseDebugLocalResources
+> Task :data:database:generateDebugRFile
+> Task :core:services:applaunch:generateDebugRFile
+> Task :core:services:recents:generateDebugResources
+> Task :core:services:recents:packageDebugResources
+> Task :core:services:recents:parseDebugLocalResources
+> Task :core:services:recents:generateDebugRFile
+> Task :core:services:recents:javaPreCompileDebug
+> Task :core:services:timer:generateDebugResources
+> Task :core:services:timer:packageDebugResources
+> Task :core:services:timer:parseDebugLocalResources
+> Task :core:services:timer:generateDebugRFile
+> Task :core:services:timer:javaPreCompileDebug
+> Task :core:services:applaunch:javaPreCompileDebug
+> Task :core:services:appshortcuts:generateDebugResources
+> Task :core:services:appshortcuts:packageDebugResources
+> Task :core:services:appshortcuts:parseDebugLocalResources
+> Task :core:services:appshortcuts:generateDebugRFile
+> Task :core:services:appshortcuts:javaPreCompileDebug
+> Task :core:services:backup:generateDebugResources
+> Task :core:services:backup:packageDebugResources
+> Task :core:services:backup:parseDebugLocalResources
+> Task :core:services:backup:generateDebugRFile
+> Task :core:services:backup:javaPreCompileDebug
+> Task :core:services:badges:generateDebugResources
+> Task :core:services:badges:packageDebugResources
+> Task :core:services:badges:parseDebugLocalResources
+> Task :core:services:badges:generateDebugRFile
+> Task :core:services:badges:javaPreCompileDebug
+> Task :core:services:colors:generateDebugResources
+> Task :core:services:colors:packageDebugResources
+> Task :core:services:colors:parseDebugLocalResources
+> Task :core:services:colors:generateDebugRFile
+> Task :core:services:colors:javaPreCompileDebug
+> Task :core:services:fonts:generateDebugResources
+> Task :core:services:fonts:packageDebugResources
+> Task :core:services:fonts:parseDebugLocalResources
+> Task :core:services:fonts:generateDebugRFile
+> Task :core:services:fonts:javaPreCompileDebug
+> Task :core:services:icons:generateDebugResources
+> Task :core:services:icons:packageDebugResources
+> Task :core:services:icons:parseDebugLocalResources
+> Task :core:services:icons:generateDebugRFile
+> Task :core:services:icons:javaPreCompileDebug
+> Task :core:services:lifecycle:generateDebugResources
+> Task :core:services:lifecycle:packageDebugResources
+> Task :core:services:lifecycle:parseDebugLocalResources
+> Task :core:services:lifecycle:generateDebugRFile
+> Task :core:services:lifecycle:javaPreCompileDebug
+> Task :core:services:logs:generateDebugResources
+> Task :core:services:logs:packageDebugResources
+> Task :core:services:logs:parseDebugLocalResources
+> Task :core:services:logs:generateDebugRFile
+> Task :core:services:logs:javaPreCompileDebug
+> Task :core:services:security:generateDebugResources
+> Task :core:services:security:packageDebugResources
+> Task :core:services:security:parseDebugLocalResources
+> Task :core:services:security:generateDebugRFile
+> Task :core:services:security:javaPreCompileDebug
+> Task :core:services:swipe:generateDebugResources
+> Task :core:services:swipe:packageDebugResources
+> Task :core:services:swipe:parseDebugLocalResources
+> Task :core:services:swipe:generateDebugRFile
+> Task :core:services:system:generateDebugResources
+> Task :core:services:system:packageDebugResources
+> Task :core:services:system:parseDebugLocalResources
+> Task :core:services:system:generateDebugRFile
+> Task :core:services:system:javaPreCompileDebug
+> Task :core:services:widgets:generateDebugResources
+> Task :core:services:widgets:packageDebugResources
+> Task :core:services:widgets:parseDebugLocalResources
+> Task :core:services:widgets:generateDebugRFile
+> Task :core:services:widgets:javaPreCompileDebug
+> Task :core:services:swipe:javaPreCompileDebug
+> Task :core:models:javaPreCompileDebug
+> Task :ui:base:generateDebugResources
+> Task :ui:base:packageDebugResources
+> Task :ui:base:parseDebugLocalResources
+> Task :ui:base:generateDebugRFile
+> Task :ui:base:javaPreCompileDebug
+> Task :ui:main:generateDebugResources
+> Task :ui:main:packageDebugResources
+> Task :ui:main:parseDebugLocalResources
+> Task :ui:main:generateDebugRFile
+> Task :ui:composition:generateDebugResources
+> Task :ui:composition:packageDebugResources
+> Task :ui:composition:parseDebugLocalResources
+> Task :ui:composition:generateDebugRFile
+> Task :ui:composition:javaPreCompileDebug
+> Task :ui:theme:generateDebugResources
+> Task :ui:theme:packageDebugResources
+> Task :ui:theme:parseDebugLocalResources
+> Task :ui:theme:generateDebugRFile
+> Task :ui:theme:javaPreCompileDebug
+> Task :ui:main:javaPreCompileDebug
+> Task :core:services:island:generateDebugResources
+> Task :core:services:island:packageDebugResources
+> Task :core:services:island:parseDebugLocalResources
+> Task :core:services:island:generateDebugRFile
+> Task :core:i18n:kspDebugKotlin
+
+> Task :core:services:island:compileDebugKotlin FAILED
+e: file:///home/runner/work/Manwha/Manwha/launcher/core/services/island/src/main/kotlin/org/elnix/dragonlauncher/services/island/MediaSessionWatcher.kt:5:22 Unresolved reference 'MediaController'.
+e: file:///home/runner/work/Manwha/Manwha/launcher/core/services/island/src/main/kotlin/org/elnix/dragonlauncher/services/island/MediaSessionWatcher.kt:7:22 Unresolved reference 'MediaSessionManager'.
+e: file:///home/runner/work/Manwha/Manwha/launcher/core/services/island/src/main/kotlin/org/elnix/dragonlauncher/services/island/MediaSessionWatcher.kt:24:32 Unresolved reference 'MediaController'.
+e: file:///home/runner/work/Manwha/Manwha/launcher/core/services/island/src/main/kotlin/org/elnix/dragonlauncher/services/island/MediaSessionWatcher.kt:36:12 Unresolved reference 'MediaController'.
+e: file:///home/runner/work/Manwha/Manwha/launcher/core/services/island/src/main/kotlin/org/elnix/dragonlauncher/services/island/MediaSessionWatcher.kt:53:3 Unresolved reference 'MediaSessionManager'.
+e: file:///home/runner/work/Manwha/Manwha/launcher/core/services/island/src/main/kotlin/org/elnix/dragonlauncher/services/island/MediaSessionWatcher.kt:53:57 Cannot infer type for value parameter 'controllers'. Specify it explicitly.
+e: file:///home/runner/work/Manwha/Manwha/launcher/core/services/island/src/main/kotlin/org/elnix/dragonlauncher/services/island/MediaSessionWatcher.kt:63:18 Inapplicable candidate(s): fun getSystemService(p0: String): Any!
+e: file:///home/runner/work/Manwha/Manwha/launcher/core/services/island/src/main/kotlin/org/elnix/dragonlauncher/services/island/MediaSessionWatcher.kt:63:35 Unresolved reference 'MediaSessionManager'.
+e: file:///home/runner/work/Manwha/Manwha/launcher/core/services/island/src/main/kotlin/org/elnix/dragonlauncher/services/island/MediaSessionWatcher.kt:63:62 Cannot infer type for type parameter 'T'. Specify it explicitly.
+e: file:///home/runner/work/Manwha/Manwha/launcher/core/services/island/src/main/kotlin/org/elnix/dragonlauncher/services/island/MediaSessionWatcher.kt:63:62 Candidate 'val <T> KClass<T>.java: Class<T>' is inapplicable because of a receiver type mismatch.
+e: file:///home/runner/work/Manwha/Manwha/launcher/core/services/island/src/main/kotlin/org/elnix/dragonlauncher/services/island/MediaSessionWatcher.kt:65:8 Unresolved reference 'addOnActiveSessionsChangedListener' on receiver of type 'Any'.
+e: file:///home/runner/work/Manwha/Manwha/launcher/core/services/island/src/main/kotlin/org/elnix/dragonlauncher/services/island/MediaSessionWatcher.kt:66:23 Unresolved reference 'getActiveSessions' on receiver of type 'Any'.
+e: file:///home/runner/work/Manwha/Manwha/launcher/core/services/island/src/main/kotlin/org/elnix/dragonlauncher/services/island/MediaSessionWatcher.kt:73:47 Unresolved reference 'MediaController'.
+e: file:///home/runner/work/Manwha/Manwha/launcher/core/services/island/src/main/kotlin/org/elnix/dragonlauncher/services/island/MediaSessionWatcher.kt:77:5 Unresolved reference 'it'.
+e: file:///home/runner/work/Manwha/Manwha/launcher/core/services/island/src/main/kotlin/org/elnix/dragonlauncher/services/island/MediaSessionWatcher.kt:78:22 Cannot infer type for type parameter 'T'. Specify it explicitly.
+e: file:///home/runner/work/Manwha/Manwha/launcher/core/services/island/src/main/kotlin/org/elnix/dragonlauncher/services/island/MediaSessionWatcher.kt:78:22 Candidate 'fun <T> List<T>.firstOrNull(): T?' is inapplicable because of a receiver type mismatch.
+e: file:///home/runner/work/Manwha/Manwha/launcher/core/services/island/src/main/kotlin/org/elnix/dragonlauncher/services/island/MediaSessionWatcher.kt:81:10 Unresolved reference 'unregisterCallback'.
+e: file:///home/runner/work/Manwha/Manwha/launcher/core/services/island/src/main/kotlin/org/elnix/dragonlauncher/services/island/MediaSessionWatcher.kt:86:14 Unresolved reference 'registerCallback'.
+e: file:///home/runner/work/Manwha/Manwha/launcher/core/services/island/src/main/kotlin/org/elnix/dragonlauncher/services/island/MediaSessionWatcher.kt:102:29 Unresolved reference 'metadata'.
+e: file:///home/runner/work/Manwha/Manwha/launcher/core/services/island/src/main/kotlin/org/elnix/dragonlauncher/services/island/MediaSessionWatcher.kt:112:26 Unresolved reference 'playbackState'.
+e: file:///home/runner/work/Manwha/Manwha/launcher/core/services/island/src/main/kotlin/org/elnix/dragonlauncher/services/island/MediaSessionWatcher.kt:118:23 Unresolved reference 'position' on receiver of type 'Any'.
+e: file:///home/runner/work/Manwha/Manwha/launcher/core/services/island/src/main/kotlin/org/elnix/dragonlauncher/services/island/MediaSessionWatcher.kt:119:25 Unresolved reference 'lastPositionUpdateTime' on receiver of type 'Any'.
+e: file:///home/runner/work/Manwha/Manwha/launcher/core/services/island/src/main/kotlin/org/elnix/dragonlauncher/services/island/MediaSessionWatcher.kt:120:23 Unresolved reference 'playbackSpeed' on receiver of type 'Any'.
+e: file:///home/runner/work/Manwha/Manwha/launcher/core/services/island/src/main/kotlin/org/elnix/dragonlauncher/services/island/MediaSessionWatcher.kt:121:56 Unresolved reference 'lastPositionUpdateTime' on receiver of type 'Any'.
+e: file:///home/runner/work/Manwha/Manwha/launcher/core/services/island/src/main/kotlin/org/elnix/dragonlauncher/services/island/MediaSessionWatcher.kt:146:27 Unresolved reference 'transportControls'.
+e: file:///home/runner/work/Manwha/Manwha/launcher/core/services/island/src/main/kotlin/org/elnix/dragonlauncher/services/island/MediaSessionWatcher.kt:152:36 Unresolved reference 'transportControls'.
+e: file:///home/runner/work/Manwha/Manwha/launcher/core/services/island/src/main/kotlin/org/elnix/dragonlauncher/services/island/MediaSessionWatcher.kt:160:27 Unresolved reference 'transportControls'.
+
+> Task :data:database:kspDebugKotlin
+> Task :core:libs:material-shapes:compileDebugKotlin
+> Task :core:i18n:compileDebugKotlin
+gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run_2-1797597163312.json
+
+[Incubating] Problems report is available at: file:///home/runner/work/Manwha/Manwha/launcher/build/reports/problems/problems-report.html
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':core:services:island:compileDebugKotlin' (registered by plugin 'com.android.internal.library').
+> A failure occurred while executing org.jetbrains.kotlin.compilerRunner.btapi.BuildToolsApiCompilationWork
+   > Kotlin compiler: UNRESOLVED_IMPORT
+       Kotlin compiler error
+         Unresolved reference 'MediaController'.
+         Location: /home/runner/work/Manwha/Manwha/launcher/core/services/island/src/main/kotlin/org/elnix/dragonlauncher/services/island/MediaSessionWatcher.kt:5
+
+* Try:
+> Run with --info or --debug option to get more log output.
+> Run with --scan to get full insights from a Build Scan (powered by Develocity).
+> Get more help at https://help.gradle.org.
+
+* Exception is:
+org.gradle.api.tasks.TaskExecutionException: Execution failed for task ':core:services:island:compileDebugKotlin' (registered by plugin 'com.android.internal.library').
+	at org.gradle.api.internal.tasks.execution.DefaultTaskNodeExecutor.lambda$doExecute$1(DefaultTaskNodeExecutor.java:367)
+	at org.gradle.internal.Try$Failure.ifSuccessfulOrElse(Try.java:288)
+	at org.gradle.api.internal.tasks.execution.DefaultTaskNodeExecutor.doExecute(DefaultTaskNodeExecutor.java:365)
+	at org.gradle.api.internal.tasks.execution.DefaultTaskNodeExecutor.executeTrackingTaskIdentity(DefaultTaskNodeExecutor.java:332)
+	at org.gradle.api.internal.tasks.execution.DefaultTaskNodeExecutor.executeFinalizingProperties(DefaultTaskNodeExecutor.java:318)
+	at org.gradle.api.internal.tasks.execution.DefaultTaskNodeExecutor.executeSkippingWithNoActions(DefaultTaskNodeExecutor.java:289)
+	at org.gradle.api.internal.tasks.execution.DefaultTaskNodeExecutor.executeSkippingOnlyIf(DefaultTaskNodeExecutor.java:272)
+	at org.gradle.api.internal.tasks.execution.DefaultTaskNodeExecutor.executeCatchingFailures(DefaultTaskNodeExecutor.java:228)
+	at org.gradle.api.internal.tasks.execution.DefaultTaskNodeExecutor.executeWithFallbackOperationId(DefaultTaskNodeExecutor.java:197)
+	at org.gradle.api.internal.tasks.execution.DefaultTaskNodeExecutor.executeWithLifecycle(DefaultTaskNodeExecutor.java:171)
+	at org.gradle.api.internal.tasks.execution.DefaultTaskNodeExecutor.access$000(DefaultTaskNodeExecutor.java:67)
+	at org.gradle.api.internal.tasks.execution.DefaultTaskNodeExecutor$1.run(DefaultTaskNodeExecutor.java:136)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner$1.execute(DefaultBuildOperationRunner.java:30)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner$1.execute(DefaultBuildOperationRunner.java:27)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner$2.execute(DefaultBuildOperationRunner.java:67)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner$2.execute(DefaultBuildOperationRunner.java:60)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner.execute(DefaultBuildOperationRunner.java:167)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner.execute(DefaultBuildOperationRunner.java:60)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner.run(DefaultBuildOperationRunner.java:48)
+	at org.gradle.api.internal.tasks.execution.DefaultTaskNodeExecutor.execute(DefaultTaskNodeExecutor.java:133)
+	at org.gradle.execution.plan.LocalTaskNode.execute(LocalTaskNode.java:229)
+	at org.gradle.execution.DefaultBuildWorkExecutor.lambda$executePlan$0(DefaultBuildWorkExecutor.java:153)
+	at org.gradle.execution.plan.DefaultPlanExecutor$ExecutorWorker.lambda$execute$0(DefaultPlanExecutor.java:476)
+	at org.gradle.internal.operations.CurrentBuildOperationRef.with(CurrentBuildOperationRef.java:85)
+	at org.gradle.execution.plan.DefaultPlanExecutor$ExecutorWorker.execute(DefaultPlanExecutor.java:475)
+	at org.gradle.execution.plan.DefaultPlanExecutor$ExecutorWorker.run(DefaultPlanExecutor.java:392)
+	at org.gradle.internal.concurrent.ExecutorPolicy$CatchAndRecordFailures.onExecute(ExecutorPolicy.java:65)
+	at org.gradle.internal.concurrent.AbstractManagedExecutor$1.run(AbstractManagedExecutor.java:47)
+Caused by: org.gradle.workers.internal.DefaultWorkerExecutor$WorkExecutionException: A failure occurred while executing org.jetbrains.kotlin.compilerRunner.btapi.BuildToolsApiCompilationWork
+	at org.gradle.workers.internal.DefaultWorkerExecutor$WorkItemExecution.waitForCompletion(DefaultWorkerExecutor.java:273)
+	at org.gradle.internal.work.DefaultAsyncWorkTracker.lambda$waitForItemsAndGatherFailures$2(DefaultAsyncWorkTracker.java:132)
+	at org.gradle.internal.Factories$1.create(Factories.java:30)
+	at org.gradle.internal.work.DefaultWorkerLeaseService.lambda$withoutLocksBlocking$0(DefaultWorkerLeaseService.java:406)
+	at org.gradle.internal.work.ResourceLockStatistics$1.measure(ResourceLockStatistics.java:43)
+	at org.gradle.internal.work.DefaultWorkerLeaseService.withoutLocksBlocking(DefaultWorkerLeaseService.java:401)
+	at org.gradle.internal.work.DefaultWorkerLeaseService.blocking(DefaultWorkerLeaseService.java:261)
+	at org.gradle.internal.work.DefaultWorkerLeaseService.blocking(DefaultWorkerLeaseService.java:243)
+	at org.gradle.internal.work.DefaultAsyncWorkTracker.lambda$waitForItemsAndGatherFailures$1(DefaultAsyncWorkTracker.java:128)
+	at org.gradle.internal.Factories$1.create(Factories.java:30)
+	at org.gradle.internal.resources.AbstractResourceLockRegistry.whileDisallowingLockChanges(AbstractResourceLockRegistry.java:51)
+	at org.gradle.internal.work.DefaultWorkerLeaseService.whileDisallowingProjectLockChanges(DefaultWorkerLeaseService.java:266)
+	at org.gradle.internal.work.DefaultAsyncWorkTracker.waitForItemsAndGatherFailures(DefaultAsyncWorkTracker.java:127)
+	at org.gradle.internal.work.DefaultAsyncWorkTracker.waitForItemsAndGatherFailures(DefaultAsyncWorkTracker.java:93)
+	at org.gradle.internal.work.DefaultAsyncWorkTracker.waitForAll(DefaultAsyncWorkTracker.java:79)
+	at org.gradle.internal.work.DefaultAsyncWorkTracker.waitForCompletion(DefaultAsyncWorkTracker.java:67)
+	at org.gradle.api.internal.tasks.execution.TaskExecution$3.run(TaskExecution.java:276)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner$1.execute(DefaultBuildOperationRunner.java:30)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner$1.execute(DefaultBuildOperationRunner.java:27)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner$2.execute(DefaultBuildOperationRunner.java:67)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner$2.execute(DefaultBuildOperationRunner.java:60)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner.execute(DefaultBuildOperationRunner.java:167)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner.execute(DefaultBuildOperationRunner.java:60)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner.run(DefaultBuildOperationRunner.java:48)
+	at org.gradle.api.internal.tasks.execution.TaskExecution.executeAction(TaskExecution.java:253)
+	at org.gradle.api.internal.tasks.execution.TaskExecution.executeActions(TaskExecution.java:236)
+	at org.gradle.api.internal.tasks.execution.TaskExecution.executeWithPreviousOutputFiles(TaskExecution.java:219)
+	at org.gradle.api.internal.tasks.execution.TaskExecution.execute(TaskExecution.java:185)
+	at org.gradle.internal.execution.steps.ExecuteStep.executeInternal(ExecuteStep.java:167)
+	at org.gradle.internal.execution.steps.ExecuteStep.access$000(ExecuteStep.java:47)
+	at org.gradle.internal.execution.steps.ExecuteStep$1.call(ExecuteStep.java:137)
+	at org.gradle.internal.execution.steps.ExecuteStep$1.call(ExecuteStep.java:134)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner$CallableBuildOperationWorker.execute(DefaultBuildOperationRunner.java:210)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner$CallableBuildOperationWorker.execute(DefaultBuildOperationRunner.java:205)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner$2.execute(DefaultBuildOperationRunner.java:67)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner$2.execute(DefaultBuildOperationRunner.java:60)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner.execute(DefaultBuildOperationRunner.java:167)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner.execute(DefaultBuildOperationRunner.java:60)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner.call(DefaultBuildOperationRunner.java:54)
+	at org.gradle.internal.execution.steps.ExecuteStep.execute(ExecuteStep.java:134)
+	at org.gradle.internal.execution.steps.ExecuteStep$Mutable.execute(ExecuteStep.java:80)
+	at org.gradle.internal.execution.steps.CancelExecutionStep.execute(CancelExecutionStep.java:42)
+	at org.gradle.internal.execution.steps.TimeoutStep.executeWithoutTimeout(TimeoutStep.java:75)
+	at org.gradle.internal.execution.steps.TimeoutStep.execute(TimeoutStep.java:55)
+	at org.gradle.internal.execution.steps.PreCreateOutputParentsStep.execute(PreCreateOutputParentsStep.java:51)
+	at org.gradle.internal.execution.steps.PreCreateOutputParentsStep.execute(PreCreateOutputParentsStep.java:29)
+	at org.gradle.internal.execution.steps.RemovePreviousOutputsStep.executeMutable(RemovePreviousOutputsStep.java:67)
+	at org.gradle.internal.execution.steps.RemovePreviousOutputsStep.executeMutable(RemovePreviousOutputsStep.java:39)
+	at org.gradle.internal.execution.steps.MutableStep.execute(MutableStep.java:26)
+	at org.gradle.internal.execution.steps.BroadcastChangingOutputsStep.execute(BroadcastChangingOutputsStep.java:42)
+	at org.gradle.internal.execution.steps.BroadcastChangingOutputsStep.execute(BroadcastChangingOutputsStep.java:24)
+	at org.gradle.internal.execution.steps.CaptureOutputsAfterExecutionStep.execute(CaptureOutputsAfterExecutionStep.java:69)
+	at org.gradle.internal.execution.steps.CaptureOutputsAfterExecutionStep.execute(CaptureOutputsAfterExecutionStep.java:46)
+	at org.gradle.internal.execution.steps.ResolveInputChangesStep.executeMutable(ResolveInputChangesStep.java:39)
+	at org.gradle.internal.execution.steps.ResolveInputChangesStep.executeMutable(ResolveInputChangesStep.java:28)
+	at org.gradle.internal.execution.steps.MutableStep.execute(MutableStep.java:26)
+	at org.gradle.internal.execution.steps.BuildCacheStep.executeWithoutCache(BuildCacheStep.java:189)
+	at org.gradle.internal.execution.steps.BuildCacheStep.lambda$execute$1(BuildCacheStep.java:76)
+	at org.gradle.internal.Either$Right.fold(Either.java:176)
+	at org.gradle.internal.execution.caching.CachingState.fold(CachingState.java:62)
+	at org.gradle.internal.execution.steps.BuildCacheStep.execute(BuildCacheStep.java:74)
+	at org.gradle.internal.execution.steps.BuildCacheStep.execute(BuildCacheStep.java:49)
+	at org.gradle.internal.execution.steps.StoreExecutionStateStep.executeMutable(StoreExecutionStateStep.java:46)
+	at org.gradle.internal.execution.steps.StoreExecutionStateStep.executeMutable(StoreExecutionStateStep.java:35)
+	at org.gradle.internal.execution.steps.MutableStep.execute(MutableStep.java:26)
+	at org.gradle.internal.execution.steps.SkipUpToDateStep.executeBecause(SkipUpToDateStep.java:75)
+	at org.gradle.internal.execution.steps.SkipUpToDateStep.lambda$execute$2(SkipUpToDateStep.java:53)
+	at org.gradle.internal.execution.steps.SkipUpToDateStep.execute(SkipUpToDateStep.java:53)
+	at org.gradle.internal.execution.steps.SkipUpToDateStep.execute(SkipUpToDateStep.java:35)
+	at org.gradle.internal.execution.steps.legacy.MarkSnapshottingInputsFinishedStep.execute(MarkSnapshottingInputsFinishedStep.java:37)
+	at org.gradle.internal.execution.steps.legacy.MarkSnapshottingInputsFinishedStep.execute(MarkSnapshottingInputsFinishedStep.java:27)
+	at org.gradle.internal.execution.steps.ResolveMutableCachingStateStep.executeDelegate(ResolveMutableCachingStateStep.java:70)
+	at org.gradle.internal.execution.steps.ResolveMutableCachingStateStep.executeDelegate(ResolveMutableCachingStateStep.java:32)
+	at org.gradle.internal.execution.steps.AbstractResolveCachingStateStep.execute(AbstractResolveCachingStateStep.java:69)
+	at org.gradle.internal.execution.steps.AbstractResolveCachingStateStep.execute(AbstractResolveCachingStateStep.java:37)
+	at org.gradle.internal.execution.steps.ResolveChangesStep.executeMutable(ResolveChangesStep.java:63)
+	at org.gradle.internal.execution.steps.ResolveChangesStep.executeMutable(ResolveChangesStep.java:34)
+	at org.gradle.internal.execution.steps.MutableStep.execute(MutableStep.java:26)
+	at org.gradle.internal.execution.steps.ValidateStep$Mutable.executeDelegate(ValidateStep.java:79)
+	at org.gradle.internal.execution.steps.ValidateStep$Mutable.executeDelegate(ValidateStep.java:65)
+	at org.gradle.internal.execution.steps.ValidateStep.execute(ValidateStep.java:105)
+	at org.gradle.internal.execution.steps.ValidateStep$Mutable.execute(ValidateStep.java:65)
+	at org.gradle.internal.execution.steps.CaptureMutableStateBeforeExecutionStep.executeMutable(CaptureMutableStateBeforeExecutionStep.java:86)
+	at org.gradle.internal.execution.steps.CaptureMutableStateBeforeExecutionStep.execute(CaptureMutableStateBeforeExecutionStep.java:65)
+	at org.gradle.internal.execution.steps.CaptureMutableStateBeforeExecutionStep.execute(CaptureMutableStateBeforeExecutionStep.java:45)
+	at org.gradle.internal.execution.steps.SkipEmptyMutableWorkStep.executeWithNonEmptySources(SkipEmptyMutableWorkStep.java:210)
+	at org.gradle.internal.execution.steps.SkipEmptyMutableWorkStep.executeMutable(SkipEmptyMutableWorkStep.java:90)
+	at org.gradle.internal.execution.steps.SkipEmptyMutableWorkStep.executeMutable(SkipEmptyMutableWorkStep.java:53)
+	at org.gradle.internal.execution.steps.MutableStep.execute(MutableStep.java:26)
+	at org.gradle.internal.execution.steps.legacy.MarkSnapshottingInputsStartedStep.execute(MarkSnapshottingInputsStartedStep.java:38)
+	at org.gradle.internal.execution.steps.LoadPreviousExecutionStateStep.executeMutable(LoadPreviousExecutionStateStep.java:36)
+	at org.gradle.internal.execution.steps.LoadPreviousExecutionStateStep.executeMutable(LoadPreviousExecutionStateStep.java:23)
+	at org.gradle.internal.execution.steps.MutableStep.execute(MutableStep.java:26)
+	at org.gradle.internal.execution.steps.HandleStaleOutputsStep.executeMutable(HandleStaleOutputsStep.java:77)
+	at org.gradle.internal.execution.steps.HandleStaleOutputsStep.executeMutable(HandleStaleOutputsStep.java:43)
+	at org.gradle.internal.execution.steps.MutableStep.execute(MutableStep.java:26)
+	at org.gradle.internal.execution.steps.AssignMutableWorkspaceStep.lambda$executeMutable$0(AssignMutableWorkspaceStep.java:34)
+	at org.gradle.api.internal.tasks.execution.TaskExecution$4.withWorkspace(TaskExecution.java:314)
+	at org.gradle.internal.execution.steps.AssignMutableWorkspaceStep.executeMutable(AssignMutableWorkspaceStep.java:30)
+	at org.gradle.internal.execution.steps.AssignMutableWorkspaceStep.executeMutable(AssignMutableWorkspaceStep.java:21)
+	at org.gradle.internal.execution.steps.MutableStep.execute(MutableStep.java:26)
+	at org.gradle.internal.execution.steps.ChoosePipelineStep.execute(ChoosePipelineStep.java:40)
+	at org.gradle.internal.execution.steps.ChoosePipelineStep.execute(ChoosePipelineStep.java:23)
+	at org.gradle.internal.execution.steps.ExecuteWorkBuildOperationFiringStep.lambda$execute$2(ExecuteWorkBuildOperationFiringStep.java:67)
+	at org.gradle.internal.execution.steps.ExecuteWorkBuildOperationFiringStep.execute(ExecuteWorkBuildOperationFiringStep.java:67)
+	at org.gradle.internal.execution.steps.ExecuteWorkBuildOperationFiringStep.execute(ExecuteWorkBuildOperationFiringStep.java:39)
+	at org.gradle.internal.execution.steps.IdentityCacheStep.execute(IdentityCacheStep.java:46)
+	at org.gradle.internal.execution.steps.IdentityCacheStep.execute(IdentityCacheStep.java:34)
+	at org.gradle.internal.execution.steps.IdentifyStep.execute(IdentifyStep.java:56)
+	at org.gradle.internal.execution.steps.IdentifyStep.execute(IdentifyStep.java:38)
+	at org.gradle.internal.execution.impl.DefaultExecutionEngine$1.execute(DefaultExecutionEngine.java:68)
+	at org.gradle.api.internal.tasks.execution.DefaultTaskNodeExecutor.doExecute(DefaultTaskNodeExecutor.java:364)
+	... 25 more
+Caused by: org.jetbrains.kotlin.gradle.tasks.CompilationErrorException: Unresolved reference 'MediaController'.
+	at org.jetbrains.kotlin.gradle.plugin.diagnostics.DefaultCompilerDiagnosticsProblemsReporter.reportCompilerMessage(CompilerDiagnosticsProblemsReporter.kt:63)
+	at org.jetbrains.kotlin.compilerRunner.btapi.ProblemsApiCompilerMessageRenderer.replayTo(ProblemsApiCompilerMessageRenderer.kt:88)
+	at org.jetbrains.kotlin.compilerRunner.btapi.BuildToolsApiCompilationWork.execute(BuildToolsApiCompilationWork.kt:251)
+	at org.gradle.workers.internal.DefaultWorkerServer.execute(DefaultWorkerServer.java:68)
+	at org.gradle.workers.internal.NoIsolationWorkerFactory$1$1.create(NoIsolationWorkerFactory.java:64)
+	at org.gradle.workers.internal.NoIsolationWorkerFactory$1$1.create(NoIsolationWorkerFactory.java:61)
+	at org.gradle.internal.classloader.ClassLoaderUtils.executeInClassloader(ClassLoaderUtils.java:103)
+	at org.gradle.workers.internal.NoIsolationWorkerFactory$1.lambda$execute$0(NoIsolationWorkerFactory.java:61)
+	at org.gradle.workers.internal.AbstractWorker$1.call(AbstractWorker.java:44)
+	at org.gradle.workers.internal.AbstractWorker$1.call(AbstractWorker.java:41)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner$CallableBuildOperationWorker.execute(DefaultBuildOperationRunner.java:210)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner$CallableBuildOperationWorker.execute(DefaultBuildOperationRunner.java:205)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner$2.execute(DefaultBuildOperationRunner.java:67)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner$2.execute(DefaultBuildOperationRunner.java:60)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner.execute(DefaultBuildOperationRunner.java:167)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner.execute(DefaultBuildOperationRunner.java:60)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner.call(DefaultBuildOperationRunner.java:54)
+	at org.gradle.workers.internal.AbstractWorker.executeWrappedInBuildOperation(AbstractWorker.java:41)
+	at org.gradle.workers.internal.NoIsolationWorkerFactory$1.execute(NoIsolationWorkerFactory.java:58)
+	at org.gradle.workers.internal.DefaultWorkerExecutor.lambda$submitWork$1(DefaultWorkerExecutor.java:169)
+	at org.gradle.internal.work.DefaultConditionalExecutionQueue$ExecutionRunner.runExecution(DefaultConditionalExecutionQueue.java:191)
+	at org.gradle.internal.work.DefaultConditionalExecutionQueue$ExecutionRunner.access$600(DefaultConditionalExecutionQueue.java:112)
+	at org.gradle.internal.work.DefaultConditionalExecutionQueue$ExecutionRunner$1.run(DefaultConditionalExecutionQueue.java:168)
+	at org.gradle.internal.Factories$1.create(Factories.java:30)
+	at org.gradle.internal.work.DefaultWorkerLeaseService.lambda$runAndReleaseLocks$0(DefaultWorkerLeaseService.java:296)
+	at org.gradle.internal.work.ResourceLockStatistics$1.measure(ResourceLockStatistics.java:43)
+	at org.gradle.internal.work.DefaultWorkerLeaseService.runAndReleaseLocks(DefaultWorkerLeaseService.java:294)
+	at org.gradle.internal.work.DefaultWorkerLeaseService.withLocksAcquired(DefaultWorkerLeaseService.java:290)
+	at org.gradle.internal.work.DefaultWorkerLeaseService.withLocks(DefaultWorkerLeaseService.java:282)
+	at org.gradle.internal.work.DefaultWorkerLeaseService.runAsWorkerThread(DefaultWorkerLeaseService.java:132)
+	at org.gradle.internal.work.DefaultWorkerLeaseService.runAsWorkerThread(DefaultWorkerLeaseService.java:138)
+	at org.gradle.internal.work.DefaultConditionalExecutionQueue$ExecutionRunner.runBatch(DefaultConditionalExecutionQueue.java:163)
+	at org.gradle.internal.work.DefaultConditionalExecutionQueue$ExecutionRunner.run(DefaultConditionalExecutionQueue.java:125)
+	... 2 more
+
+
+Deprecated Gradle features were used in this build, making it incompatible with Gradle 10.
+
+You can use '--warning-mode all' to show the individual deprecation warnings and determine if they come from your own scripts or plugins.
+
+For more on this, please refer to https://docs.gradle.org/9.8.0/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
+
+BUILD FAILED in 41s
+238 actionable tasks: 238 executed
+Configuration cache entry stored.
