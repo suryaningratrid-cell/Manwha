@@ -61,7 +61,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -uo pipefail
-          tail -n 600 launcher/build.log > "$RUNNER_TEMP/build-error.txt" 2>/dev/null || echo "(no build.log)" > "$RUNNER_TEMP/build-error.txt"
+          { grep -E "^e: |Location:" launcher/build.log | head -60; echo "..."; tail -n 80 launcher/build.log; } > "$RUNNER_TEMP/build-error.txt" 2>/dev/null || echo "(no build.log)" > "$RUNNER_TEMP/build-error.txt"
           # kanal 1: GitHub Issue
           gh issue create --title "Build failure $(date -u +%FT%TZ)" --body-file "$RUNNER_TEMP/build-error.txt" 2>&1 || true
           # kanal 2: branch build-logs (fallback kalau issues nonaktif)
