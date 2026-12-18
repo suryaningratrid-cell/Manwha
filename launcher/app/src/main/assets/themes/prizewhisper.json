@@ -1,0 +1,31 @@
+{
+  "color": {
+    "primary_color": -10071900,
+    "on_primary_color": -3223858,
+    "secondary_color": -7123278,
+    "on_secondary_color": -3223858,
+    "tertiary_color": -3439380,
+    "on_tertiary_color": -3223858,
+    "background_color": 1275265077,
+    "on_background_color": -3223858,
+    "surface_color": -14739407,
+    "on_surface_color": -3223858,
+    "error_color": -65536,
+    "on_error_color": -3223858,
+    "outline_color": -3223858,
+    "delete_color": -65536,
+    "circle_color": -10616580,
+    "launch_app_color": -3688705,
+    "open_url_color": -3688705,
+    "notification_shade_color": -3688705,
+    "control_panel_color": -3688705,
+    "open_app_drawer_color": -3688705,
+    "launcher_settings_color": -3688705,
+    "lock_color": -3688705,
+    "open_file_color": -3688705,
+    "reload_color": -3688705,
+    "open_recent_apps": -3688705,
+    "open_circle_nest": -3688705,
+    "go_parent_nest": -3688705
+  }
+}

@@ -1,0 +1,1 @@
+-keep class org.elnix.dragonlauncher.settings.** { *; }

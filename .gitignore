@@ -1,0 +1,29 @@
+# Manwha — build outputs & IDE
+*.apk
+*.aab
+*.ap_
+*.dex
+*.class
+bin/
+gen/
+out/
+build/
+.gradle/
+local.properties
+*.iml
+.idea/
+.DS_Store
+captures/
+.externalNativeBuild/
+.cxx/
+*.keystore
+*.jks
+keystore.properties
+.env
+
+# Scratch / sumber clone sementara saat porting
+.porting-src/
+
+# Python
+__pycache__/
+*.pyc

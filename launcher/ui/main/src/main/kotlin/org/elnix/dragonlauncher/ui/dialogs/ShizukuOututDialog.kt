@@ -1,0 +1,39 @@
+package org.elnix.dragonlauncher.ui.dialogs
+
+import androidx.compose.foundation.layout.Column
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.res.stringResource
+import io.github.elnix90.shared.ui.base.asState
+import io.github.elnix90.shared.ui.dragon.dialogs.CustomAlertDialog
+import io.github.elnix90.shared.ui.dragon.text.TextWithDescription
+import org.elnix.dragonlauncher.i18n.R
+import org.elnix.dragonlauncher.models.ShizukuViewModel
+import org.elnix.dragonlauncher.ui.base.activityViewModel
+
+@Composable
+fun ShizukuOutputDialog(
+	shizukuViewModel: ShizukuViewModel = activityViewModel()
+) {
+	val shizukuService = shizukuViewModel.shizukuService
+	val output by shizukuService.outputValue.asState()
+
+	output?.let { output ->
+		CustomAlertDialog(
+			scroll = false,
+			onDismissRequest = shizukuService::clearOutput,
+			title = { Text(stringResource(R.string.command_output)) },
+			text = {
+				Column {
+					val errorText = if (output.isError) "Error occurred" else null
+
+					TextWithDescription(
+						text = output.text,
+						description = errorText
+					)
+				}
+			}
+		)
+	}
+}

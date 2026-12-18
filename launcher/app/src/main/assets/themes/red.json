@@ -1,0 +1,61 @@
+{
+  "ui": {
+    "rgbLoading": false,
+    "rgbLine": false,
+    "showLaunchingAppIcon": false,
+    "fullscreen": true,
+    "selected_icon_pack": "com.donnnno.arcticons",
+    "icon_pack_tint": "FFFF0000",
+    "appLabelIconOverlayTopPadding": 107,
+    "globalFont": "Monospace",
+    "maxNestsDepth": 3
+  },
+  "color_mode": {
+    "colorPickerMode": "GRADIENT",
+    "defaultTheme": "CUSTOM",
+    "colorPickerButton": "COPY",
+    "colorPickerButtonTwo": "PASTE"
+  },
+  "color": {
+    "primary_color": "FF9B0000",
+    "on_primary_color": "FFFFFFFF",
+    "primary_container_color": "FFB70000",
+    "secondary_color": "FFBA0000",
+    "on_secondary_color": "FF150800",
+    "tertiary_color": "FFDF0000",
+    "on_tertiary_color": "FF000003",
+    "background_color": "FF000000",
+    "on_background_color": "FFFF0000",
+    "surface_color": "FF3C0000",
+    "on_surface_color": "FFFF0000",
+    "surface_variant_color": "FF200000",
+    "error_color": "FFFF0000",
+    "on_error_color": "FFFFFFFF",
+    "outline_color": "FFFF0707",
+    "outline_variant_color": "CFFF0000",
+    "angle_line_color": "FFFF0000",
+    "circle_color": "FFFF0000",
+    "launch_app_color": "FFFF0000",
+    "open_url_color": "FFFF0000",
+    "notification_shade_color": "FFFF0000",
+    "control_panel_color": "FFFF0000",
+    "open_app_drawer_color": "FFFF0000",
+    "launcher_settings_color": "FFFF0000",
+    "lock_color": "FFFF0000",
+    "open_file_color": "FFFF0000",
+    "reload_color": "FFFF0000",
+    "open_recent_apps": "FFFF0000",
+    "open_circle_nest": "FFFF0000",
+    "go_parent_nest": "FFFF0000",
+    "toggleWifi": "FFFF0000",
+    "toggleData": "FFFF0000",
+    "toggleBluetooth": "FFFF0000",
+    "runAdbCommand": "FFFF0000"
+  },
+  "hold_to_activate": {
+    "holdDelayBeforeStartingLongClickSettings": 200,
+    "longCLickSettingsDuration": 500,
+    "holdToActivateSettingsTolerance": 43.096153,
+    "rotationPerSecond": 2
+  }
+}

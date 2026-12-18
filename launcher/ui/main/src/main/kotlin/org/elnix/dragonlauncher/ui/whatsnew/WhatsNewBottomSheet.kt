@@ -1,0 +1,92 @@
+package org.elnix.dragonlauncher.ui.whatsnew
+
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import io.github.elnix90.runtime.asMutableStateNull
+import io.github.elnix90.shared.ui.base.components.Spacer
+import io.github.elnix90.shared.ui.dragon.components.DragonModalBottomSheet
+import org.elnix.dragonlauncher.base.Constants.URLs.GITHUB_REPO_LINK
+import org.elnix.dragonlauncher.base.loadChangelogs
+import org.elnix.dragonlauncher.base.utils.CopyPasteUtils.copyToClipboard
+import org.elnix.dragonlauncher.base.utils.VersionsUtils.getVersionCode
+import org.elnix.dragonlauncher.i18n.R
+import org.elnix.dragonlauncher.settings.stores.map.PrivateSettingsStore
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun WhatsNewBottomSheet() {
+	val ctx = LocalContext.current
+	val uriHandler = LocalUriHandler.current
+
+	var lastSeenVersionCodeWhatsNew by PrivateSettingsStore.lastSeenVersionCodeWhatsNew.asMutableStateNull()
+	val versionCode = ctx.getVersionCode()
+
+	when {
+		// New users will not see the What's new screen the first time they install the app, only afterward
+		lastSeenVersionCodeWhatsNew == 0 -> {
+			lastSeenVersionCodeWhatsNew = versionCode
+		}
+
+		// The user has already seen this version's what's new
+		lastSeenVersionCodeWhatsNew == null || lastSeenVersionCodeWhatsNew!! >= versionCode -> {
+			return
+		}
+	}
+
+	val updates by produceState(initialValue = emptyList()) {
+		value = loadChangelogs(ctx, versionCode)
+	}
+
+	DragonModalBottomSheet(
+		onDismissRequest = { lastSeenVersionCodeWhatsNew = versionCode }
+	) {
+		LazyColumn {
+			item {
+				Text(
+					text = stringResource(R.string.whats_new),
+					style = MaterialTheme.typography.headlineSmall,
+					fontWeight = FontWeight.Bold,
+					color = MaterialTheme.colorScheme.onSurface,
+					modifier = Modifier.align(Alignment.CenterHorizontally)
+				)
+				Spacer(12.dp)
+			}
+
+			items(updates) { update ->
+				val updateRegex: Regex = "[\\d-.]+".toRegex()
+				val matchResult = updateRegex.find(update.versionName)
+
+				val link =
+					if (matchResult != null) {
+						"$GITHUB_REPO_LINK/releases/tag/v${matchResult.value}"
+					} else {
+						"$GITHUB_REPO_LINK/releases/latest"
+					}
+
+				UpdateCard(
+					update,
+					onLongClick = {
+						ctx.copyToClipboard(link)
+					},
+					onClick = {
+						uriHandler.openUri(link)
+					}
+				)
+			}
+		}
+	}
+}
