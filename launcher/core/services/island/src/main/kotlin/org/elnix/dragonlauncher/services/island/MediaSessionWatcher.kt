@@ -117,7 +117,8 @@ object MediaSessionWatcher {
 		if (state != null) {
 			positionMs = state.position
 			if (playing && state.lastPositionUpdateTime > 0) {
-				val delta = (SystemClock.elapsedRealtime() - state.lastPositionUpdateTime) * (state.playbackSpeed ?: 1f)
+				val speed = state.playbackSpeed
+				val delta = (SystemClock.elapsedRealtime() - state.lastPositionUpdateTime) * (if (speed > 0f) speed else 1f)
 				positionMs += delta.toLong()
 			}
 		}

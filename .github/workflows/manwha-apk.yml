@@ -15,6 +15,8 @@ on:
 
 permissions:
   contents: write
+  issues: write
+  actions: read
 
 jobs:
   build:
@@ -47,7 +49,33 @@ jobs:
 
       - name: Build debug APK
         working-directory: launcher
-        run: ./gradlew :app:assembleDebug
+        shell: bash
+        run: |
+          set -euo pipefail
+          ./gradlew :app:assembleDebug --stacktrace 2>&1 | tee build.log
+
+      - name: Publish failure log (issue + branch build-logs)
+        if: failure()
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -uo pipefail
+          tail -n 200 launcher/build.log > "$RUNNER_TEMP/build-error.txt" 2>/dev/null || echo "(no build.log)" > "$RUNNER_TEMP/build-error.txt"
+          # kanal 1: GitHub Issue
+          gh issue create --title "Build failure $(date -u +%FT%TZ)" --body-file "$RUNNER_TEMP/build-error.txt" 2>&1 || true
+          # kanal 2: branch build-logs (fallback kalau issues nonaktif)
+          rm -rf "$RUNNER_TEMP/logrepo"
+          git init -q "$RUNNER_TEMP/logrepo"
+          cd "$RUNNER_TEMP/logrepo"
+          git config user.name "github-actions"
+          git config user.email "actions@github.com"
+          git remote add origin "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          git fetch -q origin build-logs --depth 1 && git checkout -q build-logs || git checkout -q --orphan build-logs
+          cp "$RUNNER_TEMP/build-error.txt" "error-$(date -u +%s).txt"
+          git add -A
+          git commit -q -m "build failure log $(date -u +%FT%TZ)"
+          git push -q origin HEAD:build-logs 2>&1 || true
 
       - name: Build signed beta APK (if keystore configured)
         if: env.KEYSTORE_FILE != ''
