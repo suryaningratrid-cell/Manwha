@@ -1,0 +1,267 @@
+package org.elnix.dragonlauncher.base.model.models
+
+import android.content.ActivityNotFoundException
+import android.content.ComponentName
+import android.content.Context
+import android.content.Intent
+import android.content.pm.LauncherApps
+import android.content.pm.PackageManager
+import android.os.Bundle
+import android.os.UserHandle
+import androidx.annotation.DrawableRes
+import androidx.compose.runtime.Immutable
+import androidx.core.content.ContextCompat
+import androidx.core.content.FileProvider
+import androidx.core.content.getSystemService
+import androidx.core.net.toUri
+import io.github.elnix90.logging.logE
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import org.elnix.dragonlauncher.APP_LAUNCH_TAG
+import org.elnix.dragonlauncher.base.icons.ColorLayer
+import org.elnix.dragonlauncher.base.icons.LauncherIcon
+import org.elnix.dragonlauncher.base.icons.StaticIconLayer
+import org.elnix.dragonlauncher.base.icons.StaticLauncherIcon
+import org.elnix.dragonlauncher.base.model.serializables.Action
+import org.elnix.dragonlauncher.base.model.serializables.CacheKey
+import org.elnix.dragonlauncher.base.model.serializables.Profile
+import org.elnix.dragonlauncher.i18n.R
+import org.elnix.dragonlauncher.ktx.isAtLeastApiLevel
+import java.io.File
+import java.text.Collator
+
+@Immutable
+abstract class Application : Comparable<Application> {
+	abstract val label: String
+	abstract val defaultLabel: String
+	abstract val labelOverride: String?
+
+	abstract fun overrideLabel(label: String): Application
+
+	abstract val category: AppCategory
+
+	abstract val categoryOverride: String?
+
+	abstract fun overrideCategory(categoryName: String?): Application
+
+	val effectiveCategory: String
+		get() = categoryOverride ?: category.name
+
+	abstract val profile: Profile
+	val user: UserHandle
+		get() = profile.userHandle
+
+	abstract val isSystem: Boolean
+	abstract val isLaunchable: Boolean
+
+	abstract val isSuspended: Boolean
+	abstract val componentName: ComponentName
+
+	abstract val packageName: String
+
+	abstract val versionName: String?
+
+	abstract val installTime: Long
+
+	/**
+	 * Return whether the app was installed recently
+	 */
+	fun isRecent(daysToKeep: Int): Boolean = System.currentTimeMillis() - installTime < ONE_DAY_SECONDS * daysToKeep
+
+	val isPrivate: Boolean
+		get() = profile.type == Profile.Type.Private
+
+	val isWork: Boolean
+		get() = profile.type == Profile.Type.Work
+
+	/**
+	 * Cached result of the normalized label.
+	 * First string is the normalizer ID
+	 * Second string is the normalized label
+	 */
+	abstract var cachedNormalizerResult: Pair<String, String>?
+
+	val action: Action.LaunchApp by lazy {
+		Action.LaunchApp(packageName, profile)
+	}
+
+	val key: CacheKey by lazy {
+		CacheKey(this)
+	}
+
+	abstract suspend fun loadIcon(
+		themed: Boolean,
+		tint: Int?,
+		foregroundScale: Float?,
+		backgroundScale: Float?
+	): LauncherIcon?
+
+	fun launch(ctx: Context, options: Bundle?): Boolean {
+		val launcherApps = ctx.getSystemService<LauncherApps>()!!
+		if (isAtLeastApiLevel(31)) {
+			options?.putInt("android.activity.splashScreenStyle", 1)
+		}
+		try {
+			launcherApps.startMainActivity(
+				componentName,
+				user,
+				null,
+				options
+			)
+		} catch (e: SecurityException) {
+			logE(APP_LAUNCH_TAG, e) { "Could not launch app" }
+			return false
+		} catch (e: ActivityNotFoundException) {
+			logE(APP_LAUNCH_TAG, e) { "Could not launch app" }
+			return false
+		}
+		return true
+	}
+
+	fun getPlaceholderIcon(
+		ctx: Context,
+		foregroundScale: Float?,
+		backgroundScale: Float?
+	): StaticLauncherIcon =
+		StaticLauncherIcon(
+			foregroundLayer =
+				StaticIconLayer(
+					icon = ContextCompat.getDrawable(ctx, R.drawable.android)!!,
+					scale = (foregroundScale ?: 1f) * 0.65f,
+					tint = 0xff3dda84.toInt()
+				),
+			backgroundLayer = ColorLayer(0xff3dda84.toInt(), scale = backgroundScale ?: 1f)
+		)
+
+	abstract fun getStoreDetails(ctx: Context): StoreLink?
+
+	fun uninstall(ctx: Context) {
+		val intent = Intent(Intent.ACTION_DELETE)
+		intent.data = "package:$packageName".toUri()
+		ctx.startActivity(intent)
+	}
+
+	fun openAppDetails(ctx: Context) {
+		val launcherApps = ctx.getSystemService<LauncherApps>()!!
+
+		launcherApps.startAppDetailsActivity(
+			componentName,
+			user,
+			null,
+			null
+		)
+	}
+
+	suspend fun shareApkFile(ctx: Context) {
+		val launcherApps = ctx.getSystemService<LauncherApps>()!!
+		val fileCopy =
+			File(
+				ctx.cacheDir,
+				"$packageName-$versionName.apk"
+			)
+		withContext(Dispatchers.IO) {
+			try {
+				val info = launcherApps.getApplicationInfo(packageName, 0, user)
+				val file = File(info.publicSourceDir)
+
+				try {
+					file.copyTo(fileCopy, false)
+				} catch (_: FileAlreadyExistsException) {
+					// Do nothing. If the file is already there we don't have to copy it again.
+				}
+			} catch (_: PackageManager.NameNotFoundException) {
+			}
+		}
+		val shareIntent = Intent(Intent.ACTION_SEND)
+		shareIntent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+		val uri =
+			FileProvider.getUriForFile(
+				ctx,
+				ctx.applicationContext.packageName + ".fileprovider",
+				fileCopy
+			)
+		shareIntent.putExtra(Intent.EXTRA_STREAM, uri)
+		shareIntent.type = "application/vnd.android.package-archive"
+		withContext(Dispatchers.Main) {
+			ctx.startActivity(Intent.createChooser(shareIntent, null))
+		}
+	}
+
+	override fun compareTo(other: Application): Int {
+		val label1 = labelOverride ?: label
+		val label2 = other.labelOverride ?: other.label
+		return Collator
+			.getInstance()
+			.apply { strength = Collator.SECONDARY }
+			.compare(label1, label2)
+	}
+
+	companion object {
+		fun Application.getStoreLinkForInstaller(
+			installerPackage: String?
+		): StoreLink? =
+			when (installerPackage) {
+				"de.amazon.mShop.android", "com.amazon.venezia" -> {
+					StoreLink(
+						label = "Amazon App Shop",
+						url = "http://www.amazon.com/gp/mas/dl/android?p=$packageName",
+						icon = R.drawable.amazon
+					)
+				}
+
+				"dev.imranr.obtainium", "dev.imranr.obtainium.fdroid" -> {
+					StoreLink(
+						label = "Obtainium",
+						url = "https://obtainium.imranr.dev/app/$packageName",
+						icon = R.drawable.obtainium
+					)
+				}
+
+				"com.android.vending" -> {
+					StoreLink(
+						label = "Google Play Store",
+						url = "https://play.google.com/store/apps/details?id=$packageName",
+						icon = R.drawable.play_store
+					)
+				}
+
+				"org.fdroid.fdroid" -> {
+					StoreLink(
+						label = "F-Droid",
+						url = "https://f-droid.org/packages/$packageName",
+						icon = R.drawable.f_droid
+					)
+				}
+
+				"com.aurora.store", "com.aurora.adroid" -> {
+					StoreLink(
+						label = "Aurora Store",
+						url = "https://play.google.com/store/apps/details?id=$packageName",
+						icon = R.drawable.aurora_store
+					)
+				}
+
+				else -> {
+					null
+				}
+			}
+
+		fun getPackageVersionName(ctx: Context, packageName: String): String? =
+			try {
+				ctx.packageManager.getPackageInfo(packageName, 0).versionName
+			} catch (_: PackageManager.NameNotFoundException) {
+				null
+			}
+
+		fun Application.toLaunchApp(): Action.LaunchApp = Action.LaunchApp(this)
+	}
+}
+
+data class StoreLink(
+	val label: String,
+	val url: String,
+	@DrawableRes
+	val icon: Int
+)
+
+private const val ONE_DAY_SECONDS = 24 * 3600L * 1000

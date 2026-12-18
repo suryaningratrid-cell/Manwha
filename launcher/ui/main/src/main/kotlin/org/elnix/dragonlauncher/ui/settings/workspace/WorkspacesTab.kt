@@ -1,0 +1,157 @@
+package org.elnix.dragonlauncher.ui.settings.workspace
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import io.github.elnix90.annotations.SettingScreen
+import io.github.elnix90.shared.ui.base.asState
+import io.github.elnix90.shared.ui.base.components.AnimatedFab
+import io.github.elnix90.shared.ui.base.components.Spacer
+import io.github.elnix90.shared.ui.dragon.dialogs.UserValidation
+import org.elnix.dragonlauncher.base.model.enumsui.toggle.WorkspaceAction
+import org.elnix.dragonlauncher.base.model.serializables.Workspace
+import org.elnix.dragonlauncher.base.model.serializables.WorkspaceType
+import org.elnix.dragonlauncher.base.navigation.NavigationRoute
+import org.elnix.dragonlauncher.i18n.R
+import org.elnix.dragonlauncher.models.DrawerViewModel
+import org.elnix.dragonlauncher.ui.base.activityViewModel
+import org.elnix.dragonlauncher.ui.compositionslocals.LocalNavigator
+import org.elnix.dragonlauncher.ui.dialogs.CreateOrEditWorkspaceSheet
+import org.elnix.dragonlauncher.ui.helpers.settings.SettingsScaffold
+import sh.calvin.reorderable.ReorderableColumn
+
+@SettingScreen(NavigationRoute.Workspace::class)
+@Composable
+fun WorkspacesTab(drawerViewModel: DrawerViewModel = activityViewModel()) {
+	val navigator = LocalNavigator.current
+
+	val workspaceManager = drawerViewModel.workspaceManager
+	val workspaces by workspaceManager.workspaces.asState()
+
+	var showCreateDialog by remember { mutableStateOf(false) }
+	var showDeleteConfirm by remember { mutableStateOf<Workspace?>(null) }
+
+	var renameTarget by remember { mutableStateOf<Workspace?>(null) }
+	var nameBuffer by remember { mutableStateOf("") }
+
+	var objects by remember(workspaces) { mutableStateOf(workspaces) }
+
+	Box(modifier = Modifier.fillMaxSize()) {
+		SettingsScaffold(
+			title = stringResource(R.string.workspaces),
+			helpText = stringResource(R.string.workspace_help),
+			resetText = stringResource(R.string.reset_workspaces),
+			onReset = { workspaceManager.resetWorkspaces() },
+			bottomContent = {
+				Row(
+					modifier =
+						Modifier
+							.fillMaxWidth()
+							.padding(end = 16.dp)
+				) {
+					Spacer()
+					AnimatedFab(
+						onClick = {
+							nameBuffer = ""
+							showCreateDialog = true
+						},
+						icon = R.drawable.add
+					)
+				}
+			},
+			content = {
+				ReorderableColumn(
+					list = objects,
+					onSettle = { fromIndex, toIndex ->
+						val newOrder =
+							objects.toMutableList().apply {
+								add(toIndex, removeAt(fromIndex))
+							}
+						objects = newOrder
+						workspaceManager.setWorkspaceOrder(newOrder)
+					},
+					verticalArrangement = Arrangement.spacedBy(5.dp)
+				) { _, ws, isDragging ->
+					ReorderableItem(Modifier) {
+						WorkspaceRow(
+							workspace = ws,
+							isDragging = isDragging,
+							onClick = { navigator.navigate(NavigationRoute.WorkspaceDetail(ws.id)) },
+							onCheck = { workspaceManager.setWorkspaceEnabled(ws.id, it) },
+							onAction = { action ->
+								when (action) {
+									WorkspaceAction.Edit -> {
+										renameTarget = ws
+										nameBuffer = ws.id
+									}
+
+									WorkspaceAction.Delete -> {
+										showDeleteConfirm = ws
+									}
+								}
+							}
+						)
+					}
+				}
+			}
+		)
+	}
+
+	CreateOrEditWorkspaceSheet(
+		visible = showCreateDialog,
+		title = stringResource(R.string.create_workspace),
+		name = nameBuffer,
+		type = WorkspaceType.Custom,
+		onNameChange = { nameBuffer = it },
+		onConfirm = { selectedType ->
+			if (nameBuffer.isNotBlank()) {
+				workspaceManager.createWorkspace(nameBuffer.trim(), selectedType)
+				showCreateDialog = false
+			}
+		},
+		onDismiss = { showCreateDialog = false }
+	)
+
+	CreateOrEditWorkspaceSheet(
+		visible = renameTarget != null,
+		title = stringResource(R.string.edit_workspace),
+		name = nameBuffer,
+		type = renameTarget?.type,
+		onNameChange = { nameBuffer = it },
+		onConfirm = { selectedType ->
+			val targetId = renameTarget
+			if (targetId != null && nameBuffer.isNotBlank() && nameBuffer !in workspaces.map { it.id }) {
+				workspaceManager.editWorkspace(
+					oldId = targetId.id,
+					newId = nameBuffer.trim(),
+					type = selectedType
+				)
+			}
+			renameTarget = null
+		},
+		onDismiss = { renameTarget = null }
+	)
+
+	if (showDeleteConfirm != null) {
+		val workSpaceToDelete = showDeleteConfirm!!
+		UserValidation(
+			title = stringResource(R.string.delete_workspace),
+			message = "${stringResource(R.string.are_you_sure_to_delete_workspace)} '${workSpaceToDelete.id}' ?",
+			onDismiss = { showDeleteConfirm = null }
+		) {
+			workspaceManager.deleteWorkspace(workSpaceToDelete.id)
+			showDeleteConfirm = null
+		}
+	}
+}

@@ -1,0 +1,158 @@
+# 模块作用域（LSPosed 中会据此预勾选）。
+# 注意：libxposed「现代模块」里 system_server 的作用域名是 `system`（LSPosed 显示为「系统框架」）；
+# `android`（显示为「Android 系统」）是 ChooserActivity/ResolverActivity 等系统弹窗进程，不是 system_server。
+#
+# 流体云两功能（替换流体云目标 / 自定义流体云）：单宿主 com.oplus.metis。
+#
+# 2026-10-15 真机实测（ColorOS 17 / OnePlus 15，功能已验证生效）：
+#   - metis 的全部 4 个进程（主进程 / :net / :text_intent）里，卡片管线与识别层的
+#     注入点**一应俱全**：CommandHandler#checkValidity ✓ DeepLinkData#parseIntent ✓
+#     Repository#obtainKouLingData ✓ TokenDetector#readTokens ✓ ActionData#parse ✓；
+#   - 参考实现 fkfluidcloud 曾按三宿主（另加 com.coloros.sceneservice /
+#     com.coloros.colordirectservice）注入，但本机实测这两个应用**全程 0 次加载**，
+#     且 direct 新引擎类（com.coloros.direct.command.*）不存在 —— 纯属注入无谓进程，
+#     故收敛为单宿主（更小的作用域 = 更小的注入面与性能影响）。
+#   - 兜底：MainHook 的分发条件仍识别这三个宿主，若日后手动把另两个加回作用域，
+#     Hooker 内部按「类是否存在」自适应安装，无需改代码。
+#   - 2026-12-05 起 colordirectservice 作为小布识屏宿主正式加入作用域（见文件末尾）；
+#     流体云 Hooker 仍按类存在性自适应，不会在该包安装卡片钩子。
+com.oplus.metis
+#
+# 无障碍增强（设置 App）：单宿主 com.android.settings。
+#
+# 为什么只能挂设置：写 Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES 需要
+# WRITE_SECURE_SETTINGS（signature|privileged），只有设置这类系统应用持有。
+# 2026-10-16 逆向验证（设置 17.0.0，E:/WorkBuddy_All/APP/oneplus/decompiled/settings）：
+#   - SettingsActivity#onCreate(Bundle) 存在（SettingsActivity.java:720）；
+#   - Settings$AccessibilitySettingsActivity extends SettingsActivity 且未覆写 onCreate
+#     （Settings.java:74），manifest:3204 承接 android.settings.ACCESSIBILITY_SETTINGS；
+#   - Settings$AccessibilityDetailsSettingsActivity 存在（Settings.java:64），
+#     manifest:3216 带 OPEN_ACCESSIBILITY_DETAILS_SETTINGS 权限，详情 Fragment 读
+#     android.intent.extra.COMPONENT_NAME（AccessibilityDetailsSettingsFragment.java:147）；
+#   - 设置清单持有 WRITE_SECURE_SETTINGS（manifest:75）。
+# 详见 docs/无障碍增强-方案评估.md。
+com.android.settings
+
+# 桌面长按菜单定制（App 图标长按菜单）：单宿主 com.android.launcher（系统桌面 17.3.12）。
+# 2026-10-16 逆向验证（E:/WorkBuddy_All/APP/oneplus/decompiled/launcher）：
+#   - ShortcutDataBuilder#buildPopupData(View) 是全部菜单数据的唯一总装点
+#     （PopupMenuPresenter#showForIcon :654 调用，返回 PopupMenuData）；
+#   - COUIPopupListWindowContainer#populateAndShow(View, PopupMenuData) 对
+#     systemShortcutsIn 逐项 isEnabled() 过滤（:1729）⇒ 数据层删实例即等价于禁用；
+#   - BasePopupListWindowContainer#segments() 是渲染（refreshList→buildDisplayList）与
+#     点击（n8.a#onItemClick，实时重调）的公共上游；深链段 take(currentVisibleDeepShortcutLimit())；
+#   - MordFunctions 的 mMoreSystemShortcutList 与 popupListItems 构造时同步 add（下标对应）。
+#     详见 docs/桌面长按菜单移植-方案评估.md。
+# 隐藏应用四件套（双指张开打开隐藏应用 / 多任务显示已隐藏应用 / 彻底隐藏所选应用图标 /
+# 彻底隐藏应用列表）：同为 com.android.launcher 宿主，Hooker 见
+# hook/hookers/LauncherHiddenAppsHook.kt（其中「彻底隐藏应用列表」是模块 App 内的页，无需宿主）。
+com.android.launcher
+
+# 天气 App 不外跳浏览器（应用内 WebView 展示二级页）：单宿主 com.coloros.weather2。
+# 2026-10-16 逆向验证（天气 17.7.4，E:/WorkBuddy_All/APP/oneplus/decompiled/weather）：
+#   - 正式版所有外跳最终收敛到 startActivity/startActivityForResult，intent 形状 =
+#     VIEW / com.heytap.browser.action.DETAIL_PAGE + 浏览器三件套包名 + http(s) data；
+#   - 应用自带 WeatherWebActivity（com.oplus.weather.plugin.webview）是官方支持的
+#     应用内 WebView（体验版默认走它，正式版只在浏览器不可用时兜底）；
+#   - 拦截只改 http(s) + 浏览器目标，market:// 等其它 App 深链与 App 内自跳全部放行。
+# 详见 docs/天气App不外跳浏览器-方案分析.md。
+com.coloros.weather2
+
+# 小布输入法（模糊增强 + 按键下滑快捷键）：单宿主 com.oplus.keyboard。
+# 2026-10-28 逆向验证（宿主 1.8.35.17-mkt，_ref_kb_jadx）：
+#   - 模糊总闸 com.oplus.keyboard.base.util.h#b()（jadx 因类名大小写冲突显示为 AbstractC0818h），
+#     条件 = OPLUS>=40 && 系统「质感模糊」LiveData && 输入应用白名单 && 主题条件 c()；
+#   - 系统「质感模糊」开关读取点是 base.data.e#i()（唯一同时用 system_material_blur_enable
+#     与日志 tag SettingsPrefs 的无参 boolean 方法）；
+#   - 模糊半径唯一入口 com.oplus.view.ViewRootManager#setBlurRadius(int)（在 oplus-framework.jar）；
+#   - 键盘视图 input.view.body.r（getSoftKeyboard() 取模型 base.entity.f，其字段 l 是 List<base.entity.e>，
+#     每个 e 的 a=KeyCode、b/c=左右边界、d/e=上下边界、s=键面文字）；
+#   - IME 服务 service.ImeService extends base.service.b extends InputMethodService，
+#     自己覆写了 onUpdateSelection（选区块必须挂具体类，只挂基类声明收不到回调）。
+# 详见 docs/小布输入法功能移植-方案评估.md。
+com.oplus.keyboard
+
+# 锁屏通知区域下移：单宿主 com.android.systemui。
+# 2026-11-06 逆向验证（系统界面 17.99.02，E:/WorkBuddy_All/APP/oneplus）：
+#   - com.android.systemui.shade.NotificationPanelViewController 有
+#     getKeyguardNotificationStaticPadding()I 与 isKeyguardShowing()Z；
+#   - com.oplus.systemui.notification.lockscreen.stack.OplusLockscreenShadeTransitionControllerExImpl
+#     有 getNtfTopPaddingInLockscreen()I / getNtfTopPaddingInLockscreenNtfCenter()I；
+#   - 旧实现 com.android.systemui.statusbar.OplusLockscreenShadeTransitionControllerEx 亦在（兜底）。
+# 三条 padding 通道互补（静止/拖拽/收起 + 通知中心展开态 + 收起动画态），缺一条就会在对应状态下露出原位。
+# 详见 hook/hookers/KeyguardNotificationOffsetHook.kt 类文档。
+com.android.systemui
+
+# 熄屏挂机（假熄屏）：唯一宿主是系统框架 system_server。
+# 必须挂 system_server 的原因（2026-10-25 逆向实证，services.jar / oplus-services.jar）：
+#   - 电源键唯一汇聚点是 com.android.server.policy.PhoneWindowManager#powerPress(J I I)，
+#     单次（PowerKeyRule#onPress → IInputExt → ExtImpl → Wrapper → PWM）与早发式
+#     （PowerKeyRule#onKeyUp）两条路径最终都落到它；
+#   - 熄屏手段 SurfaceControl#setDisplayPowerMode 需要 system_server 的 display token
+#     （DisplayControl#getPhysicalDisplayIds/getPhysicalDisplayToken，public static）；
+#   - 屏幕超时需 hook PowerManagerService#getScreenOffTimeoutLocked（内存态返回值，
+#     **不写** Settings.System，避免污染用户设置）；假熄屏状态经 Settings.Global 单向
+#     通知磁贴，也在 system_server 侧写。
+# ⚠️ 作用域名必须是 system（LSPosed 显示「系统框架」），写 android 是弹窗进程，本功能不会生效。
+system
+
+# 文件管理（隐藏安全访问提示）：单宿主 com.coloros.filemanager。
+# 该功能只改文件选择页里那张「安全访问提示」卡片的可见性判定（返回 false = 宿主自带的移除分支），
+# 不含任何提权语义；文件访问的 SELinux / FUSE 判定一律不碰。
+# 另两个「文件选择」开关在 system_server（ActivityStarter / OplusDefaultAppPolicyManager），
+# 不在这里加宿主 —— 它们与文件管理器 App 无关。
+com.coloros.filemanager
+
+# 快应用服务（快递不跳小程序）：主宿主 com.nearme.instant.platform。
+# 快递卡片的核心链路都在这个进程里：hap:// 深链改写、hapjs（org.hapjs.*）包探测屏蔽、
+# 搜索框自动填单号并回车、微信 SDK 卡片请求拦截。
+com.nearme.instant.platform
+
+# 快应用服务（快递不跳小程序）：小布建议 / 速览 com.coloros.assistantscreen。
+# 只是卡片入口侧的兜底：从卡片点进来时把目的地改写成应用内快递页，不参与 hapjs 运行时。
+# （第三个入口 com.android.launcher 已在上面声明，同一份 Hooker 覆盖。）
+com.coloros.assistantscreen
+
+# 主题商店（宿主 com.heytap.themestore）：解锁会员 / 去广告 / 试用资源不过期。
+# 逆向实证（主题商店 17.11.21）：会员状态唯一汇聚点 UserInfoManager#P() 读 VipUserDto；
+# 开屏广告 com.nearme.themespace.ad.l；试用到期广播 ThemeTrialExpireReceiver。
+# 三个开关只改 DTO getter / 列表 getter / 广播接收，不涉及订单与支付。
+# 见 hook/hookers/ThemeStoreHook.kt 与 docs/主题商店-移植方案.md。
+com.heytap.themestore
+
+# 主题基础服务（com.oplus.themestore）：与主题商店同源 themespace 代码，是资源应用与试用还原的执行端。
+# 该包无广告/弹窗/JS 接口类（无 com.nearme.themespace.ad.*），去广告不在此进程；
+# 「试用不过期」在此拦 nd.s（AtomTrialRecoverApplyManager）#e0()V，避免到期还原成默认主题。
+com.oplus.themestore
+
+# 截屏（com.oplus.screenshot）：解除安全窗口限制的 App 侧兜底宿主。
+# 逆向实证（截屏 17.9.0 / ColorOS 17）：
+#   - 截屏结果丢弃点在 com.oplus.compat.api.impl.b.RegistryImpl$i 注册的 o2.b#a(...)：
+#     调用 OplusScreenCapture#captureDisplay 后判 ScreenshotHardwareBuffer#containsSecureLayers()，
+#     为 true 就把 buffer 置 null；回到 TaskCapture#e 命中 reject_on_secure_window_v3 提示；
+#   - 真正让像素变黑的是 SurfaceFlinger 的 secure layer，system 侧由
+#     WindowManagerService#mDisableSecureWindows 总闸控制（WindowState#isSecureLocked 第一行），
+#     所以 App 侧只做 containsSecureLayers 兜底；
+#   - 3×3 探测 TaskCapture#Q 在 API 37 + OPLUS_SCREEN_CAPTURE 可用时不执行，无需挂钩。
+com.oplus.screenshot
+
+# 软件商店（com.heytap.market）：下载并发解耦（解除「安装中任务占满下载并发槽」）+ 并行安装。
+# 2026-12-04 逆向验证（软件商店 26.8.60_CN / versionCode 260860，9 dex / 62708 类）：
+#   - Thor 框架的 worker 贯穿「下载 → 补丁 → 压缩 → 安装」，安装结束才释放，
+#     云端把队列 maxDownloadNumber 设为 2 ⇒ 两个安装阶段任务即占满全部 worker；
+#   - 客户端 a.a.a.pt4（implements com.nearme.thor.app.IDownloadClient）的 setMaxDownloadCount(I)
+#     与合成方法 (pt4,I)（U+0528）是并发数落点；队列接口 a.a.a.gv4 / 实现 a.a.a.i25，
+#     真 cap 是实现类的私有 int 字段 U+052B，而 setter U+0620 是异步写的 ⇒ 必须“改参数 + 字段直写”；
+#   - 安装数实验 a.a.a.az8（getConfiguredMaxInstallCount / getMaxInstallCount(J)）；
+#   - com.nearme.thor.install.*（InstallConfig / InstallRecord / 安装管理器 a）**未被混淆**，
+#     装有计数与并行安装两端都挂在这里。
+# 只铪本包：上游模块兼容的 com.oppo.market（旧包名）本机未安装，不入作用域。
+# 详见 hook/hookers/MarketDownloadDecoupleHook.kt 类文档。
+com.heytap.market
+
+# 小布识屏（com.coloros.colordirectservice）：应用/页面白名单与长按参数限制解除。
+# 2026-12-05 逆向实证（小布识屏 17.7.14 / ColorOS 17 / API 37）：
+#   - 规则总库 ConfigTextASFileReader（应用/Activity/控件/OCR 黑名单与白名单、长按时长）；
+#   - 自身/系统界面拒绝 ColorTextAccessibilityService#p(pkg)；
+#   - com.coloros.directui 未安装（清单 isCombineDirectUI=true，识屏 UI 已并入本包）。
+com.coloros.colordirectservice

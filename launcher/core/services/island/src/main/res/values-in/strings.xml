@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="island_app_name">Manwha Island</string>
+    <string name="island_settings_title">Pengaturan Manwha Island</string>
+    <string name="island_tile_label">Manwha Island</string>
+    <string name="island_screenoff_tile_label">Layar Mati Palsu</string>
+
+    <string name="island_section_permissions">Izin</string>
+    <string name="island_permission_overlay">Tampil di atas aplikasi lain</string>
+    <string name="island_permission_overlay_on">Diberikan — island bisa digambar</string>
+    <string name="island_permission_overlay_off">Belum — ketuk untuk memberi izin overlay</string>
+    <string name="island_permission_notifications">Akses notifikasi</string>
+    <string name="island_permission_notifications_on">Diberikan — notifikasi masuk ke island</string>
+    <string name="island_permission_notifications_off">Belum — ketuk untuk mengaktifkan akses notifikasi</string>
+    <string name="island_permission_post">Kirim notifikasi (petunjuk layar mati palsu)</string>
+    <string name="island_permission_post_request">Beri izin notifikasi</string>
+    <string name="island_permission_post_on">Diberikan</string>
+    <string name="island_permission_post_off">Belum</string>
+
+    <string name="island_section_island">Dynamic Island</string>
+    <string name="island_enable">Aktifkan island</string>
+    <string name="island_idle_pill">Tampilkan pil saat idle</string>
+    <string name="island_ongoing_only">Hanya notifikasi ongoing</string>
+    <string name="island_y_offset">Posisi pil dari atas</string>
+    <string name="island_scale">Ukuran kartu</string>
+    <string name="island_auto_collapse">Tutup otomatis (detik)</string>
+    <string name="island_test">Tampilkan kartu uji</string>
+
+    <string name="island_section_screenoff">Layar Mati Palsu (aplikasi tetap jalan)</string>
+    <string name="island_screenoff_desc">Layar menjadi hitam sementara aplikasi tetap berjalan. Ketuk 3 kali di mana saja atau tekan lama untuk kembali. Tombol power juga mengeluarkan.</string>
+    <string name="island_screenoff_activate">Aktifkan sekarang</string>
+    <string name="island_screenoff_hint">Ketuk 3 kali untuk kembali</string>
+
+    <string name="island_card_open">Buka</string>
+    <string name="island_card_dismiss">Tutup</string>
+    <string name="island_card_charging">Mengisi daya</string>
+    <string name="island_card_test_title">Berhasil! 🎉</string>
+    <string name="island_card_test_subtitle">Manwha Island berjalan tanpa root</string>
+    <string name="island_card_media">Musik</string>
+</resources>

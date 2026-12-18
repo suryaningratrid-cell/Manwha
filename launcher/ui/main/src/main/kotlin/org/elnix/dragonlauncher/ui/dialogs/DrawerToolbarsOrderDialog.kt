@@ -1,0 +1,197 @@
+package org.elnix.dragonlauncher.ui.dialogs
+
+import android.annotation.SuppressLint
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.CardDefaults.elevatedCardElevation
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.ElevatedCard
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.scale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import io.github.elnix90.runtime.asState
+import io.github.elnix90.shared.ui.dragon.components.ValidateCancelButtons
+import kotlinx.coroutines.launch
+import org.elnix.dragonlauncher.base.model.enumsui.toggle.DrawerToolbar
+import org.elnix.dragonlauncher.i18n.R
+import org.elnix.dragonlauncher.settings.stores.map.DrawerSettingsStore
+import sh.calvin.reorderable.ReorderableItem
+import sh.calvin.reorderable.rememberReorderableLazyListState
+
+@SuppressLint("MutableCollectionMutableState")
+@Composable
+fun ToolbarsOrderDialog(onDismiss: () -> Unit) {
+	val ctx = LocalContext.current
+	val scope = rememberCoroutineScope()
+
+	val showSearchBar by DrawerSettingsStore.showSearchBar.asState()
+	val showRecentlyUsedApps by DrawerSettingsStore.showRecentlyUsedApps.asState()
+
+	val selectedToolbarItems by DrawerSettingsStore.toolbarsOrder.asState()
+	var toolbarItems by remember { mutableStateOf(selectedToolbarItems.toMutableList()) }
+
+	LaunchedEffect(toolbarItems) {
+		if (toolbarItems.size != 3) {
+			// Something went wrong, reset
+			toolbarItems = DrawerToolbar.entries.toMutableList()
+		}
+	}
+
+	LaunchedEffect(selectedToolbarItems) {
+		toolbarItems = selectedToolbarItems.toMutableList()
+	}
+
+	val lazyListState = rememberLazyListState()
+	val reorderState =
+		rememberReorderableLazyListState(
+			lazyListState = lazyListState,
+			onMove = { from, to ->
+				toolbarItems =
+					toolbarItems.toMutableList().apply {
+						add(to.index, removeAt(from.index))
+					}
+			}
+		)
+
+	AlertDialog(
+		onDismissRequest = onDismiss,
+		containerColor = MaterialTheme.colorScheme.surface,
+		confirmButton = {
+			ValidateCancelButtons(
+				cancelText = stringResource(R.string.cancel),
+				confirmText = stringResource(R.string.save),
+				onCancel = onDismiss
+			) {
+				scope.launch {
+					DrawerSettingsStore.toolbarsOrder.set(ctx, toolbarItems)
+				}
+				onDismiss()
+			}
+		},
+		title = { Text(stringResource(R.string.choose_action)) },
+		text = {
+			LazyColumn(
+				state = lazyListState
+			) {
+				items(toolbarItems, key = { it.name }) { item ->
+
+					ReorderableItem(state = reorderState, key = item.name) { isDragging ->
+						val scale by animateFloatAsState(if (isDragging) 1.03f else 1f)
+						val elevation by animateDpAsState(if (isDragging) 16.dp else 0.dp)
+
+						ElevatedCard(
+							modifier =
+								Modifier
+									.fillMaxWidth()
+									.padding(vertical = 4.dp)
+									.scale(scale)
+									.longPressDraggableHandle(),
+							elevation = elevatedCardElevation(elevation),
+							shape = MaterialTheme.shapes.large
+						) {
+							Row(
+								verticalAlignment = Alignment.CenterVertically,
+								horizontalArrangement = Arrangement.spacedBy(5.dp),
+								modifier =
+									Modifier
+										.fillMaxWidth()
+										.padding(horizontal = 12.dp, vertical = 8.dp)
+							) {
+								if (item == DrawerToolbar.Spacer) {
+									Row(
+										modifier = Modifier.weight(1f),
+										verticalAlignment = Alignment.CenterVertically,
+										horizontalArrangement = Arrangement.Center
+									) {
+										HorizontalDivider(
+											modifier = Modifier.weight(1f).clip(CircleShape),
+											color = MaterialTheme.colorScheme.outline,
+											thickness = 5.dp
+										)
+										Text(
+											text = stringResource(item.resId),
+											color = MaterialTheme.colorScheme.outline,
+											style = MaterialTheme.typography.labelMedium,
+											modifier = Modifier.padding(horizontal = 8.dp)
+										)
+										HorizontalDivider(
+											modifier = Modifier.weight(1f).clip(CircleShape),
+											color = MaterialTheme.colorScheme.outline,
+											thickness = 5.dp
+										)
+									}
+								} else {
+									val checked =
+										if (item == DrawerToolbar.RecentlyUsed) {
+											showRecentlyUsedApps
+										} else {
+											showSearchBar
+										}
+
+									Checkbox(
+										checked = checked,
+										onCheckedChange = {
+											scope.launch {
+												when (item) {
+													DrawerToolbar.RecentlyUsed -> {
+														DrawerSettingsStore.showRecentlyUsedApps.set(ctx, !showRecentlyUsedApps)
+													}
+
+													else -> {
+														DrawerSettingsStore.showSearchBar.set(ctx, !showSearchBar)
+													}
+												}
+											}
+										}
+									)
+
+									Icon(
+										painter = painterResource(item.iconEnabled),
+										contentDescription = null
+									)
+
+									Text(
+										text = stringResource(item.resId),
+										modifier = Modifier.weight(1f)
+									)
+								}
+
+								Icon(
+									painter = painterResource(R.drawable.drag_handle),
+									contentDescription = "Drag handle",
+									modifier = Modifier.draggableHandle(),
+									tint = MaterialTheme.colorScheme.outline
+								)
+							}
+						}
+					}
+				}
+			}
+		}
+	)
+}

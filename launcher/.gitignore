@@ -1,0 +1,16 @@
+*.iml
+.gradle
+.idea
+/local.properties
+.DS_Store
+/build
+/captures
+.externalNativeBuild
+.cxx
+local.properties
+.env
+keystore.p12
+.env2
+.kotlin
+crash.txt
+mise.local.toml

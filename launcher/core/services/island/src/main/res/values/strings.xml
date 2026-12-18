@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="island_app_name">Manwha Island</string>
+    <string name="island_settings_title">Manwha Island Settings</string>
+    <string name="island_tile_label">Manwha Island</string>
+    <string name="island_screenoff_tile_label">Fake Screen-Off</string>
+
+    <string name="island_section_permissions">Permissions</string>
+    <string name="island_permission_overlay">Display over other apps</string>
+    <string name="island_permission_overlay_on">Granted — the island can be drawn</string>
+    <string name="island_permission_overlay_off">Not granted — tap to grant overlay permission</string>
+    <string name="island_permission_notifications">Notification access</string>
+    <string name="island_permission_notifications_on">Granted — notifications reach the island</string>
+    <string name="island_permission_notifications_off">Not granted — tap to enable notification access</string>
+    <string name="island_permission_post">Post notifications (screen-off hint)</string>
+    <string name="island_permission_post_request">Grant notification permission</string>
+    <string name="island_permission_post_on">Granted</string>
+    <string name="island_permission_post_off">Not granted</string>
+
+    <string name="island_section_island">Dynamic Island</string>
+    <string name="island_enable">Enable island</string>
+    <string name="island_idle_pill">Show pill when idle</string>
+    <string name="island_ongoing_only">Only ongoing notifications</string>
+    <string name="island_y_offset">Pill position from top</string>
+    <string name="island_scale">Card size</string>
+    <string name="island_auto_collapse">Auto collapse (seconds)</string>
+    <string name="island_test">Show test card</string>
+
+    <string name="island_section_screenoff">Fake Screen-Off (keep apps running)</string>
+    <string name="island_screenoff_desc">Turns the screen black while apps keep running. Triple-tap anywhere or long-press to return. Pressing the power button also exits.</string>
+    <string name="island_screenoff_activate">Activate now</string>
+    <string name="island_screenoff_hint">Triple-tap to return</string>
+
+    <string name="island_card_open">Open</string>
+    <string name="island_card_dismiss">Dismiss</string>
+    <string name="island_card_charging">Charging</string>
+    <string name="island_card_test_title">It works! 🎉</string>
+    <string name="island_card_test_subtitle">Manwha Island is running without root</string>
+    <string name="island_card_media">Music</string>
+</resources>
