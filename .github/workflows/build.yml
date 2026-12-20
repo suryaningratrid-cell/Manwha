@@ -52,6 +52,9 @@ jobs:
             "cmake;3.22.1"
           echo "$SDK/cmdline-tools/latest/bin" >> "$GITHUB_PATH"
           echo "ANDROID_HOME=$SDK" >> "$GITHUB_ENV"
+          # The runner image pre-sets ANDROID_SDK_ROOT to its own (older) SDK.
+          # Point it at our SDK too so Gradle sees a single, consistent path.
+          echo "ANDROID_SDK_ROOT=$SDK" >> "$GITHUB_ENV"
           echo "SDK INSTALL OK"
 
       - name: Report SDK install error
