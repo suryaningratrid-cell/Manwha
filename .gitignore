@@ -96,9 +96,8 @@ output-metadata.json
 # VS Code
 .vscode/
 
-# Binary files and core dumps
-core
-core.*
+# Binary files and core dumps (core.<pid> files only — never the 'core' module or its nested packages)
+core.[0-9]*
 !/core/
 *.so
 *.bin
