@@ -54,8 +54,8 @@ android {
         applicationId = "com.zyx.player"
         minSdk = 26
         targetSdk = 37
-        versionCode = 9
-        versionName = "1.2.0-RC.4"
+        versionCode = 150
+        versionName = "1.50"
 
         manifestPlaceholders["appName"] = "@string/app_name"
 
