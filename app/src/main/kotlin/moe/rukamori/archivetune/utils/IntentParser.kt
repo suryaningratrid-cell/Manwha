@@ -100,7 +100,7 @@ object IntentParser {
         val uri = intent.data ?: intent.extras?.getString(Intent.EXTRA_TEXT)?.let { Uri.parse(it) } ?: return null
 
         val authority = uri.authority?.lowercase()
-        if (uri.scheme.equals("yuma", ignoreCase = true) && authority == "together") {
+        if (uri.scheme?.lowercase() in setOf("yuma", "noctyra", "archivetune", "yumaplayer") && authority == "together") {
             return ParsedIntentAction.TogetherJoin(uri)
         }
 

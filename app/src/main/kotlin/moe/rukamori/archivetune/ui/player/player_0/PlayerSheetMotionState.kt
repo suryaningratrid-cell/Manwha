@@ -350,6 +350,20 @@ internal fun rememberPlayerSheetMotionScope(
         }
     }
 
+    // Noctyra Dynamic Island → "open full player" requests (in-app island & system-wide overlay).
+    val latestCollapsedYForIsland by rememberUpdatedState(collapsedY)
+    LaunchedEffect(motionController) {
+        moe.rukamori.archivetune.ui.island.NoctyraIslandBridge.expandRequests.collect {
+            if (currentSheetState != PlayerSheetState.EXPANDED) {
+                scope.launch {
+                    val spec = if (animationsDisabled) snap() else TapSheetAnimationSpec
+                    motionController.animateTo(true, true, latestCollapsedYForIsland, animationSpec = spec)
+                    currentSheetState = PlayerSheetState.EXPANDED
+                }
+            }
+        }
+    }
+
     LaunchedEffect(state.isSheetCollapseRequested) {
         if (state.isSheetCollapseRequested) {
             if (currentSheetState == PlayerSheetState.EXPANDED || expansionFraction.value > 0.01f) {

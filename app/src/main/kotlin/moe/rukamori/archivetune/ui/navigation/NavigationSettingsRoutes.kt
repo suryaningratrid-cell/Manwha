@@ -107,6 +107,9 @@ internal fun NavGraphBuilder.settingsNavigationRoutes(
     composable("settings/audio_lab/transitions") {
         TransitionsScreen(navController = navController)
     }
+    composable("settings/dynamic_island") {
+        moe.rukamori.archivetune.ui.screens.settings.island.DynamicIslandSettings(navController)
+    }
     composable("settings/lyrics") {
         LyricsSettings(navController)
     }

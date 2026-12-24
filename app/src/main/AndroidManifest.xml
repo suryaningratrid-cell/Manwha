@@ -22,6 +22,7 @@
         android:maxSdkVersion="30" />
     <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
     <uses-permission android:name="android.permission.VIBRATE" />
+    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
 
     <queries>
         <intent>
@@ -84,6 +85,9 @@
                 <data
                     android:host="together"
                     android:scheme="yumaplayer" />
+                <data
+                    android:host="together"
+                    android:scheme="noctyra" />
             </intent-filter>
 
             <!-- Youtube filter -->
@@ -206,6 +210,11 @@
                 android:name="android.support.FILE_PROVIDER_PATHS"
                 android:resource="@xml/provider_paths" />
         </provider>
+
+        <!-- Noctyra Liquid Glass Dynamic Island (system-wide overlay) -->
+        <service
+            android:name=".ui.island.DynamicIslandOverlayService"
+            android:exported="false" />
 
         <service
             android:name=".playback.MusicService"

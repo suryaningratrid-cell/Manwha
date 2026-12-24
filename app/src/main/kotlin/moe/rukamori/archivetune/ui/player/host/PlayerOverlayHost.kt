@@ -34,6 +34,7 @@ import moe.rukamori.archivetune.home.launchHomeShuffle
 import moe.rukamori.archivetune.playback.PlayerConnection
 import moe.rukamori.archivetune.ui.PlayerViewModel
 import moe.rukamori.archivetune.ui.component.BottomSheetState
+import moe.rukamori.archivetune.ui.island.NoctyraDynamicIslandHost
 import moe.rukamori.archivetune.ui.main.LocalDatabase
 import moe.rukamori.archivetune.ui.main.LocalPlayerConnection
 import moe.rukamori.archivetune.ui.screens.Screens
@@ -182,5 +183,15 @@ fun PlayerOverlayHost(
             handlePrimaryNavigationClick = handlePrimaryNavigationClick,
             onSearchItemDoubleClick = onSearchItemDoubleClick,
         )
+
+        // Noctyra Liquid Glass Dynamic Island (synced lyrics + canvas video + ⏮⏯⏭).
+        if (!isYearInMusic) {
+            NoctyraDynamicIslandHost(
+                playerViewModel = playerViewModel,
+                playerConnection = playerConnection,
+                expansionFraction = expansionFraction,
+                modifier = Modifier.zIndex(3f),
+            )
+        }
     }
 }

@@ -943,3 +943,15 @@ val SponsorBlockCategoriesKey = stringSetPreferencesKey("sponsorBlockCategories"
 val SponsorBlockApiUrlKey = stringPreferencesKey("sponsorBlockApiUrl")
 
 val AddonRepositoriesKey = stringPreferencesKey("addonRepositories")
+
+// ── Noctyra Dynamic Island (ported from Noctyra 1.17.0 BitChord island; GPL-3.0) ──
+enum class NoctyraIslandMode {
+    OFF,
+    IN_APP,
+    SYSTEM_WIDE,
+}
+
+val NoctyraIslandModeKey = stringPreferencesKey("noctyra_island_mode_v1")
+val NoctyraIslandVideoKey = booleanPreferencesKey("noctyra_island_video_v1")
+val NoctyraIslandLyricsKey = booleanPreferencesKey("noctyra_island_lyrics_v1")
+val NoctyraIslandKaraokeKey = booleanPreferencesKey("noctyra_island_karaoke_v1")

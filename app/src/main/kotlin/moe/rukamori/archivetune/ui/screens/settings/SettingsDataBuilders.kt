@@ -77,6 +77,15 @@ fun buildSettingsGroups(
                             onClick = { navController.navigate("settings/lyrics") },
                         ),
                         SettingsItem(
+                            key = "dynamic_island",
+                            icon = painterResource(R.drawable.slow_motion_video),
+                            title = "Dynamic Island",
+                            subtitle = "Liquid glass island · synced lyrics · video",
+                            accentColor = MaterialTheme.colorScheme.tertiary,
+                            keywords = listOf("island", "dynamic", "lyrics", "video", "overlay", "floating"),
+                            onClick = { navController.navigate("settings/dynamic_island") },
+                        ),
+                        SettingsItem(
                             key = "stats",
                             icon = painterResource(R.drawable.stats),
                             title = stringResource(R.string.settings_stats_title),
